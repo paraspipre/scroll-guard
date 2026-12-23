@@ -121,11 +121,11 @@ class FeedActivity : Activity() {
         level = 0
         sheet {
             say("Jobs for ${intent.data?.getQueryParameter("keywords")} in ${intent.data?.getQueryParameter("location")}", 20f)
-            jobs.forEachIndexed { i, j -> addView(LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; isClickable = true; setPadding(0, 40, 0, 40); say(j.title, 18f); say(j.where); setOnClickListener { open = i; level = 1; post(i) } }) }
+            jobs.forEachIndexed { i, j -> addView(LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; isClickable = true; setPadding(0, 40, 0, 40); say(j.title, 18f); say(j.where); setOnClickListener { open = i; level = 1; jobPost(i) } }) }
         }
         Log.i("FakeFeed", "job list")
     }
-    private fun post(i: Int) = jobs[i].let { j -> sheet {
+    private fun jobPost(i: Int) = jobs[i].let { j -> sheet {
         say(j.title, 24f); say(j.where)
         go("Easy Apply") { filled.clear(); level = 2; page(1) }
         say("About the job", 20f); say(j.text)
@@ -154,7 +154,7 @@ class FeedActivity : Activity() {
             else -> say("Review your application")
         }
         if (n < 3) go("Next") { boxes.forEach { (k, v) -> filled[k] = v() }; if (boxes.any { it.second().isBlank() }) page(n, true) else page(n + 1) }
-        else go("Submit application") { Log.i("FakeFeed", "APPLIED ${jobs[open].title} $filled"); sheet { say("Your application was sent to ${jobs[open].where.substringBefore(",")}", 20f); go("Done") { level = 1; post(open) } } }
+        else go("Submit application") { Log.i("FakeFeed", "APPLIED ${jobs[open].title} $filled"); sheet { say("Your application was sent to ${jobs[open].where.substringBefore(",")}", 20f); go("Done") { level = 1; jobPost(open) } } }
     }
 
     /** Search results, described the way YouTube describes them. */
@@ -202,7 +202,7 @@ class FeedActivity : Activity() {
     @Deprecated("Fine for a test app")
     override fun onBackPressed() {
         when {
-            packageName == "com.linkedin.android" && level > 0 -> { if (level > 1) { level = 1; post(open) } else posts() }
+            packageName == "com.linkedin.android" && level > 0 -> { if (level > 1) { level = 1; jobPost(open) } else posts() }
             packageName == "com.brave.browser" && pages.size > 1 -> { pages.removeLast(); draw() }
             watching -> { watching = false; Log.i("FakeFeed", "left video"); home() }
             else -> super.onBackPressed()
