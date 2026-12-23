@@ -129,13 +129,18 @@ class Agent(private val service: GuardService, private val hands: Hands, private
 /** Uses the on-device model to understand requests that no fixed pattern covers. */
 class Understand(private val context: Context) {
     /** Whether a sentence could be a request at all. Plain conversation skips the extra thinking. */
-    fun maybe(said: String): Boolean = Config.requestWords.any { Regex("(?<![\\p{L}\\p{N}])" + Regex.escape(it) + "(?![\\p{L}\\p{N}])").containsMatchIn(said.lowercase()) }
+    fun maybe(said: String): Boolean = !isTalk(said) && Config.requestWords.any { Regex("(?<![\\p{L}\\p{N}])" + Regex.escape(it) + "(?![\\p{L}\\p{N}])").containsMatchIn(said.lowercase()) }
 
     /** What was asked, or null if it is conversation. Call it off the main thread. */
     fun request(said: String): Reply? {
         val answer = runBlocking { Talker.shared(context).quick(Config.requestSystem, said) } ?: return null
         val line = answer.lineSequence().firstOrNull().orEmpty().trim()
         Trace.log("understood [$line]")
-        return Assistant(context).understood(line, said)
+        return Assistant(context).understood(line, said).also { if (it == null) talk = said to android.os.SystemClock.elapsedRealtime() }
     }
+
+    private fun isTalk(said: String) = talk?.let { it.first == said && android.os.SystemClock.elapsedRealtime() - it.second < 30_000 } == true
+
+    /** The popup hands ordinary talk over to talk mode. The same sentence needs no second look there. */
+    private companion object { @Volatile var talk: Pair<String, Long>? = null }
 }
