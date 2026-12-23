@@ -258,10 +258,10 @@ if PART=='talk':
     prefs(); sh(f'pm grant {PKG} android.permission.RECORD_AUDIO')
     TOP='dumpsys activity activities | grep -m1 topResumedActivity'; T='gemma-4-e2b-talk.litertlm'
     sh(f'am start -n {PKG}/.MainActivity --es tab MORE --activity-clear-task'); time.sleep(2); click('Pixie'); time.sleep(1.5); shot('90-talk-card')
-    check('talk: download starts',click('Download 2.5 GB')); time.sleep(12); shot('91-talk-download'); part=size(T+'.part'); check('talk: bytes arrive',part>0 or size(T)>0,str(part))
+    check('talk: download starts',click('Download 2.6 GB')); time.sleep(12); shot('91-talk-download'); part=size(T+'.part'); check('talk: bytes arrive',part>0 or size(T)>0,str(part))
     end=time.time()+420
     while time.time()<end and not size(T): time.sleep(5)
-    shot('91-talk-saved'); check('talk: model saved',size(T)==2481831936,str(size(T))); check('small model still there',size(M)==347251840)
+    shot('91-talk-saved'); check('talk: model saved',size(T)==2588147712,str(size(T))); check('small model still there',size(M)==347251840)
     def talk(t,secs=90): clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say '{t}'"); r=wait(r'(talk answer \[.*|talk action \[.*)',secs); time.sleep(1); print('YOU',t,'\n ->',r,flush=True); return r or ''
     clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'let us talk'"); w=wait(r'talk on (\w+) works=true',150); check('talk: starts',bool(w),str(re.findall('talk .*',log())))
     time.sleep(4); shot('92-talk'); check('talk: opens full screen','TalkActivity' in sh(TOP),sh(TOP))

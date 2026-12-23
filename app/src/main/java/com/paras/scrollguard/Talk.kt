@@ -24,6 +24,10 @@ object TalkModel {
     fun part(context: Context) = File(context.getExternalFilesDir(null), Config.talkFile + ".part")
     fun ready(context: Context) = Config.talkFile.isNotEmpty() && file(context).exists()
 
+    private fun version(context: Context) = context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode
+    fun broken(context: Context, value: Boolean) = Prefs(context).sp.edit().putLong("talk_broken", if (value) version(context) else 0L).apply()
+    fun isBroken(context: Context) = Prefs(context).sp.getLong("talk_broken", 0L) == version(context)
+
     /** Phones with less memory would slow down or close other apps. */
     fun fits(context: Context): Boolean {
         val memory = ActivityManager.MemoryInfo().also { context.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }
@@ -53,14 +57,16 @@ class Talker(private val context: Context) {
                 candidate.initialize()
                 candidate.createConversation(ConversationConfig(samplerConfig = SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0)))
                     .use { it.sendMessage("What is two plus two? Answer with one word.").toString().lowercase() }.let { "four" in it || "4" in it }
-            } catch (e: Exception) { Trace.log("talk failed on ${backend.name}: ${e.message?.take(200)}"); false }
+            } catch (e: Exception) { Trace.log("talk failed on ${backend.name}: ${e.message?.take(700)?.replace("\n", " ")}"); false }
             safety.afterStart(backend.name)
             Trace.log("talk on ${backend.name} works=$works")
-            if (works) { engine = candidate; return@withContext null }
+            if (works) { engine = candidate; TalkModel.broken(context, false); return@withContext null }
             safety.rememberUseless(backend.name)
             runCatching { candidate.close() }
         }
-        "The talking model doesn't run on this phone."
+        // Until the app is updated or the person tries again, questions stay with the simple commands.
+        TalkModel.broken(context, true)
+        "The talking model doesn't run on this phone. Finding, opening and searching still work."
     }
 
     /** Streams the answer. [piece] gets each new bit of text, off the main thread. */

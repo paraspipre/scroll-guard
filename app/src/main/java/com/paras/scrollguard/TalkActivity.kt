@@ -125,13 +125,15 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
         mood(Mood.LOADING)
         waiting = intent.getStringExtra(SAID)
         waiting?.let { bubble(it, true) }
+        waiting?.takeIf { Talker.inDanger(it) }?.let { waiting = null; answer(Talker.HELP) }
         load()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         val said = intent.getStringExtra(SAID) ?: return
-        if (ready) heard(said) else { waiting = said; bubble(said, true) }
+        // Danger, commands and goodbye need no model, so they never wait for it.
+        if (ready || problem != null || Talker.inDanger(said) || Talker.goodbye(said)) heard(said) else { waiting = said; bubble(said, true) }
     }
 
     private fun load() {
@@ -144,6 +146,7 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
             when {
                 problem != null -> { bubble(problem!!, false); rest() }
                 first != null -> think(first)
+                lines.childCount > 0 -> settle()
                 else -> { bubble("Hi, I'm ${Config.assistantName}. What's on your mind?", false); say("Hi, I'm ${Config.assistantName}. What's on your mind?"); settle() }
             }
         }
@@ -251,6 +254,7 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
             val action = kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { Assistant(this@TalkActivity).action(said, talking = true) }.getOrNull() }
             if (mine != turn) return@launch
             if (action != null) { act(action); return@launch }
+            problem?.let { answer(it); rest(); return@launch }
             live = bubble("...", false)
             generating = true
             var shown = ""
@@ -349,6 +353,6 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
         @Volatile var active = false
             private set
         fun open(context: Context, said: String? = null) = Intent(context, TalkActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).apply { if (said != null) putExtra(SAID, said) }
-        fun ready(context: Context) = TalkModel.ready(context) && TalkModel.fits(context)
+        fun ready(context: Context) = TalkModel.ready(context) && TalkModel.fits(context) && !TalkModel.isBroken(context)
     }
 }
