@@ -369,7 +369,8 @@ class LogicTest {
         assertEquals("data scientist", j.role); assertEquals("bangalore", j.place.lowercase()); assertEquals("linkedin", j.site); assertEquals(5, j.count)
         (Reach.parse("apply for machine learning engineer roles") as Reach.Jobs).let { assertEquals("machine learning engineer", it.role); assertEquals("", it.place); assertNull(it.site) }
         listOf("reply to this", "reply to him saying I will call later", "fill this form", "answer these questions", "is this job good for me", "should I apply for this job", "apply to this job").forEach { assertTrue(it, Reach.parse(it) is Reach.Smart) }
-        assertTrue(Reach.parse("ad hatao") is Reach.Screen)
+        listOf("ad hatao", "ye ad hatao yaar", "ad ko skip karo").forEach { assertTrue(it, Reach.parse(it) is Reach.Screen) }
+        assertEquals(Move.Type("dark mode"), Steps.check(Move.Tap(0), "turn on dark mode", listOf(Item("Search settings", box = true), Item("Display")), emptyList()))
         listOf("should I change my job", "answer me honestly", "apply cream on your face", "is this real life").forEach { assertFalse(it, Reach.parse(it) is Reach.Smart || Reach.parse(it) is Reach.Jobs) }
         assertTrue(Config.jobSites.getValue("naukri").link("Data Scientist", "Bangalore").endsWith("/data-scientist-jobs-in-bangalore"))
         val r = listOf(Routine("Swiggy order", listOf(Shown("com.a", "", "box", "kadai paneer"), Shown("com.a", "", "", ai = Shown.JUDGE))))
@@ -386,6 +387,10 @@ class LogicTest {
         assertEquals(listOf("do|whatsapp|mute the chat with office group in whatsapp"), plan("message|office group|mute chat", "mute the chat with Office Group in WhatsApp"))
         assertEquals(listOf("prices|sony headphones", "message|paras|result"), plan("research|sony headphones price comparison / message|paras|RESULT", "Sony headphones ka price compare karo aur Paras ko bhejo"))
         assertEquals(listOf("missed", "remind|19:00|reply"), plan("missed / remind|07:00|reply", "check what I missed and remind me at 7 in the evening to reply"))
+        assertEquals("no invented words", listOf("prices|sony wh-ch520", "message|paras|result", "remind|21:00|buy the sony wh-ch520"), plan("prices|Sony WH-CH520 / RESULT / message|Paras|I think the Sony WH-CH520 is the best one. / remind|21:00|buy the Sony WH-CH520", "compare prices of Sony WH-CH520 and send the best one to Paras on WhatsApp then remind me at 9 pm to buy it"))
+        assertEquals(listOf("research|solar panels", "message|riya|i will call later"), plan("research|solar panels / message|Riya|I will call later", "research solar panels then message Riya I will call later"))
+        assertEquals(listOf("research|solar panels", "message|riya|i will be late", "remind|18:00|do it"), plan("research|solar panels / message|Riya|I will be late / remind|18:00|do it", "research solar panels then message Riya I will be late then remind me at 6 pm to do it"))
+        assertEquals("own words only", listOf("missed"), plan("missed / message|Rahul|Congratulations on your new house", "what did I miss and then message Rahul"))
         assertEquals("nobody made up", listOf("research|solar panels"), plan("research|solar panels / message|Anita|RESULT", "research solar panels and tell me"))
         assertEquals("no notifications to others", listOf("missed"), plan("missed / message|Rahul|RESULT", "what did I miss, send it to Rahul"))
         assertEquals(emptyList<String>(), plan("do|Photos|delete all photos", "delete all photos in Photos"))

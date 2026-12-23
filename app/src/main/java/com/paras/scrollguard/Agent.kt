@@ -52,6 +52,8 @@ object Steps {
         if (move !is Move.Tap) return move
         val wanted = words(goal).toSet()
         val chosen = items[move.index]
+        // A search box wants words, and the goal has them.
+        if (chosen.box && chosen.filled.isEmpty() && Regex("\\b(search|find)").containsMatchIn(Hands.squash(chosen.label))) return Move.Type(words(goal).joinToString(" "))
         val fresh = items.withIndex().filter { !it.value.box && it.value.label !in done }
         if (shared(wanted, chosen.label) == 0) {
             val best = fresh.map { it.index to shared(wanted, it.value.label) }.filter { it.second > 0 }

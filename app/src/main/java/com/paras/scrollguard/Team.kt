@@ -92,7 +92,10 @@ object Plans {
                     // The model must not make up a person.
                     Hands.squash(what).split(' ').none { w -> w.length > 1 && s.split(' ').any { it == w || (w.length > 3 && Assistant.distance(it, w) <= 1) } } -> Unit
                     text == RESULT || text.isEmpty() -> if (known) steps += Duty(role, what, RESULT)
-                    else -> steps += Duty(role, what, text)
+                    // Nobody gets words put into their mouth. A message is either the person's own words or the checked answer.
+                    known && (passesOn(s, what) || !ownWords(text, s)) -> steps += Duty(role, what, RESULT)
+                    ownWords(text, s) -> steps += Duty(role, what, text)
+                    else -> Unit
                 }
                 Role.TIMEKEEPER -> time(what, s, lines.count { it.lowercase().startsWith("remind|") } == 1)?.let { steps += Duty(role, it, if (text == RESULT) "" else text) }
                 Role.OPENER -> if (what.isNotEmpty()) steps += Duty(role, what)
@@ -100,6 +103,20 @@ object Plans {
             }
         }
         return steps.distinct().take(6)
+    }
+
+    /** "Send the best one to Paras" passes on what was found, whatever text the model wrote for it. */
+    private fun passesOn(said: String, name: String): Boolean {
+        val first = Hands.squash(name).split(' ')[0]
+        val part = said.split(Regex(" (?:and then|then|after that|and remind|remind) ")).lastOrNull { first in it && talks.containsMatchIn(it) } ?: return false
+        val rest = part.substring(talks.findAll(part).last { first in part.substring(it.range.first) || it.range.first == 0 }.range.last + 1)
+        return Regex("\\b(it|the best|the answer|the results?|the cheapest|the lowest|the summary|the price)\\b").containsMatchIn(rest)
+    }
+
+    private fun ownWords(text: String, said: String): Boolean {
+        val heard = said.split(' ')
+        val words = Hands.squash(text).split(' ').filter { it.length > 2 }
+        return words.count { w -> heard.any { it == w || (w.length > 4 && it.take(5) == w.take(5)) } } * 10 >= words.size * 7
     }
 
     private fun product(what: String) = what.replace(Regex("\\b(prices?|cost|comparison|compare|of|the|cheapest|best|on|amazon|flipkart|and|or|online)\\b", RegexOption.IGNORE_CASE), " ").replace(Regex("\\s+"), " ").trim().ifEmpty { what }
