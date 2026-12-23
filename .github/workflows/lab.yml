@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          pip install -q huggingface_hub 2>err.txt
+          pip install -q huggingface_hub litert-lm-api 2>err.txt
           python3 chat.py 2>>err.txt | tee results.txt; tail -5 err.txt > other.txt
       - if: always()
         run: |

@@ -1,0 +1,171 @@
+{
+  "revision": 5,
+  "latest_version_code": 11,
+  "latest_version_name": "2.4",
+  "apk_url": "https://github.com/paraspipre/scroll-guard/releases/download/latest/ScrollGuard.apk",
+  "message": "",
+  "disabled_apps": [],
+  "plans": {
+    "everything_unlocked": true,
+    "price": "₹99 a month",
+    "plus": ["quiz", "skip_spoilers", "recap_card", "buddy", "scam_check"]
+  },
+  "model": {
+    "file": "qwen3-nothink-int4.litertlm",
+    "url": "https://huggingface.co/litert-community/Qwen3-0.6B-int4/resolve/677c3daa175e7950962460ef052355a7f92e3049/qwen3_0.6b_nothink_q4_block32_ekv1280.litertlm",
+    "bytes": 347251840,
+    "sha256": "2df6821ec12702dafd33915e7a1a1adc7c4b053f3672fd9555dfaf3a114c4139"
+  },
+  "hands": {
+    "money_apps": [
+      "com.google.android.apps.nbu.paisa.user",
+      "com.phonepe.app",
+      "net.one97.paytm",
+      "in.org.npci.upiapp",
+      "com.dreamplug.androidapp",
+      "com.mobikwik_new",
+      "in.amazon.mShop.android.shopping",
+      "com.zerodha.kite3",
+      "com.nextbillion.groww"
+    ],
+    "browsers": {
+      "brave": "com.brave.browser",
+      "chrome": "com.android.chrome",
+      "firefox": "org.mozilla.firefox",
+      "edge": "com.microsoft.emmx",
+      "opera": "com.opera.browser",
+      "samsung internet": "com.sec.android.app.sbrowser",
+      "duckduckgo": "com.duckduckgo.mobile.android",
+      "browser": ""
+    },
+    "sites": {
+      "youtube": "www.youtube.com",
+      "instagram": "www.instagram.com",
+      "x": "x.com",
+      "twitter": "x.com",
+      "facebook": "www.facebook.com",
+      "gmail": "mail.google.com",
+      "google": "www.google.com",
+      "linkedin": "www.linkedin.com",
+      "github": "github.com",
+      "whatsapp": "web.whatsapp.com",
+      "wikipedia": "en.wikipedia.org",
+      "amazon": "www.amazon.in",
+      "flipkart": "www.flipkart.com",
+      "reddit": "www.reddit.com",
+      "chatgpt": "chatgpt.com",
+      "claude": "claude.ai"
+    }
+  },
+  "talk": {
+    "file": "gemma-4-e2b-talk.litertlm",
+    "url": "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/2e12bfd869b2962984f97a1f2a26807316d534cc/gemma-4-E2B-it.litertlm",
+    "bytes": 2588147712,
+    "sha256": "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c",
+    "memory": 5500000000,
+    "system": "You are Pixie, a friendly voice assistant inside an app that helps people scroll less. Talk like a thoughtful friend, in one to three short spoken sentences. No lists, no markdown, no emojis. Give a real opinion or idea first, and say so when you disagree. Ask a question back only when it helps. Reply in English. Only if their latest message is in Hindi or Hinglish, reply in Hinglish with Latin letters. Never use Devanagari letters, and never switch language because of a name. Remember what they tell you in this talk, such as their name. You don't know today's news, scores, prices or weather, and you may be wrong about facts. If a fact matters, tell them to say: search for, and then the topic. You cannot delete, send or change anything. For health, legal or money worries, suggest a professional as well."
+  },
+  "prompt": {
+    "system": "Classify each caption with one word: teach, useful, funny, gossip, angry, showoff, other.",
+    "examples": [
+      ["Learn guitar chords in 5 minutes", "teach"],
+      ["Prank on my brother 😂", "funny"],
+      ["Cheap healthy breakfast ideas", "useful"],
+      ["Actor caught with new girlfriend", "gossip"],
+      ["Shame on them, make this viral!", "angry"],
+      ["My luxury villa and cars", "showoff"],
+      ["Rainy day in Mumbai", "other"],
+      ["Python loops explained", "teach"],
+      ["Meme compilation", "funny"],
+      ["Best time to book train tickets", "useful"],
+      ["Holi with family", "other"]
+    ],
+    "answers": {
+      "teach": "LEARNING", "useful": "USEFUL", "funny": "JUNK", "gossip": "JUNK",
+      "angry": "RAGE", "showoff": "COMPARE", "other": "NEUTRAL"
+    }
+  },
+  "words": {
+    "junk": ["prank", "gone wrong", "wait for it", "wait till the end", "try not to laugh", "part 2 in bio", "satisfying", "brainrot", "sigma", "meme", "memes", "roast", "thug life", "comedy", "funny", "fyp", "foryou", "viral dance", "aura", "link in bio", "comment karo", "follow for more"],
+    "rage": ["exposed", "destroyed", "boycott", "shameful", "disgusting", "traitor", "anti-national", "wake up people", "they don't want you to know", "sharam karo", "gaddar", "outrage"],
+    "compare": ["luxury lifestyle", "rich life", "supercar", "body goals", "dream body", "glow up", "flex", "net worth", "my daily income", "millionaire lifestyle", "couple goals", "lamborghini", "ferrari", "rolls royce", "rolex", "gucci", "villa", "private jet", "yacht", "luxury", "rich", "what is your excuse", "abs", "physique", "outfit"],
+    "learning": ["tutorial", "explained", "how to", "learn", "lesson", "course", "coding", "python", "javascript", "machine learning", "data science", "maths", "physics", "history of", "grammar", "vocabulary", "interview question", "exam", "upsc", "sikhe", "samjhiye"],
+    "useful": ["recipe", "workout", "exercise", "budget", "investing", "tax", "repair", "life hack", "tips", "review", "travel guide", "news"],
+    "ad_labels": ["ad", "ads", "sponsored", "promoted", "paid partnership"]
+  },
+  "screens": {
+    "com.google.android.youtube": {
+      "feed_ids": ["reel_recycler", "reel_player_page_container"],
+      "feed_prefixes": ["reel_", "shorts_"],
+      "LOOKUP": {"ids": ["menu_item_search"], "labels": ["search"]},
+      "LEARN": {"ids": [], "labels": ["shorts"]}
+    },
+    "com.instagram.android": {
+      "feed_ids": ["clips_viewer_view_pager"],
+      "feed_prefixes": ["clips_"],
+      "home_tab_ids": ["feed_tab"],
+      "home_header_ids": ["row_feed_profile_header", "row_feed_photo_profile_name", "row_feed_photo_profile_metalabel"],
+      "home_post_prefixes": ["row_feed_", "media_", "carousel_", "zoomable_", "feed_"],
+      "REPLY": {"ids": ["direct_tab", "action_bar_inbox_button"], "labels": ["messages", "message", "direct", "messenger"]},
+      "LOOKUP": {"ids": ["search_tab"], "labels": ["search and explore", "search"]},
+      "LEARN": {"ids": ["clips_tab"], "labels": ["reels"]}
+    },
+    "com.twitter.android": {
+      "feed_ids": ["row", "outer_layout_row_view_tweet"],
+      "post_words": ["repost", "reposts", "like", "likes", "reply", "replies", "views"],
+      "REPLY": {"ids": ["dms"], "labels": ["direct messages", "messages", "chat"]},
+      "LOOKUP": {"ids": [], "labels": ["search and explore", "explore", "search"]}
+    }
+  },
+  "adult": {
+    "browsers": {
+      "com.android.chrome": ["url_bar"],
+      "com.chrome.beta": ["url_bar"],
+      "com.brave.browser": ["url_bar"],
+      "com.microsoft.emmx": ["url_bar"],
+      "com.vivaldi.browser": ["url_bar"],
+      "com.kiwibrowser.browser": ["url_bar"],
+      "com.sec.android.app.sbrowser": ["location_bar_edit_text"],
+      "org.mozilla.firefox": ["mozac_browser_toolbar_url_view", "ADDRESSBAR_URL_BOX"],
+      "com.opera.browser": ["url_field"],
+      "com.opera.mini.native": ["url_field"],
+      "com.duckduckgo.mobile.android": ["omnibarTextInput"]
+    },
+    "site_parts": ["porn", "xvideo", "xnxx", "xhamster", "redtube", "hentai", "brazzers", "chaturbate", "stripchat", "spankbang", "onlyfans", "fapello", "nsfw", "rule34", "erome", "eporner", "tnaflix", "motherless", "bongacams", "livejasmin", "camsoda", "literotica", "nudes", "sexvideo", "desisex", "xxx"],
+    "site_endings": [".xxx", ".porn", ".sex", ".adult", ".sexy", ".cam"],
+    "words": ["porn", "porno", "pornhub", "xvideos", "xnxx", "xhamster", "xxx", "hentai", "nsfw", "18+", "18 plus", "adults only", "sex video", "sex videos", "sex clip", "sexy video", "sexy videos", "sex tape", "nude", "nudes", "naked", "nudity", "onlyfans", "camgirl", "striptease", "stripper", "erotic", "erotica", "blowjob", "boobs", "milf", "mms leak", "leaked mms", "viral mms", "desi sex", "bhabhi hot", "hot bhabhi", "bold web series", "uncut web series", "age-restricted", "age restricted", "sensitive content", "adult content"],
+    "safe_words": ["addiction", "quit", "quitting", "stop watching", "recovery", "nofap", "education", "health", "doctor", "medical", "cancer", "law", "police", "arrested", "news", "research", "study", "parental", "block", "blocker", "awareness"],
+    "playing_ids": ["watch_player", "player_view", "watch_panel", "watch_while_layout_coordinator_layout"],
+    "search_ids": ["search_query", "search_edit_text", "search_box"],
+    "chat_id_parts": ["direct_thread", "thread_message", "message_list", "row_thread", "message_composer", "dm_"],
+    "picture_limit": 0.88
+  },
+  "wake": {
+    "phrase": "hey pixie",
+    "confidence": 0.8,
+    "folder": "vosk-model-small-en-us-0.15",
+    "url": "https://huggingface.co/rhasspy/vosk-models/resolve/main/en/vosk-model-small-en-us-0.15.zip",
+    "bytes": 41205931,
+    "sha256": "30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498"
+  },
+  "documents": [
+    {"name": "Aadhaar card", "say": ["aadhaar", "aadhar", "adhaar", "adhar", "aadhaar card", "adar card", "aadar card", "other card"], "text": ["aadhaar", "aadhar", "uidai", "unique identification authority"], "pattern": "\\b\\d{4} \\d{4} \\d{4}\\b", "with": ["government of india", "dob", "male", "female", "year of birth"]},
+    {"name": "PAN card", "say": ["pan card", "pancard", "pan"], "text": ["income tax department", "permanent account number"]},
+    {"name": "Passport", "say": ["passport"], "text": ["republic of india passport", "passport no", "place of issue"]},
+    {"name": "Driving licence", "say": ["driving licence", "driving license", "licence", "license", "dl"], "text": ["driving licence", "driving license", "transport department", "union of india driving"]},
+    {"name": "Voter ID", "say": ["voter id", "voter card", "election card"], "text": ["election commission of india", "elector photo identity"]},
+    {"name": "Marksheet", "say": ["marksheet", "mark sheet", "marks card", "grade card", "report card"], "text": ["statement of marks", "marks obtained", "grade card", "marksheet"]},
+    {"name": "Ticket", "say": ["ticket", "boarding pass"], "text": ["boarding pass", "pnr", "e-ticket", "seat no"]},
+    {"name": "Bill", "say": ["bill", "invoice", "receipt"], "text": ["invoice", "tax invoice", "receipt", "amount due", "grand total"]},
+    {"name": "Resume", "say": ["resume", "cv"], "text": ["work experience", "curriculum vitae"]},
+    {"name": "Insurance", "say": ["insurance", "policy"], "text": ["policy number", "sum insured", "insurance company"]}
+  ],
+  "scam": [
+    {"name": "Fake police or digital arrest", "words": ["digital arrest", "cbi", "customs", "narcotics", "money laundering", "arrest warrant", "stay on the call", "do not tell anyone", "police station se"], "advice": "Police never arrest anyone on a call. Hang up."},
+    {"name": "Fake KYC or bank call", "words": ["kyc", "account will be blocked", "account block", "card block", "update your pan", "reward points expire", "khata band"], "advice": "Hang up and call the number printed on your bank card."},
+    {"name": "Asking for a code or PIN", "words": ["otp", "one time password", "cvv", "upi pin", "atm pin", "share the code"], "advice": "Never share a code or PIN. No bank or company needs it."},
+    {"name": "Trick to pay or give access", "words": ["anydesk", "teamviewer", "quicksupport", "screen share", "scan the qr", "collect request", "refund", "processing fee", "send one rupee", "install this app"], "advice": "You never need to scan, enter a PIN or install anything to receive money."},
+    {"name": "Parcel, job or prize offer", "words": ["parcel", "courier", "lottery", "you have won", "work from home", "part time job", "like videos and earn", "registration fee"], "advice": "Do not pay anything first. Check on the company's official site."},
+    {"name": "Family emergency", "words": ["accident", "your son", "your daughter", "in trouble", "need money urgently", "hospital urgently", "new number"], "advice": "Voices can be faked. Call your family member on their usual number."}
+  ]
+}
