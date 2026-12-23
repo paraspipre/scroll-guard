@@ -9,12 +9,15 @@ import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.Message
+import com.google.ai.edge.litertlm.MessageCallback
 import com.google.ai.edge.litertlm.SamplerConfig
 import java.io.File
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.withContext
 
@@ -78,10 +81,19 @@ class Talker(private val context: Context) {
             // The model can only look back so far. Before that runs out, start fresh with the latest turns.
             if (chat == null || turns.sumOf { it.first.length + it.second.length } > MEMORY) begin()
             try {
-                chat!!.sendMessageAsync(said).collect { part ->
-                    val text = part.toString()
-                    if (!stopped && text.isNotEmpty()) { answer.append(text); piece(text) }
-                }
+                // The engine's Flow version needs another coroutines release and would crash, so this uses its plain callback.
+                val finished = CountDownLatch(1)
+                var failure: Throwable? = null
+                chat!!.sendMessageAsync(said, object : MessageCallback {
+                    override fun onMessage(message: Message) {
+                        val text = message.toString()
+                        if (!stopped && text.isNotEmpty()) { answer.append(text); piece(text) }
+                    }
+                    override fun onDone() = finished.countDown()
+                    override fun onError(throwable: Throwable) { failure = throwable; finished.countDown() }
+                })
+                if (!finished.await(120, TimeUnit.SECONDS)) { runCatching { chat?.cancelProcess() }; finished.await(5, TimeUnit.SECONDS) }
+                failure?.let { throw IllegalStateException(it.message, it) }
                 break
             } catch (e: Exception) {
                 Trace.log("talk call failed: ${e.message?.take(200)}")
