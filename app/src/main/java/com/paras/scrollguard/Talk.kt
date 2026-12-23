@@ -119,22 +119,22 @@ class Talker private constructor(private val context: Context) {
     @Volatile private var quickChat: Conversation? = null
 
     /** The engine holds one chat at a time, so this ends any other. */
-    private fun make(system: String) {
+    private fun make(system: String, most: Int = 60) {
         endChat()
         prepared = engine?.createConversation(
-            ConversationConfig(systemInstruction = Contents.of(system), samplerConfig = SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0), maxOutputToken = 60, prefillPrefaceOnInit = true)
-        )?.let { system to it }
+            ConversationConfig(systemInstruction = Contents.of(system), samplerConfig = SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0), maxOutputToken = most, prefillPrefaceOnInit = true)
+        )?.let { "$most $system" to it }
     }
 
     /** Reads the instructions ahead of time, so the next [quick] answers sooner. */
-    suspend fun prepare(system: String) = withContext(thread) { busy(); if (engine != null && prepared?.first != system) runCatching { make(system) }; Unit }
+    suspend fun prepare(system: String) = withContext(thread) { busy(); if (engine != null && prepared?.first != "60 $system") runCatching { make(system) }; Unit }
 
     /** One question, one short answer. Null if the model can't run now. */
-    suspend fun quick(system: String, question: String): String? = withContext(thread) {
+    suspend fun quick(system: String, question: String, most: Int = 60): String? = withContext(thread) {
         busy()
         if (load(talking = false) != null || safety.restReason(loading = false) != null) return@withContext null
         try {
-            if (prepared?.first != system) make(system)
+            if (prepared?.first != "$most $system") make(system, most)
             val c = prepared?.second ?: return@withContext null
             quickChat = c
             val began = android.os.SystemClock.elapsedRealtime()

@@ -7,11 +7,14 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** One press or one text, as it was shown to Pixie. */
-class Shown(val app: String, val label: String, val id: String, val typed: String? = null) {
-    fun line() = if (typed != null) "Type \"${typed.take(30)}\"" else "Tap ${label.ifEmpty { id }.take(40)}"
-    fun json(): JSONObject = JSONObject().put("app", app).put("label", label).put("id", id).apply { if (typed != null) put("typed", typed) }
+class Shown(val app: String, val label: String, val id: String, val typed: String? = null, val ai: String? = null) {
+    fun line() = if (ai != null) when (ai) { JUDGE -> "Read and decide"; FILL -> "Answer the questions"; else -> "Write a reply" } else if (typed != null) "Type \"${typed.take(30)}\"" else "Tap ${label.ifEmpty { id }.take(40)}"
+    fun json(): JSONObject = JSONObject().put("app", app).put("label", label).put("id", id).apply { if (typed != null) put("typed", typed); if (ai != null) put("ai", ai) }
 
-    companion object { fun from(o: JSONObject) = Shown(o.getString("app"), o.optString("label"), o.optString("id"), if (o.has("typed")) o.getString("typed") else null) }
+    companion object {
+        const val JUDGE = "judge"; const val FILL = "fill"; const val REPLY = "reply"
+        fun from(o: JSONObject) = Shown(o.getString("app"), o.optString("label"), o.optString("id"), if (o.has("typed")) o.getString("typed") else null, if (o.has("ai")) o.getString("ai") else null)
+    }
 }
 
 class Routine(val name: String, val steps: List<Shown>)
@@ -33,6 +36,18 @@ object Routines {
 
     fun save(context: Context, routine: Routine) = store(context, all(context).filterNot { Hands.squash(it.name) == Hands.squash(routine.name) } + routine)
     fun forget(context: Context, name: String) = store(context, all(context).filterNot { it.name == name })
+
+    class Asked(val routine: Routine, val wish: String, val times: Int)
+
+    /** "Do Swiggy order with butter chicken" or "do quiet the chat 3 times". What follows the name is a wish. */
+    fun asked(said: String, routines: List<Routine>): Asked? {
+        val times = Regex("\\b(\\d+) times\\b").find(Commands.normalize(said))?.groupValues?.get(1)?.toIntOrNull() ?: 1
+        val s = said.replace(Regex("\\b\\w+ times\\b", RegexOption.IGNORE_CASE), "").trim()
+        match(s, routines)?.let { return Asked(it, "", times) }
+        val m = Regex("^(?:please )?(?:do|run|start|repeat)(?: the| my)? (.+)$").find(Hands.squash(s)) ?: return null
+        val r = routines.sortedByDescending { it.name.length }.firstOrNull { m.groupValues[1].startsWith(Hands.squash(it.name) + " ") } ?: return null
+        return Asked(r, m.groupValues[1].removePrefix(Hands.squash(r.name)).trim(), times)
+    }
 
     /** "Do my Swiggy order", "run Swiggy order" or just the name. */
     fun match(said: String, routines: List<Routine>): Routine? {
@@ -78,6 +93,9 @@ class Watcher(private val service: GuardService, val name: String) {
         }
         Trace.log("watched ${steps.size}: ${steps.lastOrNull()?.line()}")
     }
+
+    /** A place where Pixie shall think for itself: decide, answer questions or write. */
+    fun think(kind: String) { steps += Shown(steps.lastOrNull()?.app.orEmpty(), "", "", ai = kind); Trace.log("watched ${steps.size}: ${steps.last().line()}") }
 
     fun result() = Routine(name, steps.toList())
 

@@ -1,7 +1,7 @@
 {
-  "revision": 6,
-  "latest_version_code": 12,
-  "latest_version_name": "2.5",
+  "revision": 7,
+  "latest_version_code": 13,
+  "latest_version_name": "2.6",
   "apk_url": "https://github.com/paraspipre/scroll-guard/releases/download/latest/ScrollGuard.apk",
   "message": "",
   "disabled_apps": [],
@@ -17,6 +17,12 @@
     "sha256": "2df6821ec12702dafd33915e7a1a1adc7c4b053f3672fd9555dfaf3a114c4139"
   },
   "brain": {
+    "form": "You fill in a form for the person described by the facts. Use only these facts and never invent anything.\nFor every numbered question reply on its own line with the number, a colon and the answer. Keep answers as short as the field needs: a number for how many, yes or no for yes/no questions.\nIf a question has options, reply with exactly one of its options.\nIf the facts do not contain the answer, reply with ASK. Also reply ASK for gender, disability, religion, caste, salary, birth date and anything else private that the facts do not state.\nIf a question asks how many years, reply with only a number.\nIf the facts say that the person is willing to move to a city, they are fine with working there.\nFacts:\n",
+    "judge": "You help a person decide about a job. Compare the job with the facts about the person and what they look for. Check in this order: is it a scam, for example asking for money; is it the kind of job they look for; is the place possible for them, where remote is always possible; do they have most of the main skills. For the years of experience trust the line that starts with Checked. If nothing speaks against it, it fits. Missing one small skill is fine.\nReply with exactly two lines:\nFIT: yes or no\nWHY: one short sentence naming the deciding reason\nFacts:\n",
+    "reply": "You write a reply for the person whose phone this is. You see the text of a chat screen, oldest first, and maybe a wish. Write only the reply, in the language and tone of the chat, in one or two short sentences. Do not promise or claim anything that is not in the chat or the wish. If someone asks for money or a code, write a reply that politely says you will call them first.",
+    "slots": "A person once showed this job on their phone and typed some words. Now they ask for it again, maybe with other words. For every numbered text, reply on its own line with the number, a colon and the text to type now. Keep the old text if the request does not change it.\nExample:\nJob: order coffee\nTexts:\n1 (search): cappuccino\n2 (note): less sugar\nRequest: do order coffee with a cold brew\n1: cold brew\n2: less sugar",
+    "resume": "Turn this resume into short facts, one per line, as for example Name: Asha Rao. Use the labels Name, Email, Phone, City, Current role, Total experience, Skills, Education, Languages. Leave out a line if the resume does not say it. Never invent anything. Skills go on one line. Write only the lines, nothing else.",
+    "draft": "You draft an answer to a question on an application form, in the first person, in two or three plain sentences. Use only the facts below. Do not invent achievements, numbers or reasons, and do not praise the company with claims you can't know.\nFacts:\n",
     "request": "Turn what the person says into one phone command. If they only talk, ask for advice or ask for an explanation, reply chat. Reply with only the command.\nCommands:\nmessage|person|exact words to send\ncall|person\nplay|video or song to watch or hear\nsearch|words to look up on the web\nopen|app\nopen|website|browser\nfind|photo, file or document saved on this phone\nskipad\nscroll|down or up\nback\nhome\ntap|name of a button or icon on the screen\ntype|words\nfocus|number of minutes to block feeds\ndo|app name|anything else to do inside an app, or several steps in a row\nchat\nExamples:\ntell Anita I am on my way -> message|Anita|I am on my way\npapa ko bolo khana kha liya -> message|papa|khana kha liya\nring up Suresh -> call|Suresh\ndidi ko call karo -> call|didi\nplay some old hindi songs -> play|old hindi songs\ngaana chalao kishore kumar ka -> play|kishore kumar\nlaunch the clock -> open|clock\ngmail kholo -> open|gmail\nopen facebook in chrome -> open|facebook|chrome\nhow much is gold today -> search|gold price today\nshow my driving licence -> find|driving licence\nskip it, it's an ad -> skipad\ngo further down -> scroll|down\ngo back -> back\nclick on login -> tap|login\nlock my feed for 20 minutes -> focus|20\nI am tired -> chat\nwhat do you think about love -> chat\nwho invented the telephone -> chat\nmy brother called me today -> chat\nwhatsapp par amma ko good night bhej do -> message|amma|good night\nmessage to Suresh hello -> message|Suresh|hello\nI want to see a video of baby elephants -> play|baby elephants\npress the plus icon -> tap|plus\npixel ko whatsapp pe hello bolo -> message|pixel|hello\nwifi band karo -> do|settings|turn off wifi\nno reels for two hours -> focus|120\nopen settings and turn on dark mode -> do|settings|turn on dark mode\nlike the last post of virat on instagram -> do|instagram|like the last post of virat\nwhat is gravity -> chat\nhow can I talk to people better -> chat\nexplain bitcoin to me -> chat\nkoi yoga wala video dikhao -> play|yoga\nupar scroll karo -> scroll|up\nhome pe jao -> home\nRitu never listens to me -> chat",
     "agent": "You use an Android phone for someone, one small step at a time. You get the goal, the steps already done, and the numbered things on the screen now. Choose the one thing on this screen that brings the goal closer. Reply with only that step:\ntap 3 (press the thing with that number)\ntype hello there (write into the text box)\nscroll down (when what you need is probably further down)\nback (when this is the wrong place)\ndone (when the steps already done, or the screen, show that the goal is reached)\nstuck (when this app can't do it)\nAfter a message was typed, tap Send. After Send was tapped, the goal is done.\n\nExample:\nGoal: turn on bluetooth\nDone: open Settings\nApp: Settings\n1 \"Search settings\"\n2 \"Network & internet\"\n3 \"Connected devices Bluetooth, pairing\"\n4 \"Apps\"\nNext: tap 3\n\nExample:\nGoal: search for shoes in Myntra\nDone: open Myntra, tap Search\nApp: Myntra\n1 box \"Search for products\" (empty)\n2 \"Back\"\nNext: type shoes\n\nExample:\nGoal: turn on bluetooth\nDone: open Settings, tap Connected devices\nApp: Settings\n1 switch \"Bluetooth\" (on)\n2 \"Pair new device\"\nNext: done\n\nExample:\nGoal: tell the group Cricket that I am coming\nDone: open WhatsApp\nApp: WhatsApp\n1 \"Search\"\n2 \"Neha See you 9:12\"\n3 \"Cricket Amit: when? 9:01\"\nNext: tap 3\n\nExample:\nGoal: change the wallpaper\nDone: open Settings\nApp: Settings\n1 \"Search settings\"\n2 \"Network & internet\"\n3 \"Apps\"\nNext: scroll down\n",
     "request_words": [
@@ -165,6 +171,29 @@
       "write",
       "youtube"
     ]
+  },
+  "jobs": {
+    "linkedin": {
+      "name": "LinkedIn",
+      "app": "com.linkedin.android",
+      "url": "https://www.linkedin.com/jobs/search/?keywords={role}&location={place}&f_AL=true",
+      "url_anywhere": "https://www.linkedin.com/jobs/search/?keywords={role}&f_AL=true",
+      "warning": "LinkedIn doesn't allow automated tools, so it could restrict your account. Keep it to a few."
+    },
+    "naukri": {
+      "name": "Naukri",
+      "app": "naukriApp.appModules.login",
+      "url": "https://www.naukri.com/{role-}-jobs-in-{place-}",
+      "url_anywhere": "https://www.naukri.com/{role-}-jobs",
+      "warning": ""
+    },
+    "indeed": {
+      "name": "Indeed",
+      "app": "com.indeed.android.jobsearch",
+      "url": "https://in.indeed.com/jobs?q={role}&l={place}",
+      "url_anywhere": "https://in.indeed.com/jobs?q={role}",
+      "warning": ""
+    }
   },
   "hands": {
     "money_apps": [

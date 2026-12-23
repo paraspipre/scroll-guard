@@ -340,4 +340,35 @@ class LogicTest {
         listOf("order food", "do my homework", "what is swiggy").forEach { assertNull(it, Routines.match(it, all)) }
         Routines.forget(context, "Swiggy order"); assertTrue(Routines.all(context).isEmpty())
     }
+
+    private val asha = "Name: Asha Rao\nPhone: 9000000001\nTotal experience: 2 years\nSkills: Python 3 years, SQL 3 years, machine learning 2 years\nEducation: B.Tech in Computer Science, 2023\nNotice period: 60 days\nLooking for: Data Scientist jobs, at most 4 years of experience asked"
+
+    @Test fun formsStayHonest() {
+        fun c(q: String, a: String, vararg o: String) = Honest.check(q, o.toList(), a, asha)
+        assertEquals("Asha", c("First name", "Asha")); assertEquals("60", c("What is your notice period in days?", "60")); assertEquals("9000000001", c("Mobile phone number", "90000 00001")?.replace(" ", ""))
+        assertNull("invented number", c("How many people have you managed?", "5")); assertNull("borrowed years", c("How many years of experience do you have with Tableau?", "3"))
+        assertNull(c("What is your expected salary?", "60")); assertNull(c("Do you have a disability?", "No", "Yes", "No")); assertEquals("Prefer not to say", c("What is your gender?", "Female", "Male", "Female", "Prefer not to say"))
+        assertNull(c("I agree to the terms", "yes")); assertNull(c("Name of your manager", "Ravi Kumar")); assertNull(c("Anything", "ASK"))
+        assertEquals("Bachelor's Degree", c("Highest level of education", "Bachelor's Degree", "High School", "Bachelor's Degree")); assertNull(c("Work mode", "Moon", "Hybrid", "Remote"))
+        assertEquals("3", Honest.yearsOf("How many years of work experience do you have with Python?", asha)); assertEquals("2", Honest.yearsOf("Years of experience in machine learning", asha))
+        assertEquals("2", Honest.yearsOf("Total years of professional experience", asha)); assertNull(Honest.yearsOf("How many years of experience do you have with Tableau?", asha))
+    }
+
+    @Test fun jobYearsAreCompared() {
+        assertEquals(2, Worker.yearsAsked("2 to 4 years of Python")); assertEquals(10, Worker.yearsAsked("10+ years required")); assertNull(Worker.yearsAsked("Python and SQL"))
+        assertTrue(Worker.tooMuch("10+ years required", asha)); assertFalse(Worker.tooMuch("1 to 3 years", asha)); assertFalse(Worker.tooMuch("3 years", asha)); assertTrue(Worker.tooMuch("5 to 8 years", asha))
+    }
+
+    @Test fun understandsBigRequests() {
+        val j = Reach.parse("Apply for 5 data scientist jobs in Bangalore on LinkedIn") as Reach.Jobs
+        assertEquals("data scientist", j.role); assertEquals("bangalore", j.place.lowercase()); assertEquals("linkedin", j.site); assertEquals(5, j.count)
+        (Reach.parse("apply for machine learning engineer roles") as Reach.Jobs).let { assertEquals("machine learning engineer", it.role); assertEquals("", it.place); assertNull(it.site) }
+        listOf("reply to this", "reply to him saying I will call later", "fill this form", "answer these questions", "is this job good for me", "should I apply for this job", "apply to this job").forEach { assertTrue(it, Reach.parse(it) is Reach.Smart) }
+        listOf("should I change my job", "answer me honestly", "apply cream on your face", "is this real life").forEach { assertFalse(it, Reach.parse(it) is Reach.Smart || Reach.parse(it) is Reach.Jobs) }
+        assertTrue(Config.jobSites.getValue("naukri").link("Data Scientist", "Bangalore").endsWith("/data-scientist-jobs-in-bangalore"))
+        val r = listOf(Routine("Swiggy order", listOf(Shown("com.a", "", "box", "kadai paneer"), Shown("com.a", "", "", ai = Shown.JUDGE))))
+        Routines.asked("do my Swiggy order with butter chicken", r)!!.let { assertEquals("with butter chicken", it.wish); assertEquals(1, it.times) }
+        assertEquals(3, Routines.asked("do swiggy order 3 times", r)!!.times); assertNull(Routines.asked("swiggy orders are late", r))
+        assertEquals(Shown.JUDGE, Shown.from(r[0].steps[1].json()).ai)
+    }
 }

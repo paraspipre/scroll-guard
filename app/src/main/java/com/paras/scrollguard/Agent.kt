@@ -95,7 +95,7 @@ class Agent(private val service: GuardService, private val hands: Hands, private
                 is Move.Tap -> {
                     val item = screen.items[move.index]
                     Hands.refuse(item.label)?.let { return over(it) }
-                    if (Steps.reachesOthers(item.label) && !service.confirm("Press ${item.label}?", item.label)) return over("Okay, I stopped before pressing ${item.label}.")
+                    if (Steps.reachesOthers(item.label) && !Me.alone(service) && !service.confirm("Press ${item.label}?", item.label)) return over("Okay, I stopped before pressing ${item.label}.")
                     service.banner("Step ${n + 1}: tapping ${item.label.take(30)}")
                     if (!hands.pressItem(screen, move.index)) return over("I couldn't tap ${item.label.take(30)}.")
                     done += "tap ${item.label.take(40)}"; pressed += item.label
@@ -119,7 +119,7 @@ class Agent(private val service: GuardService, private val hands: Hands, private
         over("That took too many steps. You can take over.")
     }
 
-    companion object { const val LIMIT = 12 }
+    companion object { const val LIMIT = 20 }
 }
 
 /** Uses the on-device model to understand requests that no fixed pattern covers. */

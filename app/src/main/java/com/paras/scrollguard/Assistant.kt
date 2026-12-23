@@ -61,13 +61,15 @@ class Assistant(private val context: Context) {
     /** Messages, calls, videos, browsers and the screen itself. */
     private fun reach(spoken: String, talking: Boolean): Reply? {
         val t = clean(spoken)
-        Routines.match(spoken.let { clean(it) }, Routines.all(context))?.let { r -> return onScreen("Doing ${r.name}.") { replay(r) } }
+        Routines.asked(t, Routines.all(context))?.let { a -> return onScreen("Doing ${a.routine.name}.") { replay(a.routine, a.wish, a.times) } }
         val request = Reach.parse(spoken) ?: return null
         if (Adult.text(t) && (request is Reach.Play || request is Reach.Site)) return Reply("You're not allowed to watch this.")
         return when (request) {
             is Reach.Play -> play(request)
             is Reach.Site -> Browsing(context).site(request.what, request.browser)
             is Reach.Screen -> onScreen(request.say, request.step)
+            is Reach.Smart -> smart(request)
+            is Reach.Jobs -> jobs(request)
             is Reach.Message, is Reach.Call -> contact(request, talking)
         }
     }
@@ -75,6 +77,24 @@ class Assistant(private val context: Context) {
     private fun guardOff() = Reply("Turn on the guard first. I need it to use other apps.", Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
     private fun onScreen(say: String, step: Step): Reply = if (GuardService.current == null) guardOff() else Reply(say, then = step)
+
+    private fun smart(s: Reach.Smart): Reply = when {
+        !TalkActivity.ready(context) -> Reply("I need my talking model for that. You can download it on the first page.", stay = true)
+        else -> onScreen(s.say) { s.work(Worker(service, this, Talker.shared(context))) }
+    }
+
+    /** Asks once, at the start, how much the person wants to be asked later. */
+    private fun jobs(j: Reach.Jobs): Reply {
+        if (GuardService.current == null) return guardOff()
+        if (!TalkActivity.ready(context)) return Reply("I need my talking model for that. You can download it on the first page.", stay = true)
+        if (Me.facts(context).isBlank()) return Reply("Tell me about yourself first, so that I answer truthfully.", Intent(context, AboutActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        val name = j.site ?: Config.jobSites.entries.firstOrNull { installed(it.value.app) }?.key ?: return Reply("Which job app should I use? Say for example: on ${Config.jobSites.keys.firstOrNull().orEmpty().replaceFirstChar { it.uppercase() }}.")
+        val site = Config.jobSites.getValue(name)
+        val count = j.count.coerceIn(1, 10)
+        fun go(alone: Boolean) = Reply("Okay. Watch me, and tap Stop any time.", then = { Worker(service, this, Talker.shared(context)).applyFor(j.role, j.place, site, count, alone) })
+        return Reply("Apply to up to $count ${j.role} jobs${if (j.place.isEmpty()) "" else " in ${j.place}"} on ${site.name}? ${site.warning}".trim(),
+            options = listOf(Option("Ask me before each one", yes = true) { go(false) }, Option("Send by itself") { go(true) }, Option("Cancel") { Reply("Okay, I didn't.") }))
+    }
 
     private fun play(p: Reach.Play): Reply {
         val link = "https://www.youtube.com/results?search_query=${Uri.encode(p.what)}"
@@ -154,7 +174,11 @@ class Assistant(private val context: Context) {
             "tap" -> one.ifEmpty { null }?.let { what -> onScreen("Tapping $what.") { tap(what) } }
             "type" -> one.ifEmpty { null }?.let { what -> onScreen("Typing.") { type(what) } }
             "focus" -> Reply(Commands(context).focus(Regex("\\d+").find(one)?.value?.toIntOrNull()?.let { if (Regex("hour|ghant").containsMatchIn(one.lowercase())) it * 60 else it } ?: 30))
-            "do" -> takeOver(one, arg(2).ifEmpty { said })
+            "do" -> (Reach.parse(said) as? Reach.Jobs)?.let(::jobs) ?: takeOver(one, arg(2).ifEmpty { said })
+            "reply" -> smart(Reach.Smart("Let me read the chat.") { reply(one) })
+            "fill" -> (Reach.parse("fill this form") as Reach.Smart).let(::smart)
+            "judge" -> (Reach.parse("judge this") as Reach.Smart).let(::smart)
+            "apply" -> if (one.isEmpty() || Hands.squash(one) == "this") (Reach.parse("apply to this job") as Reach.Smart).let(::smart) else jobs(Reach.Jobs(one, arg(2), arg(3).lowercase().takeIf { it in Config.jobSites }, 5))
             else -> null
         }
     }

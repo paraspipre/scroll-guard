@@ -135,40 +135,178 @@ class Hands(val service: GuardService) {
         return box.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) })
     }
 
+    // ---- Forms, pages and chats ----
+
+    class Form(val fields: List<Field>, internal val nodes: List<List<AccessibilityNodeInfo>>)
+
+    private fun box(n: AccessibilityNodeInfo) = Rect().also(n::getBoundsInScreen)
+    private fun kind(n: AccessibilityNodeInfo) = n.className?.toString().orEmpty()
+    private fun insideButton(n: AccessibilityNodeInfo): Boolean { var p: AccessibilityNodeInfo? = n; for (i in 0 until 3) { if (p == null) return false; if (p.isClickable && !p.isEditable) return true; p = p.parent }; return false }
+
+    /** The questions on this screen. A label counts for the box below it, and choices belong to the text above them. */
+    fun form(): Form? {
+        val nodes = all(front() ?: return null)
+        val radios = nodes.filter { "RadioButton" in kind(it) }.sortedBy { box(it).top }
+        val ticks = nodes.filter { "CheckBox" in kind(it) }
+        val plain = nodes.filter { !it.text.isNullOrBlank() && !it.isEditable && !it.isCheckable && "Spinner" !in kind(it) }
+        fun beside(n: AccessibilityNodeInfo) = names(n).firstOrNull() ?: plain.filter { val a = box(it); val b = box(n); a.left >= b.centerX() && a.centerY() in b.top..b.bottom }.minByOrNull { box(it).left }?.text?.toString()?.trim().orEmpty()
+        val choices = radios.map { beside(it) }
+        val texts = plain.filter { t -> !insideButton(t) && radios.none { r -> val a = box(t); val b = box(r); a.centerY() in b.top..b.bottom } && ticks.none { r -> val a = box(t); val b = box(r); a.centerY() in b.top..b.bottom } }
+        val far = service.resources.displayMetrics.heightPixels / 4
+        fun above(n: AccessibilityNodeInfo): String { val b = box(n); return texts.filter { val a = box(it); a.bottom <= b.top + 12 && b.top - a.bottom < far }.maxByOrNull { box(it).bottom }?.text?.toString()?.trim().orEmpty() }
+        val found = ArrayList<Triple<Int, Field, List<AccessibilityNodeInfo>>>()
+        for (n in nodes) {
+            if (n.isEditable && !n.isPassword) {
+                val hint = n.hintText?.toString()?.trim().orEmpty()
+                val usual = Regex("|your answer|answer|enter .{0,24}|type .{0,24}|text|.*\\bhere|e g .*|select|0").matches(squash(hint))
+                val q = (if (!usual) hint else n.labeledBy?.text?.toString()?.trim().orEmpty().ifEmpty { above(n) }.ifEmpty { hint }).trimEnd('*', ' ')
+                val now = n.text?.toString()?.trim().orEmpty().let { if (it == hint) "" else it }
+                if (q.isNotEmpty() && !Regex("search.*").matches(squash(q))) found += Triple(box(n).top, Field(Field.Kind.TEXT, q.take(200), emptyList(), now), listOf(n))
+            } else if ("Spinner" in kind(n)) {
+                val now = names(n).firstOrNull() ?: (0 until n.childCount).mapNotNull(n::getChild).flatMap(::names).firstOrNull().orEmpty()
+                val open = now.isEmpty() || Regex("(please )?(select|choose|pick)\\b.*").matches(squash(now))
+                above(n).trimEnd('*', ' ').ifEmpty { now }.let { q -> if (q.isNotEmpty()) found += Triple(box(n).top, Field(Field.Kind.LIST, q.take(200), emptyList(), if (open) "" else now), listOf(n)) }
+            }
+        }
+        radios.indices.groupBy { above(radios[it]) }.forEach { (q, group) ->
+            val named = group.filter { choices[it].isNotEmpty() }
+            if (q.isNotEmpty() && named.size > 1) found += Triple(box(radios[named[0]]).top, Field(Field.Kind.CHOICE, q.trimEnd('*', ' ').take(200), named.map { choices[it] }, named.firstOrNull { radios[it].isChecked }?.let { choices[it] }.orEmpty()), named.map { radios[it] })
+        }
+        for (n in ticks) beside(n).let { q -> if (q.isNotEmpty()) found += Triple(box(n).top, Field(Field.Kind.TICK, q.take(200), emptyList(), if (n.isChecked) "yes" else if (Honest.isPromise(q) || q.endsWith("*")) "" else "left alone"), listOf(n)) }
+        found.sortBy { it.first }
+        Trace.log("form fields ${found.map { "${it.second.kind}:${it.second.question.take(40)}=${if (it.second.filled.isEmpty()) "open" else "filled"}" }}")
+        return Form(found.map { it.second }, found.map { it.third })
+    }
+
+    fun enter(form: Form, index: Int, answer: String): Boolean {
+        val f = form.fields[index]
+        val nodes = form.nodes[index]
+        return when (f.kind) {
+            Field.Kind.TEXT -> nodes[0].performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, answer) })
+            Field.Kind.CHOICE -> f.options.indexOfFirst { squash(it) == squash(answer) }.let { it >= 0 && press(nodes[it]) }
+            Field.Kind.TICK -> !answer.equals("yes", true) || press(nodes[0])
+            Field.Kind.LIST -> false
+        }
+    }
+
+    /** Opens a drop-down list and returns what can be chosen. */
+    fun openList(form: Form, index: Int): List<String> {
+        if (!press(form.nodes[index][0])) return emptyList()
+        rest(1100)
+        return all(front() ?: return emptyList()).filter { !it.isEditable }.flatMap(::names).distinct().filterNot { Regex("(please )?(select|choose|pick)\\b.*|cancel").matches(squash(it)) }.take(25)
+    }
+
+    fun pickFromList(option: String): Boolean {
+        val node = wait(3) { nodes -> nodes.firstOrNull { n -> names(n).any { squash(it) == squash(option) } } } ?: return false
+        return press(node).also { rest(700) }
+    }
+
+    fun canScroll(): Boolean = front()?.let { r -> all(r).any { n -> n.isScrollable && n.actionList.contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD) } } == true
+
+    fun hasNamed(name: Regex): Boolean = front()?.let { r -> all(r).any { n -> n.isEnabled && insideButton(n) && names(n).any { name.matches(squash(it)) } } } == true
+
+    /** Presses a button by its name or its id. The rules about deleting and paying hold here as well. */
+    fun pressNamed(name: Regex, id: String?): Boolean {
+        val node = all(front() ?: return false).filter { n -> n.isEnabled && ((id != null && id(n) == id) || (insideButton(n) && names(n).any { name.matches(squash(it)) })) }.let { l -> l.firstOrNull { it.isClickable } ?: l.firstOrNull() } ?: return false
+        if (names(node).any { refuse(it) != null }) return false
+        Trace.log("presses [${names(node).firstOrNull()}]")
+        return press(node)
+    }
+
+    fun pageText(): String = front()?.let { r -> all(r).filterNot { it.isPassword }.flatMap(::names).filter { it.length > 1 }.distinct().joinToString("\n") }.orEmpty()
+
+    /** Reads a page to its end, then goes back up to where the buttons were. */
+    fun readPage(): String {
+        val lines = LinkedHashSet<String>()
+        var down = 0
+        while (down < 5 && !stopped) {
+            val before = lines.size
+            lines += pageText().lines()
+            if ((down > 0 && lines.size == before) || lines.sumOf { it.length } > 6000 || !canScroll()) break
+            scroll(true, 1); down++
+        }
+        if (down > 0) scroll(false, down)
+        return lines.joinToString("\n")
+    }
+
+    /** The chat on screen, oldest first. Messages on the right are the person's own. */
+    fun conversation(): String {
+        val root = front() ?: return ""
+        if (isMoney(root.packageName?.toString().orEmpty())) return ""
+        val d = service.resources.displayMetrics
+        return all(root).filter { !it.isEditable && !it.text.isNullOrBlank() && it.text.length > 1 }.map { box(it) to it.text.toString().trim() }
+            .filter { (b, t) -> b.top > d.heightPixels / 12 && b.bottom < d.heightPixels * 94 / 100 && !Regex("\\d{1,2}:\\d{2}( ?[ap]m)?|today|yesterday|online|typing.*|delivered|read|seen", RegexOption.IGNORE_CASE).matches(t) }
+            .sortedBy { it.first.top }.takeLast(16).joinToString("\n") { (b, t) -> (if (b.left > d.widthPixels * 28 / 100 && b.right > d.widthPixels * 7 / 10) "You: " else "Them: ") + t.take(400) }
+    }
+
     // ---- Repeating a job that was shown ----
 
     /** Finds each button by its name and its id, so a button that moved is still found. */
-    fun replay(r: Routine) {
-        val app = r.steps.firstOrNull()?.app ?: return
-        val open = service.packageManager.getLaunchIntentForPackage(app) ?: return say("That app isn't on this phone.")
-        service.banner("Doing ${r.name}")
+    fun replay(r: Routine, wish: String = "", times: Int = 1) {
+        val talker = Talker.shared(service)
+        val smart = TalkActivity.ready(service)
+        // New words in the request replace the words that were typed when the job was shown.
+        val typed = r.steps.withIndex().filter { it.value.typed != null }
+        val words = HashMap<Int, String>()
+        if (wish.isNotEmpty() && typed.isNotEmpty() && smart) {
+            service.banner("Thinking about \"${wish.take(40)}\"")
+            val said = kotlinx.coroutines.runBlocking { talker.quick(Config.slotSystem, "Job: ${r.name}\nTexts:\n" + typed.withIndex().joinToString("\n") { (n, s) -> "${n + 1} (${s.value.id.replace('_', ' ').ifEmpty { "text" }}): ${s.value.typed}" } + "\nRequest: do ${r.name} $wish", 120) }.orEmpty()
+            Regex("(?m)^\\s*(\\d+)\\s*[:.)]\\s*(.+)$").findAll(said).forEach { m -> typed.getOrNull(m.groupValues[1].toInt() - 1)?.let { words.putIfAbsent(it.index, m.groupValues[2].trim()) } }
+            Trace.log("new words $words")
+        }
+        repeat(times.coerceIn(1, 10)) { round -> if (stopped || !once(r, words, talker, smart, if (times > 1) "${round + 1} of $times, " else "")) return }
+        service.banner(null)
+        say("Done.")
+    }
+
+    /** One run of a shown job. False if it could not be finished. */
+    private fun once(r: Routine, words: Map<Int, String>, talker: Talker, smart: Boolean, round: String): Boolean {
+        fun stop(why: String): Boolean { service.banner(null); say(why); return false }
+        val app = r.steps.firstOrNull { it.app.isNotEmpty() }?.app ?: return false
+        val open = service.packageManager.getLaunchIntentForPackage(app) ?: return stop("That app isn't on this phone.")
+        service.banner("${round}doing ${r.name}")
         service.startActivity(open.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
         rest(1500)
         r.steps.forEachIndexed { n, step ->
-            if (stopped) return
-            service.banner("${n + 1} of ${r.steps.size}: ${step.line()}")
-            if (isMoney(step.app)) { service.banner(null); return say(MONEY) }
-            if (step.typed != null) {
-                if (!write(step.typed)) { service.banner(null); return say("I couldn't find the text box. You can take over.") }
+            if (stopped) return false
+            service.banner("$round${n + 1} of ${r.steps.size}: ${step.line()}")
+            if (isMoney(step.app)) return stop(MONEY)
+            if (step.ai != null) {
+                if (!smart) return stop("This step needs the talking model.")
+                val worker = Worker(service, this, talker)
+                when (step.ai) {
+                    Shown.JUDGE -> worker.judge(readPage()).let { v -> if (v == null) return stop("I couldn't judge this page."); if (!v.fits) return stop("I stopped here. ${v.why}"); service.banner("Fits. ${v.why}"); rest(1200) }
+                    Shown.FILL -> if (!worker.fill()) return stop("I stopped at the questions. You can take over.")
+                    else -> worker.reply("")
+                }
+            } else if (step.typed != null) {
+                if (!write(words[n] ?: step.typed)) return stop("I couldn't find the text box. You can take over.")
             } else {
                 val wanted = squash(step.label)
-                val node = wait(12) { nodes ->
+                var node = wait(if (smart) 7 else 12) { nodes ->
                     fun named(it: AccessibilityNodeInfo) = names(it).map(::squash)
                     val same = nodes.filter { step.id.isNotEmpty() && id(it) == step.id }
                     same.firstOrNull { wanted.isEmpty() || wanted in named(it) } ?: (if (wanted.isEmpty()) null else nodes.firstOrNull { wanted in named(it) })
                         ?: same.singleOrNull() ?: (if (wanted.length < 4) null else nodes.firstOrNull { n -> named(n).any { it.startsWith(wanted) || (it.length > 3 && wanted.startsWith(it)) } })
                 }
-                if (stopped) return
-                if (node == null) { service.banner(null); return say("I couldn't find \"${step.label.take(30)}\". You can take over.") }
-                val label = names(node).firstOrNull().orEmpty().ifEmpty { step.label }
-                refuse(label)?.let { service.banner(null); return say(it) }
-                if (Steps.reachesOthers(label) && !service.confirm("Press ${label.take(20)}?", label)) { service.banner(null); return say("Okay, I stopped there.") }
-                if (!press(node)) { service.banner(null); return say("I couldn't tap ${label.take(30)}.") }
+                if (stopped) return false
+                // The button is gone or has another name. The model looks for the one that does the same job.
+                if (node == null && smart) screen()?.takeIf { it.items.isNotEmpty() && !isMoney(it.app) }?.let { s ->
+                    service.banner("Looking for another way")
+                    val goal = "${r.name}: ${step.label.ifEmpty { step.id.replace('_', ' ') }}"
+                    val move = Steps.check(Steps.parse(kotlinx.coroutines.runBlocking { talker.quick(Config.agentSystem, "Goal: $goal\nDone: ${r.steps.take(n).takeLast(5).joinToString(", ") { it.line() }.ifEmpty { "nothing" }}\nApp: ${s.app}\n" + s.items.withIndex().joinToString("\n") { it.value.line(it.index + 1) } + "\nNext:") }.orEmpty(), s.items.size), goal, s.items, emptyList())
+                    Trace.log("recovery $move ${(move as? Move.Tap)?.let { s.items[it.index].label.take(40) }.orEmpty()}")
+                    if (move is Move.Tap) node = s.nodes[move.index]
+                }
+                val button = node ?: return stop("I couldn't find \"${step.label.take(30)}\". You can take over.")
+                val label = names(button).firstOrNull().orEmpty().ifEmpty { step.label }
+                refuse(label)?.let { return stop(it) }
+                if (Steps.reachesOthers(label) && !Me.alone(service) && !service.confirm("Press ${label.take(20)}?", label)) return stop("Okay, I stopped there.")
+                if (!press(button)) return stop("I couldn't tap ${label.take(30)}.")
             }
             rest(900)
         }
-        service.banner(null)
-        say("Done.")
+        return true
     }
 
     /** All readable text on this screen, for explaining it. */

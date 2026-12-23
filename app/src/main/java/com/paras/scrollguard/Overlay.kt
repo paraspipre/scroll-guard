@@ -42,13 +42,16 @@ class Overlay(private val service: AccessibilityService) {
     /** A bar at the top with buttons. The rest of the screen stays usable, so the person can watch or take over. */
     fun banner(text: String, buttons: List<Pair<String, () -> Unit>>) {
         val pad = Ui.dp(service, 12)
+        val wide = buttons.size > 2 || text.length > 70
         val row = LinearLayout(service).apply {
             gravity = Gravity.CENTER_VERTICAL
+            orientation = if (wide) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
             background = Ui.shape(service, Ui.CARD, 22)
             setPadding(pad * 3 / 2, pad, pad, pad)
-            addView(Ui.text(service, text, 15f, bold = true).apply { maxLines = 2 }, Ui.share(service))
+            addView(Ui.text(service, text, 15f, bold = true).apply { maxLines = 8 }, if (wide) Ui.full(service) else Ui.share(service))
+            val place = if (wide) LinearLayout(service).also { it.gravity = Gravity.END; addView(it, Ui.full(service, 10)) } else this
             buttons.forEach { (label, action) ->
-                addView(Ui.button(service, label, primary = true, action).apply { minWidth = Ui.dp(service, 72); addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> if (Trace.on) { val at = IntArray(2); v.getLocationOnScreen(at); Trace.log("button [$label] ${at[0] + v.width / 2} ${at[1] + v.height / 2}") } } },
+                place.addView(Ui.button(service, label, primary = true, action).apply { minWidth = Ui.dp(service, 72); addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> if (Trace.on) { val at = IntArray(2); v.getLocationOnScreen(at); Trace.log("button [$label] ${at[0] + v.width / 2} ${at[1] + v.height / 2}") } } },
                     LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = pad })
             }
         }

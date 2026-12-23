@@ -95,6 +95,9 @@
         </receiver>
 
         <activity android:name=".PixieActivity" android:exported="false" />
+        <activity android:name=".AboutActivity" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".AppliedActivity" android:exported="false" />
+        <activity android:name=".AskActivity" android:excludeFromRecents="true" android:exported="false" android:taskAffinity="" android:theme="@style/GuardPopup" />
         <activity
             android:name=".TrialActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"

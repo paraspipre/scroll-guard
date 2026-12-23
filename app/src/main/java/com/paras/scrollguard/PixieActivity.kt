@@ -82,6 +82,13 @@ class PixieActivity : PageActivity() {
             else action("Turn on", true) { microphone.launch(listOfNotNull(Manifest.permission.RECORD_AUDIO, if (Build.VERSION.SDK_INT >= 33) Manifest.permission.POST_NOTIFICATIONS else null).toTypedArray()) }
             if (GuardService.current == null) note("Turn on the guard as well. Without it I can only show a notification when you call me.")
         }
+        card("Think and do").apply {
+            note("I can read a page and judge it for you, fill in forms, reply in a chat, and apply for jobs that fit you.", Ui.TEXT)
+            note("Try: \"is this job good for me\", \"fill this form\", \"reply to this\", or \"apply for data scientist jobs in Bangalore on LinkedIn\".")
+            note("I answer only from what you told me. If I don't know, I ask you.")
+            action(if (Me.facts(this@PixieActivity).isBlank()) "Tell me about you" else "About me", true) { open(Intent(this@PixieActivity, AboutActivity::class.java)) }
+            action("Applications") { open(Intent(this@PixieActivity, AppliedActivity::class.java)) }
+        }
         card("Message, call and tap").apply {
             val contacts = People.allowed(this@PixieActivity)
             val calls = checkSelfPermission(Manifest.permission.CALL_PHONE) == android.content.pm.PackageManager.PERMISSION_GRANTED

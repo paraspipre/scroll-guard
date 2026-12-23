@@ -140,6 +140,21 @@ object Config {
     /** Instructions for understanding a request, and for choosing the next step on a screen. */
     val requestSystem: String get() = brain.optString("request")
     val agentSystem: String get() = brain.optString("agent")
+    val judgeSystem: String get() = brain.optString("judge")
+    val formSystem: String get() = brain.optString("form")
+    val replySystem: String get() = brain.optString("reply")
+    val draftSystem: String get() = brain.optString("draft")
+    val slotSystem: String get() = brain.optString("slots")
+    val resumeSystem: String get() = brain.optString("resume")
+
+    class JobSite(val name: String, val app: String, private val url: String, private val urlAnywhere: String, val warning: String) {
+        fun link(role: String, place: String): String {
+            fun dash(s: String) = s.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
+            return (if (place.isEmpty()) urlAnywhere else url).replace("{role}", android.net.Uri.encode(role)).replace("{place}", android.net.Uri.encode(place)).replace("{role-}", dash(role)).replace("{place-}", dash(place))
+        }
+    }
+    val jobSites: Map<String, JobSite>
+        get() = data.optJSONObject("jobs")?.let { o -> o.keys().asSequence().associateWith { k -> o.getJSONObject(k).let { JobSite(it.getString("name"), it.getString("app"), it.getString("url"), it.optString("url_anywhere", it.getString("url")), it.optString("warning")) } } }.orEmpty()
     val requestWords: List<String> get() = strings(brain.optJSONArray("request_words"))
 
     private val hands: JSONObject get() = data.optJSONObject("hands") ?: JSONObject()

@@ -112,12 +112,12 @@ class GuardService : AccessibilityService() {
 
     @Volatile private var answer: java.util.concurrent.CompletableFuture<Boolean>? = null
 
-    /** Asks before something reaches other people. No answer within a minute means no. Call it off the main thread. */
+    /** Asks before something reaches other people. No answer within three minutes means no. Call it off the main thread. */
     fun confirm(question: String, yes: String): Boolean {
         val wait = java.util.concurrent.CompletableFuture<Boolean>().also { answer = it }
         Trace.log("confirm [$question]")
         handler.post { overlay.banner(question, listOf(yes.take(14) to { wait.complete(true); Unit }, "Stop" to ::halt)) }
-        return runCatching { wait.get(60, java.util.concurrent.TimeUnit.SECONDS) }.getOrDefault(false).also { answer = null }
+        return runCatching { wait.get(180, java.util.concurrent.TimeUnit.SECONDS) }.getOrDefault(false).also { answer = null }
     }
 
     fun tell(text: String) { handler.post { if (::overlay.isInitialized) overlay.hint(text, 2500) } }
@@ -251,7 +251,18 @@ class GuardService : AccessibilityService() {
         serviceInfo = info.also(Watcher::listen)
         performGlobalAction(GLOBAL_ACTION_HOME)
         Trace.log("teaching")
-        overlay.banner("Watching. Do \"${name.take(24)}\" now.", listOf("Done" to { taught() }, "Cancel" to { stopWatching(); overlay.hint("Okay, I forgot it.", 2000) }))
+        watchingBar()
+    }
+
+    private fun watchingBar() {
+        val w = watcher ?: return
+        overlay.banner("Watching. Do \"${w.name.take(24)}\" now.", listOf("Done" to { taught() }, "AI step" to ::thinkingBar, "Cancel" to { stopWatching(); overlay.hint("Okay, I forgot it.", 2000) }))
+    }
+
+    /** Lets the person put a thinking step into the job they are showing. */
+    private fun thinkingBar() {
+        fun add(kind: String): () -> Unit = { watcher?.think(kind); watchingBar() }
+        overlay.banner("What should I do here by myself?", listOf("Decide" to add(Shown.JUDGE), "Answer" to add(Shown.FILL), "Reply" to add(Shown.REPLY)))
     }
 
     private fun stopWatching() {
@@ -273,6 +284,12 @@ class GuardService : AccessibilityService() {
     }
 
     fun repeatRoutine(r: Routine) = perform { replay(r) }
+
+    /** A longer message that stays until it was read. */
+    fun notice(text: String) {
+        Trace.log("notice [$text]")
+        handler.postDelayed({ overlay.banner(text, listOf("OK" to { overlay.clearBanner() })) }, 500)
+    }
 
     private fun openApp(): Pair<String, AccessibilityNodeInfo>? {
         if (!prefs.consented) return null

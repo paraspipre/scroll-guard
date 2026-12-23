@@ -45,7 +45,7 @@ enum class Trial(val title: String, val pitch: String, val needsModel: Boolean =
     PLAN("Text to calendar", "Paste a message with a date and add it to your calendar."),
     QUIZ("Quiz me", "Paste notes, or read them from a photo, and get questions."),
     READ("Read a photo aloud", "Reads printed text from a picture. Works at once.", needsModel = false),
-    TEACH("Teach Pixie", "Show a job once. Then say its name and Pixie repeats it.", needsModel = false),
+    TEACH("Teach Pixie", "Show a job once. Pixie repeats it, and can decide, answer and write along the way.", needsModel = false),
 }
 
 /** What people thought of each experiment. Stays on this phone. */
@@ -291,6 +291,7 @@ class TrialActivity : PageActivity() {
         val guard = GuardService.current
         card("Show a new job").apply {
             note("Give it a name, tap Start, then do the job yourself. I note what you tap and type. Tap Done when you're finished.")
+            note("Tap AI step where I should think for myself: Decide reads the page and stops if it doesn't fit you, Answer fills in the questions, Reply writes a message.")
             note("I leave out passwords, payment apps, and buttons that pay or delete. Some apps don't report their buttons, so this won't work everywhere.")
             if (guard == null) { note("Turn on the guard first. It lets me see what you tap.", Ui.ACCENT); return@apply }
             val name = input("Name, for example: morning playlist")
@@ -300,7 +301,7 @@ class TrialActivity : PageActivity() {
         Routines.all(this).forEach { r ->
             card(r.name).apply {
                 note(r.steps.mapIndexed { i, s -> "${i + 1}. ${s.line()}" }.take(12).joinToString("\n"), Ui.TEXT)
-                note("Say \"Hey Pixie, do ${r.name}\".")
+                note("Say \"Hey Pixie, do ${r.name}\".${if (r.steps.any { it.typed != null }) " You can change the words: \"do ${r.name} with something else\"." else ""}")
                 action("Run it now", true) { if (GuardService.current == null) say("Turn on the guard first.") else GuardService.current?.repeatRoutine(r) }
                 action("Forget this job") { Routines.forget(this@TrialActivity, r.name); refresh() }
             }
