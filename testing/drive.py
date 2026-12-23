@@ -53,7 +53,7 @@ def prefs(**kw):
     return wait('service on',20)
 def openapp(a): sh(f'am start -n {a}/fakefeed.FeedActivity')
 def crashes(): return adb('logcat','-d','-b','crash')
-adb('root'); time.sleep(4); adb('wait-for-device')
+adb('root'); time.sleep(4); adb('wait-for-device'); sh('cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural'); time.sleep(5)
 allcrash=''
 T0=time.time()
 
