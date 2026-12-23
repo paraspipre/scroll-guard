@@ -27,7 +27,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 
 class MainActivity : ComponentActivity() {
-    private enum class Tab(val label: String) { TODAY("Today"), RULES("Rules"), SAVED("Saved"), MORE("More") }
+    private enum class Tab(val label: String) { TODAY("Today"), RULES("Rules"), SAVED("Saved"), LAB("Lab"), MORE("More") }
 
     private lateinit var prefs: Prefs
     private lateinit var store: Store
@@ -107,6 +107,7 @@ class MainActivity : ComponentActivity() {
             Tab.TODAY -> renderToday()
             Tab.RULES -> renderRules()
             Tab.SAVED -> renderSaved()
+            Tab.LAB -> renderLab()
             Tab.MORE -> renderMore()
         }
         Tab.entries.forEach { t ->
@@ -454,6 +455,21 @@ class MainActivity : ComponentActivity() {
         val safe = card("Phone safety")
         note(safe, Safety(this).restReason(loading = false)?.let { "$it, so the AI model is resting. Simple rules are used." }
             ?: "The AI model rests by itself when the phone is warm, below 15% battery, in battery saver or low on memory.")
+    }
+
+    // ---- Lab ----
+
+    private fun renderLab() {
+        page.addView(Ui.text(this, "Lab", 30f, bold = true), Ui.full(this))
+        note(card("Play with the AI on your phone"), "${Trial.entries.size} experiments. Everything runs on this phone. Mark the ones worth building into an app.")
+        Trial.entries.forEach { t ->
+            val card = card(t.title)
+            note(card, t.pitch)
+            val mark = LabNotes.get(this, t)
+            if (mark.isNotEmpty()) card.addView(Ui.text(this, if (mark == "yes") "Worth building" else "Not useful", 13f, if (mark == "yes") Ui.USEFUL else Ui.MUTED, bold = true), Ui.full(this, 8))
+            if (t.needsModel && !TalkModel.ready(this)) note(card, "Needs the talking model. Get it on Today.")
+            else card.addView(Ui.button(this, "Try it") { startActivity(Intent(this, TrialActivity::class.java).putExtra("trial", t.name)) }, Ui.full(this, 14))
+        }
     }
 
     // ---- Saved ----

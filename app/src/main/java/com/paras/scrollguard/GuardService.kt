@@ -158,6 +158,7 @@ class GuardService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         // Videos send a constant stream of events, so look at most about three times a second.
         if (!::prefs.isInitialized) return
+        watcher?.let { w -> if (event != null) runCatching { w.see(event) }; if (w.blocked != null) handler.post { taught() }; return }
         if (event?.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) scrolled = true
         if (checkQueued) return
         checkQueued = true
@@ -230,6 +231,39 @@ class GuardService : AccessibilityService() {
         info.packageNames = apps.toTypedArray()
         serviceInfo = info
     }
+
+    // ---- Learning by watching ----
+
+    private var watcher: Watcher? = null
+
+    /** Watches one job. The bar with Done stays on screen the whole time, so it is always clear that I'm looking. */
+    fun teach(name: String) {
+        watcher = Watcher(this, name)
+        serviceInfo = serviceInfo.also(Watcher::listen)
+        performGlobalAction(GLOBAL_ACTION_HOME)
+        Trace.log("teaching")
+        overlay.banner("Watching. Do \"${name.take(24)}\" now.", listOf("Done" to { taught() }, "Cancel" to { stopWatching(); overlay.hint("Okay, I forgot it.", 2000) }))
+    }
+
+    private fun stopWatching() {
+        watcher = null
+        serviceInfo = serviceInfo.also(Watcher::rest)
+        watchApps()
+        overlay.clearBanner()
+    }
+
+    private fun taught() {
+        val w = watcher ?: return
+        stopWatching()
+        val r = w.result()
+        Trace.log("taught ${r.steps.size} steps")
+        if (r.steps.isEmpty()) { overlay.hint("I didn't see any taps. This app may not report them.", 3500); return }
+        Routines.save(this, r)
+        overlay.hint(w.blocked ?: "Got it. Say \"do ${r.name}\".", 3500)
+        startActivity(Intent(this, TrialActivity::class.java).putExtra("trial", Trial.TEACH.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    fun repeatRoutine(r: Routine) = perform { replay(r) }
 
     private fun openApp(): Pair<String, AccessibilityNodeInfo>? {
         if (!prefs.consented) return null

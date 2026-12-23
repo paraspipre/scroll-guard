@@ -60,6 +60,7 @@ class Assistant(private val context: Context) {
     /** Messages, calls, videos, browsers and the screen itself. */
     private fun reach(spoken: String, talking: Boolean): Reply? {
         val t = clean(spoken)
+        Routines.match(spoken.let { clean(it) }, Routines.all(context))?.let { r -> return onScreen("Doing ${r.name}.") { replay(r) } }
         val request = Reach.parse(spoken) ?: return null
         if (Adult.text(t) && (request is Reach.Play || request is Reach.Site)) return Reply("You're not allowed to watch this.")
         return when (request) {

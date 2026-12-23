@@ -39,6 +39,7 @@ kotlin {
 
 dependencies {
     implementation("androidx.activity:activity-ktx:1.10.1")
+    implementation("androidx.core:core-ktx:1.15.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     // 0.17+ needs Kotlin 2.3 or newer. 0.16.1 works with Kotlin 2.2.
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.16.1")
