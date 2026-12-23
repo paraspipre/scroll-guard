@@ -120,13 +120,13 @@ object Plans {
 /** Compares what the model wrote with what it had read. Plain rules, because a small model does not catch its own mistakes. */
 object Checker {
     fun numbers(text: String): Set<String> = Regex("\\d[\\d,]*(?:\\.\\d+)?").findAll(text).map { it.value.replace(",", "").trimEnd('.').let { n -> if ('.' in n) n.trimEnd('0').trimEnd('.') else n } }.toSet()
-    private val empty = Regex("\\bnothing\\b|\\b(does|do|did|is|are) ?n[o']t (contain|provide|mention|state|answer|say|help|include|specify|available|give)|no (relevant )?information|i am sorry|i'm sorry|unable to", RegexOption.IGNORE_CASE)
+    private val empty = Regex("\\bnothing\\b|\\b(does|do|did|is|are) ?n[o']t (\\w+ly )?(contain|provide|mention|state|answer|say|help|include|specify|available|give)|no (relevant )?information|i am sorry|i'm sorry|unable to", RegexOption.IGNORE_CASE)
 
     /** The facts whose figures all stand on the page. */
     fun facts(said: String, page: String): List<String> {
         val there = numbers(page)
         val words = Hands.squash(page).split(' ').toSet()
-        return said.lines().map { it.trim().trimStart('*', '-', '•', ' ').replace(Regex("^\\d+[.)] "), "").replace("**", "") }.filter { it.length > 8 && !empty.containsMatchIn(it) }
+        return said.lines().map { it.trim().trimStart('*', '-', '•', ' ').replace(Regex("^\\d+[.)] "), "").replace("**", "") }.filter { it.length > 8 && !it.endsWith(':') && !empty.containsMatchIn(it) }
             .filter { line -> numbers(line).all { it in there } && Hands.squash(line).split(' ').filter { it.length > 4 }.let { w -> w.isEmpty() || w.count { it in words } * 2 >= w.size } }.distinct().take(3)
     }
 
@@ -143,7 +143,8 @@ object Checker {
     fun chosen(said: String, count: Int): List<Int> = if (Regex("\\bnone\\b", RegexOption.IGNORE_CASE).containsMatchIn(said)) emptyList() else Regex("\\d+").findAll(said).mapNotNull { it.value.toIntOrNull() }.filter { it in 1..count }.map { it - 1 }.distinct().toList()
 
     /** Some notices matter whatever the model thinks. */
-    fun urgent(notice: String) = Regex("missed (voice |video )?call|was this you|new sign.?in|security alert|(arriv|deliver)\\w* today|due (today|tomorrow)|out for delivery", RegexOption.IGNORE_CASE).containsMatchIn(notice)
+    fun urgent(notice: String) = Regex("missed (voice |video )?call|was this you|new sign.?in|security alert|(arriv|deliver)\\w* today|call me|asap\\b|\\burgent|are you coming|where are you|please reply|due (today|tomorrow)|out for delivery", RegexOption.IGNORE_CASE).containsMatchIn(notice)
+    fun health(question: String) = Regex("\\b(safe to (take|eat)|dose|dosage|medicines?|tablets?|symptoms?|side effects?|disease|pain|fever|pregnan\\w*|supplements?|creatine|protein|blood|infection|cure|treat(ment)?|diet|weight loss|doctor)\\b", RegexOption.IGNORE_CASE).containsMatchIn(question)
     /** One-time codes are nobody's business, not even the model's. */
     fun secret(notice: String) = Regex("\\botp\\b|one.?time (password|code|pin)|verification code|\\bcvv\\b|login code|security code", RegexOption.IGNORE_CASE).containsMatchIn(notice)
 }
@@ -317,7 +318,7 @@ class Team(private val context: Context, private val talker: Talker, private val
         note(p, "Putting ${from.size} pages together")
         val said = talker.quick(Config.answerSystem + question, notes.withIndex().joinToString("\n") { "${it.index + 1} ${it.value}" }, 200).orEmpty()
         val answer = Checker.answer(said, notes, question) ?: notes.withIndex().joinToString(" ") { "${it.value} [${it.index + 1}]" }
-        Finding(true, answer.replace(Regex("\\s*\\[\\d+]"), "").take(600), answer + if (from.size == 1) "\nOnly one page helped, so check this." else "", from.map { Link(it.title.take(80), it.address, it.site) })
+        Finding(true, answer.replace(Regex("\\s*\\[\\d+]"), "").take(600), answer + (if (from.size == 1) "\nOnly one page helped, so check this." else "") + (if (Checker.health(question)) "\nThis comes from websites. Ask a doctor or pharmacist before you act on it." else ""), from.map { Link(it.title.take(80), it.address, it.site) })
     }
 
     // ---- Shopper ----

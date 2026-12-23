@@ -316,7 +316,14 @@ if PART in ('brain','takeover','lab','work','team'):
         r=mission('research how solar panels work',r'mission button \[Stop\] (\d+) (\d+)',60); time.sleep(6); r=re.findall(r'mission button \[Stop\] (\d+) (\d+)',log()); tap(*r[-1]) if r else None; check('team: can be stopped',bool(wait(r'(mission stopped)',10))); time.sleep(8); check('team: stays stopped','mission step 1' not in log()); shot('68-stopped'); open(f'{OUT}/log-team.txt','w').write(log())
     if PART=='work':
         FACTS='Name: Asha Rao&#10;Email: asha.rao@example.com&#10;Phone: 9000000001&#10;City: Pune&#10;Current role: Data Analyst at Nimbus Retail since June 2024&#10;Total experience: 2 years&#10;Skills: Python 3 years, SQL 3 years, PySpark 1 year, machine learning 2 years&#10;Education: B.Tech in Computer Science, 2023&#10;Notice period: 60 days&#10;Relocation: willing to move to Bangalore or Hyderabad, not abroad&#10;Looking for: Data Scientist or ML Engineer jobs, hybrid or remote, at most 4 years of experience asked'
-        prefs(about_me=FACTS)
+        import json as J
+        W='com.whatsapp'; LI='com.linkedin.android'; st=lambda a,l='',i='',**k: dict(app=a,label=l,id=i,**k)
+        RT=[dict(name='team note',steps=[st(W,i='entry',typed='see you at 5'),st(W,'Send','send')]),dict(name='hush',steps=[st(W,'Silence this chat')]),dict(name='job check',steps=[st(LI,'Senior ML Architect'),st(LI,ai='judge'),st(LI,'Easy Apply')])]
+        prefs(about_me=FACTS,routines=J.dumps(RT).replace('"','&quot;'))
+        clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'do team note with see you at 7'"); b=wait(r'button \[Send\] (\d+) (\d+)',120); shot('45-words'); tap(*b) if b else None; r=wait(r'sent (\[.*)',10); check('teach: changes the words',bool(r) and '7' in r,str(r)+str(re.findall('new words.*',log())))
+        home(); clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'do hush'"); r=wait(r'(muted)',120); check('teach: finds a renamed button',bool(r),str(re.findall('recovery.*|hands .*',log())))
+        home(); clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'do job check'"); r=wait(r'(hands \[I stopped here.*)',150); time.sleep(1); shot('46-decides'); check('teach: decides on its own',bool(r) and 'form fields' not in log(),str(r)+str(re.findall('banner.*',log())[-4:]))
+        home()
         WA="am start -n com.whatsapp/fakefeed.FeedActivity -a android.intent.action.VIEW -d 'whatsapp://send?phone=911234567890&talk=1'"
         sh(WA.replace('&','\\&')); time.sleep(4); r=say('reply to this saying yes but at 6',r'(reply written \[.*)',150); b=wait(r'button \[Send\] (\d+) (\d+)',8); shot('40-reply'); check('work: writes a reply',bool(r) and '6' in r,r); check('work: asks before sending',bool(b) and 'sent [' not in log()); tap(*b) if b else None; r=wait(r'sent (\[.*)',10); check('work: sends it after yes',bool(r) and '6' in r,str(r))
         sh("am start -n com.linkedin.android/fakefeed.FeedActivity -a android.intent.action.VIEW -d 'https://www.linkedin.com/jobs/search/?keywords=data%20scientist\\&location=Bangalore'"); time.sleep(4)

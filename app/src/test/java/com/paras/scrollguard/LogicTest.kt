@@ -401,6 +401,7 @@ class LogicTest {
         assertEquals("October to March is best [1]. Rooms start at 2500 rupees [2].", Checker.answer("October to March is best [1]. Rooms start at 2500 rupees [2].", notes, "when to go"))
         assertEquals("October to March is best [1].", Checker.answer("October to March is best [1, 7]. Flights cost 9,000 rupees [2].", notes, "when to go"))
         assertNull(Checker.answer("The notes do not state this.", notes, "who"))
+        assertEquals(1, Checker.facts("The provided text does not explicitly state the season.\nHere are some facts from the page:\nHeavy rain from June to September.", page).size); assertTrue(Checker.health("is creatine safe to take every day")); assertFalse(Checker.health("best time to visit Coorg")); assertTrue(Checker.urgent("Mom: Call me when you are free"))
         assertEquals(listOf(0, 3), Checker.chosen("1, 4, 9", 5)); assertTrue(Checker.chosen("NONE", 5).isEmpty())
         assertTrue(Checker.secret("Bank: Your OTP is 482913")); assertTrue(Checker.urgent("Missed call: Rahul")); assertFalse(Checker.urgent("Flat 60% off"))
     }

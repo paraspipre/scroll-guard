@@ -272,7 +272,8 @@ class Hands(val service: GuardService) {
     private fun noticesIn(row: AccessibilityNodeInfo): List<String> {
         val words = all(row).filter { !it.text.isNullOrBlank() && !sign.matches(it.text.toString().trim()) }
         val titles = words.filter { id(it) == "notification_title" }
-        if (titles.size > 1) return titles.map { t -> val at = box(t); (listOf(t) + words.filter { it != t && box(it).centerY() in at.top..at.bottom && id(it) != "notification_title" }).joinToString(": ") { it.text.toString().trim() }.take(220) }
+        val app = words.firstOrNull { "app_name" in id(it) || "header_text" in id(it) }?.text?.toString()?.trim()?.let { "$it: " }.orEmpty()
+        if (titles.size > 1) return titles.map { t -> val at = box(t); app + (listOf(t) + words.filter { it != t && box(it).centerY() in at.top..at.bottom && id(it) != "notification_title" }).joinToString(": ") { it.text.toString().trim() }.take(220) }
         return listOf(words.map { it.text.toString().trim() }.distinct().joinToString(": ").take(220))
     }
 
