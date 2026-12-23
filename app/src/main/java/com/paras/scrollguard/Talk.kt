@@ -41,7 +41,7 @@ object TalkModel {
 /** One conversation with the on-device model. Nothing is saved, and closing it forgets everything. */
 class Talker(private val context: Context) {
     private val thread = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
-    private val safety = Safety(context, Config.talkFile, 1_600_000_000L)
+    private val safety = Safety(context, Config.talkFile, 1_600_000_000L, asked = true)
     private var engine: Engine? = null
     @Volatile private var chat: Conversation? = null
     @Volatile private var stopped = false

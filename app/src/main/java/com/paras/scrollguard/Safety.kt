@@ -6,7 +6,7 @@ import android.os.BatteryManager
 import android.os.PowerManager
 
 /** Protects the phone. When any limit is reached the AI model rests and simple keyword rules take over. */
-class Safety(private val context: Context, private val file: String = Config.modelFile, private val needs: Long = Config.modelBytes * 2) {
+class Safety(private val context: Context, private val file: String = Config.modelFile, private val needs: Long = Config.modelBytes * 2, private val asked: Boolean = false) {
     private val prefs = Prefs(context)
     private val power = context.getSystemService(PowerManager::class.java)
     private val battery = context.getSystemService(BatteryManager::class.java)
@@ -14,8 +14,12 @@ class Safety(private val context: Context, private val file: String = Config.mod
 
     /** Why the model should not run now, or null if it may. */
     fun restReason(loading: Boolean): String? {
-        if (power.currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE) return "The phone is warm"
-        if (power.isPowerSaveMode) return "Battery saver is on"
+        // Many phones report "moderate" while they feel normal, for example just after a long download. That only stops
+        // work in the background. A talk that someone [asked] for goes on, while Android slows the chip by itself,
+        // until Android reports a critical temperature.
+        val heat = power.currentThermalStatus
+        if (heat >= if (asked) PowerManager.THERMAL_STATUS_CRITICAL else PowerManager.THERMAL_STATUS_MODERATE) return if (asked) "Your phone reports that it's overheating" else "The phone is warm"
+        if (!asked && power.isPowerSaveMode) return "Battery saver is on"
         val level = battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
         if (level in 1..14 && !battery.isCharging) return "Battery is below 15%"
         val memory = ActivityManager.MemoryInfo().also { activity.getMemoryInfo(it) }
