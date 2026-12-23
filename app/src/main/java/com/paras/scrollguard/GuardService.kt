@@ -93,7 +93,7 @@ class GuardService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         // Videos send a constant stream of events, so look at most about three times a second.
         if (!::prefs.isInitialized) return
-        screenChanged = true
+        if (event?.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) scrolled = true
         if (checkQueued) return
         checkQueued = true
         handler.postDelayed(check, 300)
@@ -219,7 +219,9 @@ class GuardService : AccessibilityService() {
 
     // ---- Adult content ----
 
-    private var screenChanged = false
+    private var scrolled = false
+    private var pictureOf = ""
+    private var looks = 0
     private var lastPicture = 0L
     private var checkingPicture = false
     private var blockedAt = 0L
@@ -239,13 +241,13 @@ class GuardService : AccessibilityService() {
         val (app, root) = topApp() ?: return false
         if (app in Config.browsers) {
             if (adultPage(app, root)) { block(app); return true }
-            checkPicture(app, screenArea())
+            checkPicture(app, screenArea(), ScreenReader.address(app, root).orEmpty())
             return false
         }
         if (app !in Prefs.APPS) return false
         val item = ScreenReader.read(app, root)
         if (item != null) {
-            checkPicture(app, item.bounds)
+            checkPicture(app, item.bounds, item.key)
             // Without a pause the main loop skips it and counts it.
             if (Adult.text(item.text) && (prefs.isPaused || !prefs.on(app))) { passAdult(app, item.bounds.bottom, item.inList || app == Prefs.X); return true }
             return false
@@ -254,9 +256,11 @@ class GuardService : AccessibilityService() {
             val page = ScreenReader.youTube(root)
             val half = resources.displayMetrics.heightPixels * 0.55f
             if (page.searched?.let(Adult::text) == true || (page.playing && page.adultTop != null && page.adultTop < half)) { block(app); return true }
-            if (page.adultBottom != null) { passAdult(app, page.adultBottom, true); return true }
+            // The first card covers the list, so let the person answer it before scrolling.
+            val cardFirst = prefs.on(app) && !prefs.isPaused && session?.takeIf { it.app == app }?.purpose == null && prefs.on(Prefs.INTENT_CHECK)
+            if (page.adultBottom != null && !cardFirst) { passAdult(app, page.adultBottom, true); return true }
         }
-        if (!ScreenReader.isChat(root)) checkPicture(app, screenArea())
+        if (!ScreenReader.isChat(root)) checkPicture(app, screenArea(), "page")
         return false
     }
 
@@ -309,13 +313,21 @@ class GuardService : AccessibilityService() {
         if (!drag(bottom, list)) leave()
     }
 
-    /** Looks at the screen at most every second and a half, only after something changed. */
-    private fun checkPicture(app: String, area: Rect) {
-        if (!prefs.on(Prefs.CHECK_PICTURES) || !screenChanged || checkingPicture) return
-        if (SystemClock.elapsedRealtime() - lastPicture < 1500 || SystemClock.elapsedRealtime() - lastGesture < 500) return
+    /**
+     * Looks soon after something new appears, again shortly after because pictures load late, and then rarely.
+     * [what] names the post or page. Scrolling a page counts as new.
+     */
+    private fun checkPicture(app: String, area: Rect, what: String) {
+        if (!prefs.on(Prefs.CHECK_PICTURES) || checkingPicture) return
+        if (what != pictureOf || (scrolled && app !in Prefs.APPS)) { pictureOf = what; looks = 0 }
+        scrolled = false
+        val pause = when (looks) { 0 -> 900L; 1 -> 1800L; 2 -> 4000L; else -> 10_000L }
+        // Pages without movement send no events, so come back by itself for the next looks.
+        if (looks < 3) { handler.removeCallbacks(lookAgain); handler.postDelayed(lookAgain, pause + 100) }
+        if (SystemClock.elapsedRealtime() - lastPicture < pause || SystemClock.elapsedRealtime() - lastGesture < 500) return
         val power = getSystemService(PowerManager::class.java)
         if (power.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE) return
-        screenChanged = false
+        looks++
         checkingPicture = true
         lastPicture = SystemClock.elapsedRealtime()
         takeScreenshot(Display.DEFAULT_DISPLAY, pictureThread, object : TakeScreenshotCallback {
@@ -335,6 +347,8 @@ class GuardService : AccessibilityService() {
             override fun onFailure(code: Int) { handler.post { checkingPicture = false }; Trace.log("no picture code=$code") }
         })
     }
+
+    private val lookAgain = Runnable { safely { if (!guardAdult()) Unit } }
 
     private fun adultPicture(app: String) {
         if (blocking || overlay.showing) return

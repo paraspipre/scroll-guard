@@ -141,7 +141,8 @@ class LogicTest {
     }
 
     @Test fun picturePieces() {
-        assertEquals(3, PictureCheck.pieces(Rect(0, 200, 1080, 2200)).size)
+        assertEquals(2, PictureCheck.pieces(Rect(0, 200, 1080, 2200)).size)
+        assertEquals(3, PictureCheck.pieces(Rect(0, 0, 720, 2200)).size)
         assertEquals(1, PictureCheck.pieces(Rect(0, 0, 1000, 900)).size)
         assertTrue(PictureCheck.pieces(Rect(0, 200, 1080, 2200)).all { it.top >= 200 && it.bottom <= 2200 })
         assertTrue(PictureCheck.pieces(Rect(0, 0, 0, 0)).isEmpty())

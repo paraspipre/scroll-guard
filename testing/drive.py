@@ -126,7 +126,7 @@ for app,n,tab in [v for v in [(IG,'instagram','Reels'),(YT,'youtube','Shorts'),(
         nav=H-65
         time.sleep(4); tap(int(W*(i+.5)/cnt),nav-70)
     time.sleep(4); shot(f'30-{n}-feed')
-    kept=0; ended=None; end=time.time()+260
+    kept=0; ended=None; end=time.time()+300
     while time.time()<end and not ended:
         swipe(); time.sleep(2.2); L=log()
         m=re.findall(r'button \[Keep looking\] (\d+) (\d+)',L)
@@ -185,7 +185,7 @@ if PART=='adult':
         page(u,t,ty); c=wait(CARD,6); check('browser: '+name,bool(c)==bad)
         if c: press('OK'); time.sleep(2.5)
         prefs(); openapp(BR); time.sleep(2)
-    page('pictures.example/x'); c=wait(CARD,12); check('browser: adult picture blocked',bool(c),str(re.findall('picture .*',log()))[:200]); shot('71-picture-block')
+    page('pictures.example/x'); c=wait(CARD,20); check('browser: adult picture blocked',bool(c),str(re.findall('picture .*',log()))[:200]); shot('71-picture-block')
     prefs(paused_until=int(sh('date +%s'))*1000+3600000); openapp(BR); time.sleep(2); page('xnxx.com'); check('blocked even while paused',bool(wait(CARD,8)))
     prefs(block_adult=False); openapp(BR); time.sleep(2); page('xnxx.com'); check('off means off',not wait(CARD,6))
     prefs(); openapp(BR); time.sleep(3); page('photos.example/a'); time.sleep(6); L=log(); check('ordinary screen passes the picture check',bool(re.findall(r'picture score=0\.[0-4]\d',L)) and 'card' not in L,str(re.findall('picture .*',L))[:200])
