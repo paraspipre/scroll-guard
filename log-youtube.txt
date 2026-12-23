@@ -1,0 +1,97 @@
+--------- beginning of main
+service on
+card [What are you here for?]
+button [Look something up] 540 1124
+button [Learn something] 540 1281
+button [Just scroll a little] 540 1438
+button [Nothing, take me out] 540 1595
+label [Shorts will end after 5 posts]
+model start failed on GPU: Failed to create engine: UNKNOWN: ERROR: [third_party/odml/litert_lm/runtime/executor/llm_litert_compiled_model_executor_factory.cc:230]
+└ ERROR: [third_party/odml/litert_lm/runtime/executor/llm_litert_compiled_model_executor.cc:2134]
+└ ERROR: [./third_party/odml/litert/litert/cc/litert_compiled_mod
+model on GPU works=false
+tab Shorts
+feed
+label [Post 0 of 5]
+verdict LEARNING
+sample [Learn Python lists in this fre] raw=[I'm sorry for the confusion. Could] ms=3325
+model on CPU works=false
+page 0
+page 0
+page 1
+verdict JUNK
+label [Skipped: junk]
+page 2
+model answer=null ms=2
+verdict NEUTRAL
+page 3
+label [Post 1 of 5]
+verdict AD
+label [Skipped: ad]
+page 4
+verdict LEARNING
+page 5
+label [Post 1 of 5]
+verdict JUNK
+label [Skipped: junk]
+page 6
+model answer=null ms=2
+verdict NEUTRAL
+page 7
+label [Post 2 of 5]
+verdict AD
+label [Skipped: ad]
+page 8
+verdict LEARNING
+page 8
+page 8
+page 9
+label [Post 2 of 5]
+verdict JUNK
+label [Skipped: junk]
+page 10
+model answer=null ms=2
+verdict NEUTRAL
+page 11
+label [Post 3 of 5]
+verdict AD
+label [Skipped: ad]
+page 12
+verdict LEARNING
+page 13
+label [Post 3 of 5]
+verdict JUNK
+label [Skipped: junk]
+page 14
+model answer=null ms=2
+verdict NEUTRAL
+page 15
+label [Post 4 of 5]
+verdict AD
+label [Skipped: ad]
+page 16
+verdict LEARNING
+page 17
+label [Post 4 of 5]
+verdict JUNK
+label [Skipped: junk]
+page 18
+model answer=null ms=4
+verdict NEUTRAL
+page 19
+label [Post 5 of 5]
+verdict AD
+label [Skipped: ad]
+page 20
+verdict LEARNING
+page 21
+label [Post 5 of 5]
+verdict JUNK
+label [Skipped: junk]
+page 22
+model answer=null ms=2
+verdict NEUTRAL
+card [You're all caught up]
+button [Leave] 540 1281
+button [Go back] 540 1438
+button [5 more, then stop] 540 1595

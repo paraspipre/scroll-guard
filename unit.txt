@@ -1,0 +1,63 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:checkDebugAarMetadata
+> Task :app:processDebugNavigationResources
+> Task :app:generateDebugResValues
+> Task :app:compileDebugNavigationResources
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:mergeDebugResources
+> Task :app:extractDeepLinksDebug
+> Task :app:parseDebugLocalResources
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:processDebugManifestForPackage
+> Task :app:javaPreCompileDebug
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :app:processDebugResources
+> Task :app:processDebugUnitTestManifest
+> Task :app:packageDebugUnitTestForUnitTest
+> Task :app:generateDebugUnitTestConfig
+
+> Task :app:compileDebugKotlin
+w: file:///home/runner/work/scroll-guard/scroll-guard/app/src/main/java/com/paras/scrollguard/GuardService.kt:129:22 'static field TRIM_MEMORY_RUNNING_CRITICAL: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/scroll-guard/scroll-guard/app/src/main/java/com/paras/scrollguard/VoiceActivity.kt:57:26 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:processDebugJavaRes
+
+> Task :app:compileDebugUnitTestKotlin FAILED
+e: file:///home/runner/work/scroll-guard/scroll-guard/app/src/test/java/com/paras/scrollguard/LogicTest.kt:79:27 Unresolved reference 'valid'.
+e: file:///home/runner/work/scroll-guard/scroll-guard/app/src/test/java/com/paras/scrollguard/LogicTest.kt:80:42 Unresolved reference 'valid'.
+e: file:///home/runner/work/scroll-guard/scroll-guard/app/src/test/java/com/paras/scrollguard/LogicTest.kt:81:44 Unresolved reference 'valid'.
+e: file:///home/runner/work/scroll-guard/scroll-guard/app/src/test/java/com/paras/scrollguard/LogicTest.kt:82:42 Unresolved reference 'valid'.
+e: file:///home/runner/work/scroll-guard/scroll-guard/app/src/test/java/com/paras/scrollguard/LogicTest.kt:83:39 Unresolved reference 'valid'.
+e: file:///home/runner/work/scroll-guard/scroll-guard/app/src/test/java/com/paras/scrollguard/LogicTest.kt:84:27 Unresolved reference 'promptAnswers'.
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798004232626.json
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileDebugUnitTestKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 41s
+27 actionable tasks: 27 executed

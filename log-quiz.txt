@@ -1,0 +1,288 @@
+--------- beginning of main
+service on
+label [YouTube Shorts: no feed found on this screen]
+tab Shorts
+feed
+label [Post 0]
+verdict LEARNING
+model start failed on GPU: Failed to create engine: UNKNOWN: ERROR: [third_party/odml/litert_lm/runtime/executor/llm_litert_compiled_model_executor_factory.cc:230]
+└ ERROR: [third_party/odml/litert_lm/runtime/executor/llm_litert_compiled_model_executor.cc:2134]
+└ ERROR: [./third_party/odml/litert/litert/cc/litert_compiled_mod
+model on GPU works=false
+page 1
+verdict JUNK
+label [Skipped: junk]
+page 2
+page 2
+page 2
+sample [Learn Python lists in this fre] raw=[I'm sorry for the confusion. Could] ms=4668
+model on CPU works=false
+model answer=null ms=2935
+verdict NEUTRAL
+label [Post 1]
+page 2
+page 2
+page 3
+verdict AD
+label [Skipped: ad]
+page 4
+verdict LEARNING
+page 5
+label [Post 1]
+verdict JUNK
+label [Skipped: junk]
+page 6
+model answer=null ms=1
+verdict NEUTRAL
+page 7
+label [Post 2]
+verdict AD
+label [Skipped: ad]
+page 8
+verdict LEARNING
+page 9
+label [Post 2]
+verdict JUNK
+label [Skipped: junk]
+page 10
+model answer=null ms=2
+verdict NEUTRAL
+page 11
+label [Post 3]
+verdict AD
+label [Skipped: ad]
+page 12
+verdict LEARNING
+page 13
+label [Post 3]
+verdict JUNK
+label [Skipped: junk]
+page 14
+model answer=null ms=3
+verdict NEUTRAL
+page 15
+label [Post 4]
+verdict AD
+label [Skipped: ad]
+page 16
+verdict LEARNING
+page 17
+label [Post 4]
+verdict JUNK
+label [Skipped: junk]
+page 18
+model answer=null ms=2
+verdict NEUTRAL
+page 19
+label [Post 5]
+verdict AD
+label [Skipped: ad]
+page 20
+verdict LEARNING
+page 21
+label [Post 5]
+verdict JUNK
+label [Skipped: junk]
+page 22
+model answer=null ms=2
+verdict NEUTRAL
+page 23
+label [Post 6]
+verdict AD
+label [Skipped: ad]
+page 24
+verdict LEARNING
+page 25
+label [Post 6]
+verdict JUNK
+label [Skipped: junk]
+page 26
+model answer=null ms=2
+verdict NEUTRAL
+page 27
+label [Post 7]
+verdict AD
+label [Skipped: ad]
+page 28
+verdict LEARNING
+page 29
+label [Post 7]
+verdict JUNK
+label [Skipped: junk]
+page 30
+model answer=null ms=13
+verdict NEUTRAL
+page 31
+label [Post 8]
+verdict AD
+label [Skipped: ad]
+page 32
+verdict LEARNING
+page 33
+label [Post 8]
+verdict JUNK
+label [Skipped: junk]
+page 34
+model answer=null ms=2
+verdict NEUTRAL
+page 35
+label [Post 9]
+verdict AD
+label [Skipped: ad]
+page 36
+verdict LEARNING
+page 37
+label [Post 9]
+verdict JUNK
+label [Skipped: junk]
+page 38
+model answer=null ms=12
+verdict NEUTRAL
+page 39
+label [Post 10]
+verdict AD
+label [Skipped: ad]
+page 40
+verdict LEARNING
+page 41
+label [Post 10]
+verdict JUNK
+label [Skipped: junk]
+page 42
+model start failed on GPU: Failed to create engine: UNKNOWN: ERROR: [third_party/odml/litert_lm/runtime/executor/llm_litert_compiled_model_executor_factory.cc:230]
+└ ERROR: [third_party/odml/litert_lm/runtime/executor/llm_litert_compiled_model_executor.cc:2134]
+└ ERROR: [./third_party/odml/litert/litert/cc/litert_compiled_mod
+model on GPU works=false
+sample [Learn Python lists in this fre] raw=[I'm sorry for the confusion. Could] ms=3173
+model on CPU works=false
+model answer=null ms=5636
+verdict NEUTRAL
+label [Post 11]
+page 43
+verdict AD
+label [Skipped: ad]
+page 44
+verdict LEARNING
+page 45
+label [Post 11]
+verdict JUNK
+label [Skipped: junk]
+page 46
+model answer=null ms=2
+verdict NEUTRAL
+page 47
+label [Post 12]
+verdict AD
+label [Skipped: ad]
+page 48
+verdict LEARNING
+page 49
+label [Post 12]
+verdict JUNK
+label [Skipped: junk]
+page 50
+model answer=null ms=2
+verdict NEUTRAL
+page 51
+label [Post 13]
+verdict AD
+label [Skipped: ad]
+page 52
+verdict LEARNING
+page 53
+label [Post 13]
+verdict JUNK
+label [Skipped: junk]
+page 54
+model answer=null ms=2
+verdict NEUTRAL
+page 55
+label [Post 14]
+verdict AD
+label [Skipped: ad]
+page 56
+verdict LEARNING
+page 57
+label [Post 14]
+verdict JUNK
+label [Skipped: junk]
+page 58
+model answer=null ms=1
+verdict NEUTRAL
+page 59
+label [Post 15]
+verdict AD
+label [Skipped: ad]
+page 60
+verdict LEARNING
+page 61
+label [Post 15]
+verdict JUNK
+label [Skipped: junk]
+page 62
+model answer=null ms=2
+verdict NEUTRAL
+page 62
+page 62
+page 63
+label [Post 16]
+verdict AD
+label [Skipped: ad]
+page 64
+verdict LEARNING
+page 65
+label [Post 16]
+verdict JUNK
+label [Skipped: junk]
+page 66
+model answer=null ms=3
+verdict NEUTRAL
+page 67
+label [Post 17]
+verdict AD
+label [Skipped: ad]
+page 68
+verdict LEARNING
+page 69
+label [Post 17]
+verdict JUNK
+label [Skipped: junk]
+page 70
+model answer=null ms=2
+verdict NEUTRAL
+page 71
+label [Post 18]
+verdict AD
+label [Skipped: ad]
+page 72
+verdict LEARNING
+page 73
+label [Post 18]
+verdict JUNK
+label [Skipped: junk]
+page 74
+model answer=null ms=2
+verdict NEUTRAL
+page 74
+page 74
+page 74
+page 74
+page 75
+label [Post 19]
+verdict AD
+label [Skipped: ad]
+page 76
+verdict LEARNING
+page 77
+label [Post 19]
+verdict JUNK
+label [Skipped: junk]
+page 78
+model answer=null ms=2
+verdict NEUTRAL
+page 79
+label [Post 20]
+verdict AD
+label [Skipped: ad]
+page 80
+verdict LEARNING

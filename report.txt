@@ -1,0 +1,53 @@
+PASS  agree button  
+PASS  download button  
+FAIL  bytes arrive  0 then 0
+FAIL  resume after app killed  kept 0
+PASS  model saved  343490560
+PASS  model not asked for again  
+FAIL  Guide opens  
+FAIL  Recap opens  
+FAIL  Buddy opens  
+PASS  Scam opens  
+FAIL  Plans opens  
+FAIL  Privacy opens  
+FAIL  Report opens  
+PASS  scam: shared message flagged  
+PASS  unknown caller warning  
+FAIL  model labels examples  
+PASS  instagram: Learn something  ['open LEARN worked=true']
+PASS  instagram: Reply to someone  ['open REPLY worked=true']
+PASS  instagram: Look something up  ['open LOOKUP worked=true']
+PASS  youtube: Learn something  ['open LEARN worked=true']
+PASS  youtube: Look something up  ['open LOOKUP worked=true']
+PASS  x: Reply to someone  ['open REPLY worked=true']
+PASS  x: Look something up  ['open LOOKUP worked=true']
+PASS  take me out  
+PASS  instagram: says what happens  Reels will end after 5 posts
+PASS  instagram: counts posts  
+PASS  instagram: skips junk  
+PASS  instagram: skips ads  
+FAIL  instagram: model answers  answers=[] ms=[]
+PASS  instagram: feed ends  
+PASS  instagram: 5 more, then stops again  
+PASS  youtube: says what happens  Shorts will end after 5 posts
+PASS  youtube: counts posts  
+PASS  youtube: skips junk  
+PASS  youtube: skips ads  
+FAIL  youtube: model answers  answers=[] ms=[]
+PASS  youtube: feed ends  
+PASS  youtube: 5 more, then stops again  
+PASS  x: says what happens  The feed will end after 15 posts
+PASS  x: counts posts  
+PASS  x: skips junk  
+PASS  x: skips ads  
+FAIL  x: model answers  answers=[] ms=[]
+PASS  x: feed ends  
+PASS  x: 5 more, then stops again  
+PASS  instagram: focus closes feed  
+PASS  youtube: focus closes feed  
+PASS  x: focus closes feed  
+PASS  x: focus opens messages  
+FAIL  x: focus closes feed again  
+PASS  pause: no card  
+FAIL  quiz appears  []
+PASS  no crashes  

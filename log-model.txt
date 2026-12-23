@@ -1,0 +1,14 @@
+--------- beginning of main
+service on
+card [What are you here for?]
+button [Reply to someone] 540 1046
+button [Look something up] 540 1203
+button [Learn something] 540 1360
+button [Just scroll a little] 540 1517
+button [Nothing, take me out] 540 1674
+model start failed on GPU: Failed to create engine: UNKNOWN: ERROR: [third_party/odml/litert_lm/runtime/executor/llm_litert_compiled_model_executor_factory.cc:230]
+└ ERROR: [third_party/odml/litert_lm/runtime/executor/llm_litert_compiled_model_executor.cc:2134]
+└ ERROR: [./third_party/odml/litert/litert/cc/litert_compiled_mod
+model on GPU works=false
+sample [Learn Python lists in this fre] raw=[I'm sorry for the confusion. Could] ms=3170
+model on CPU works=false

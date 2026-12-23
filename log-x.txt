@@ -1,0 +1,170 @@
+--------- beginning of main
+service on
+feed
+card [What are you here for?]
+button [Reply to someone] 540 1046
+button [Look something up] 540 1203
+button [Learn something] 540 1360
+button [Just scroll a little] 540 1517
+button [Nothing, take me out] 540 1674
+label [The feed will end after 15 posts]
+verdict JUNK
+label [Skipped: junk]
+page 1
+model start failed on GPU: Failed to create engine: UNKNOWN: ERROR: [third_party/odml/litert_lm/runtime/executor/llm_litert_compiled_model_executor_factory.cc:230]
+└ ERROR: [third_party/odml/litert_lm/runtime/executor/llm_litert_compiled_model_executor.cc:2134]
+└ ERROR: [./third_party/odml/litert/litert/cc/litert_compiled_mod
+model on GPU works=false
+label [Post 1 of 15]
+verdict LEARNING
+page 8
+verdict JUNK
+label [Skipped: junk]
+page 8
+page 10
+verdict AD
+label [Skipped: ad]
+page 11
+verdict JUNK
+label [Skipped: junk]
+page 13
+page 14
+sample [Learn Python lists in this fre] raw=[I'm sorry for the confusion. Could] ms=7357
+model on CPU works=false
+verdict LEARNING
+label [Post 3 of 15]
+page 22
+label [Post 4 of 15]
+verdict AD
+label [Skipped: ad]
+page 23
+verdict JUNK
+label [Skipped: junk]
+page 23
+page 31
+label [Post 4 of 15]
+verdict LEARNING
+page 38
+label [Post 5 of 15]
+verdict LEARNING
+page 45
+verdict AD
+label [Skipped: ad]
+page 47
+verdict JUNK
+label [Skipped: junk]
+page 50
+verdict LEARNING
+page 57
+label [Post 5 of 15]
+verdict AD
+label [Skipped: ad]
+page 59
+page 61
+label [Post 5 of 15]
+model answer=null ms=3
+verdict NEUTRAL
+label [Post 6 of 15]
+page 62
+verdict LEARNING
+page 70
+verdict AD
+label [Skipped: ad]
+page 71
+verdict JUNK
+label [Skipped: junk]
+page 72
+page 65
+label [Post 6 of 15]
+verdict LEARNING
+verdict AD
+label [Skipped: ad]
+page 68
+model answer=null ms=1
+verdict NEUTRAL
+page 75
+label [Post 7 of 15]
+verdict AD
+label [Skipped: ad]
+page 76
+verdict JUNK
+label [Skipped: junk]
+page 76
+page 72
+verdict LEARNING
+label [Post 7 of 15]
+model answer=null ms=14
+verdict NEUTRAL
+label [Post 8 of 15]
+verdict LEARNING
+page 80
+verdict JUNK
+label [Skipped: junk]
+page 80
+model answer=null ms=3
+verdict NEUTRAL
+page 82
+verdict AD
+label [Skipped: ad]
+page 83
+verdict JUNK
+label [Skipped: junk]
+page 85
+model answer=null ms=1
+verdict NEUTRAL
+page 92
+label [Post 10 of 15]
+verdict JUNK
+label [Skipped: junk]
+page 92
+label [Post 10 of 15]
+model answer=null ms=21
+verdict NEUTRAL
+label [Post 11 of 15]
+page 94
+verdict AD
+label [Skipped: ad]
+page 95
+verdict JUNK
+label [Skipped: junk]
+page 97
+model answer=null ms=5
+verdict NEUTRAL
+label [Post 12 of 15]
+verdict AD
+label [Skipped: ad]
+verdict LEARNING
+page 107
+verdict JUNK
+label [Skipped: junk]
+page 97
+label [Post 12 of 15]
+model answer=null ms=19
+verdict NEUTRAL
+label [Post 13 of 15]
+page 104
+verdict JUNK
+label [Skipped: junk]
+verdict AD
+label [Skipped: ad]
+page 107
+page 109
+model answer=null ms=1
+verdict NEUTRAL
+page 110
+label [Post 14 of 15]
+verdict LEARNING
+page 117
+label [Post 15 of 15]
+verdict AD
+label [Skipped: ad]
+verdict LEARNING
+page 119
+page 121
+model answer=null ms=2
+verdict NEUTRAL
+card [You're all caught up]
+button [Leave] 540 1203
+button [Open messages] 540 1360
+button [Open search] 540 1517
+button [5 more, then stop] 540 1674
