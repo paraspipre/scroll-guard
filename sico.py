@@ -1,0 +1,39 @@
+import sys,json,time,base64,io,re,subprocess,urllib.request,resource
+from jinja2 import Template
+from huggingface_hub import hf_hub_download
+from screens import STEPS,W,H
+name,repo,rev,f,mm=sys.argv[1:6]
+sysp=Template(urllib.request.urlopen('https://raw.githubusercontent.com/microsoft/Sico/main/evolution/model-evolver/sico-gui/prompts/system.j2').read().decode()).render(scale_factor=1000)
+print('SYSTEM PROMPT CHARS',len(sysp))
+m=hf_hub_download(repo,f,revision=rev); p=hf_hub_download(repo,mm,revision=rev)
+srv=subprocess.Popen(['./llama/llama-server','-m',m,'--mmproj',p,'-c','8192','-t','4','--port','8099','--jinja','--no-webui'],stdout=open('srv.log','w'),stderr=subprocess.STDOUT)
+for i in range(120):
+    try: urllib.request.urlopen('http://127.0.0.1:8099/health').read(); break
+    except Exception: time.sleep(1)
+good=0; times=[]; toks=[]
+for goal,done,fn,want in STEPS:
+    s=fn(); b=io.BytesIO(); s.im.save(b,'PNG')
+    hist='\n'.join(f'Step {i+1}: {d}' for i,d in enumerate(done))
+    body={'temperature':0,'max_tokens':500,'chat_template_kwargs':{'enable_thinking':True},'messages':[{'role':'system','content':sysp},{'role':'user','content':[{'type':'text','text':f'Task:\n{goal}\n\nHistory:\n{hist}\n'},{'type':'image_url','image_url':{'url':'data:image/png;base64,'+base64.b64encode(b.getvalue()).decode()}}]}]}
+    t=time.time(); 
+    try: r=json.load(urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8099/v1/chat/completions',json.dumps(body).encode(),{'Content-Type':'application/json'}),timeout=300))
+    except Exception as e: print('ERR',goal,e); times.append(time.time()-t); continue
+    dt=time.time()-t; times.append(dt); toks.append(r['usage']['completion_tokens']); msg=r['choices'][0]['message']; out=(msg.get('content') or '')+(' [[R]] '+msg['reasoning_content'] if msg.get('reasoning_content') else '')
+    a=None; k=re.search(r'\{[^{}]*"action_type".*?\}',out,re.S)
+    if msg.get('tool_calls'): out+=' TC '+json.dumps(msg['tool_calls'])
+    try: a=json.loads(k.group(0)) if k else None
+    except Exception: pass
+    got='?'
+    if a:
+        ty=a.get('action_type')
+        if ty in ('click','double_tap','long_press') and a.get('coordinate'):
+            x,y=a['coordinate'][0]*W/1000,a['coordinate'][1]*H/1000
+            inside=[i for i in s.items if i[1][0]<=x<=i[1][2] and i[1][1]<=y<=i[1][3]]; got=min(inside,key=lambda i:(i[1][2]-i[1][0])*(i[1][3]-i[1][1]))[0] if inside else f'nothing at {x:.0f},{y:.0f}'
+        elif ty=='input_text': got='type:'+a.get('text','')
+        elif ty=='status' or ty=='answer': got='done' if a.get('goal_status','complete')=='complete' else 'infeasible'
+        else: got=str(ty)
+    ok=any(got.lower().startswith(w.lower()) for w in want); good+=ok
+    print('OK  ' if ok else 'MISS',f'{dt:.0f}s',goal,'|',done[-1],'->',got,'' if ok else f'WANT {want} RAW {out[-260:]!r}',flush=True)
+peak=[l for l in open(f'/proc/{srv.pid}/status') if l.startswith(('VmHWM','RssAnon'))]
+print('SCORE',name,good,len(STEPS),'avg s',round(sum(times)/len(times),1),'avg tokens out',sum(toks)//max(1,len(toks)),'mem',[x.split()[1] for x in peak],flush=True); srv.kill()
+print(open('srv.log').read()[-600:] if good==0 else '')
