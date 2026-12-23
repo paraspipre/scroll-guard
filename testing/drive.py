@@ -41,7 +41,7 @@ def click(text,tries=6):
     return False
 def has(text): return any(text in (n.get('text') or '') for n in ui().iter('node'))
 def prefs(**kw):
-    base={'consented':True,'testing':True}; base.update(kw)
+    base={'consented':True,'testing':True,'late_night':False,'daily_minutes':300}; base.update(kw)
     r=''.join(f'<boolean name="{k}" value="{str(v).lower()}"/>' if isinstance(v,bool) else f'<long name="{k}" value="{v}"/>' if k.endswith('until') else f'<int name="{k}" value="{v}"/>' if isinstance(v,int) else f'<string name="{k}">{v}</string>' for k,v in base.items())
     sh('settings delete secure enabled_accessibility_services'); sh(f'am force-stop {PKG}')
     open('p.xml','w').write(f"<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>{r}</map>")
@@ -84,6 +84,9 @@ sh(f'am start -n {PKG}/.VoiceActivity'); time.sleep(3); shot('11-voice-permissio
 sh(f'am force-stop {PKG}'); sh(f'am start -n {PKG}/.VoiceActivity'); time.sleep(4); shot('12-voice'); sh('input keyevent BACK')
 allcrash+=crashes()
 
+# --- The real model on fixed examples ---
+prefs(); openapp(IG); got=wait(r'sample \[Bhai.*',150); L=log(); open(f'{OUT}/log-model.txt','w').write(L)
+check('model labels examples',bool(got) and 'works=true' in L); print(L,flush=True)
 # --- Purpose buttons ---
 for app,label,expect in [(IG,'Learn something','tab Reels'),(IG,'Reply to someone','tab Message'),(IG,'Look something up','tab Search'),
                          (YT,'Learn something','tab Shorts'),(YT,'Look something up','tab Search'),(X,'Reply to someone','tab Direct'),(X,'Look something up','tab Search')]:
@@ -104,7 +107,7 @@ for app,n,tab in [(IG,'instagram','Reels'),(YT,'youtube','Shorts'),(X,'x',None)]
     if tab:
         w=sh('wm size'); W,H=map(int,re.findall(r'(\d+)x(\d+)',w)[-1])
         i={'instagram':2,'youtube':2}[n]; cnt={'instagram':4,'youtube':3}[n]
-        nav=int((re.findall(r'navigationBars.*?frame=\[0,(\d+)\]',sh('dumpsys window | grep -m3 navigationBars')) or [H-130])[0])
+        nav=H-65
         time.sleep(4); tap(int(W*(i+.5)/cnt),nav-70)
     time.sleep(4); shot(f'30-{n}-feed')
     ended=None; end=time.time()+150
@@ -131,17 +134,17 @@ for app,n in [(IG,'instagram'),(YT,'youtube'),(X,'x')]:
     prefs(focus_until=now+3600000,intent_check=False,goal='Python'); openapp(app); time.sleep(3)
     if app!=X:
         w=sh('wm size'); W,H=map(int,re.findall(r'(\d+)x(\d+)',w)[-1]); cnt=4 if app==IG else 3
-        tap(int(W*2.5/cnt),H-130-70)
+        tap(int(W*2.5/cnt),2265)
     c=wait(r'card \[Focus is on\]',10); time.sleep(.7); shot(f'40-{n}-focus'); check(f'{n}: focus closes feed',bool(c))
     if app==X:
         check('x: focus opens messages',press('Open messages') and bool(wait('tab Direct',6)))
-        time.sleep(2); clear(); sh('input tap 100 2200'); check('x: focus closes feed again',bool(wait(r'card \[Focus is on\]',10)))
+        time.sleep(2); clear(); sh('input tap 100 2265'); check('x: focus closes feed again',bool(wait(r'card \[Focus is on\]',10)))
 prefs(paused_until=now+3600000); openapp(IG); time.sleep(5); check('pause: no card','card [' not in log())
 # --- Leaving by Home must not leave a card on the launcher ---
 prefs(); openapp(IG); wait('card'); sh('input keyevent HOME'); time.sleep(4); shot('50-home-after-card')
 # --- Quiz ---
 prefs(intent_check=False,friction=False,finite_feed=False); openapp(YT); time.sleep(3)
-W,H=map(int,re.findall(r'(\d+)x(\d+)',sh('wm size'))[-1]); tap(int(W*2.5/3),H-200); q=None; end=time.time()+240
+W,H=map(int,re.findall(r'(\d+)x(\d+)',sh('wm size'))[-1]); tap(int(W*2.5/3),2265); q=None; end=time.time()+240
 while time.time()<end and not q:
     time.sleep(9.5 if 'verdict LEARNING' in log()[-60:] else 2); swipe(); q=re.search(r'card \[One quick question',log())
 time.sleep(25); shot('60-quiz'); L=log(); open(f'{OUT}/log-quiz.txt','w').write(L)

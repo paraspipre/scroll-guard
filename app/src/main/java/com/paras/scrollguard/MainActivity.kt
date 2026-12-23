@@ -197,9 +197,7 @@ class MainActivity : ComponentActivity() {
         val card = card(null)
         card.addView(LinearLayout(this).apply {
             gravity = Gravity.BOTTOM
-            addView(Ui.text(this@MainActivity, "$used", 64f, if (used > limit) Ui.CORAL else Ui.TEXT, bold = true).apply {
-                includeFontPadding = false
-            })
+            addView(Ui.text(this@MainActivity, "$used", 64f, if (used > limit) Ui.CORAL else Ui.TEXT, bold = true))
             addView(Ui.text(this@MainActivity, "min scrolled\nof $limit today", 15f, Ui.MUTED).apply {
                 setPadding(dp(12), 0, 0, dp(8))
             })

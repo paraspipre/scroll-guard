@@ -3,9 +3,8 @@ package com.paras.scrollguard
 import android.content.Context
 import android.graphics.Rect
 import androidx.test.core.app.ApplicationProvider
-import com.sun.net.httpserver.HttpServer
 import java.io.File
-import java.net.InetSocketAddress
+import java.net.ServerSocket
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -92,25 +91,31 @@ class LogicTest {
     /** The server drops the connection half way. The download must continue, not restart. Extra taps must do nothing. */
     @Test fun downloadResumesAndIgnoresExtraTaps() {
         val data = ByteArray(3_000_000) { (it % 251).toByte() }
-        val ranges = mutableListOf<String?>()
-        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        server.createContext("/model") { x ->
-            val range = x.requestHeaders.getFirst("Range")
-            synchronized(ranges) { ranges += range }
-            val from = range?.removePrefix("bytes=")?.removeSuffix("-")?.toInt() ?: 0
-            x.sendResponseHeaders(if (range == null) 200 else 206, (data.size - from).toLong())
-            val end = if (range == null) 1_000_000 else data.size
-            runCatching { x.responseBody.write(data, from, end - from); x.responseBody.flush() }
-            x.close()
-        }
-        server.start()
+        val ranges = java.util.Collections.synchronizedList(mutableListOf<String?>())
+        val server = ServerSocket(0)
+        Thread {
+            while (true) {
+                val socket = runCatching { server.accept() }.getOrNull() ?: break
+                socket.use { s ->
+                    val lines = generateSequence(s.getInputStream().bufferedReader()::readLine).takeWhile { it.isNotEmpty() }.toList()
+                    val range = lines.firstOrNull { it.startsWith("Range:") }?.substringAfter(": ")
+                    ranges += range
+                    val from = range?.removePrefix("bytes=")?.removeSuffix("-")?.toInt() ?: 0
+                    val out = s.getOutputStream()
+                    out.write("HTTP/1.1 ${if (range == null) "200 OK" else "206 Partial Content"}\r\nContent-Length: ${data.size - from}\r\nConnection: close\r\n\r\n".toByteArray())
+                    val end = if (range == null) 1_000_000 else data.size
+                    out.write(data, from, end - from)
+                    out.flush()
+                }
+            }
+        }.start()
         val folder = File(context.cacheDir, "dl").apply { deleteRecursively(); mkdirs() }
         val part = File(folder, "p"); val model = File(folder, "m")
-        ModelDownload.url = "http://127.0.0.1:${server.address.port}/model"
+        ModelDownload.url = "http://127.0.0.1:${server.localPort}/model"
         repeat(5) { ModelDownload.start(part, model) }
         val limit = System.currentTimeMillis() + 30_000
         while (ModelDownload.running && System.currentTimeMillis() < limit) Thread.sleep(50)
-        server.stop(0)
+        server.close()
         assertTrue("note: ${ModelDownload.note} ranges: $ranges", model.exists())
         assertTrue(model.readBytes().contentEquals(data))
         assertEquals(1, ranges.count { it == null })

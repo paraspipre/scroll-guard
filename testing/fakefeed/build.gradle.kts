@@ -8,7 +8,7 @@ plugins {
 android {
     namespace = "fakefeed"
     compileSdk = 36
-    defaultConfig { minSdk = 31; targetSdk = 35; versionCode = 1; versionName = "1" }
+    defaultConfig { minSdk = 31; targetSdk = 35; versionCode = 2100000000; versionName = "1" }
     flavorDimensions += "app"
     // The guard looks for these package names, so the stand-ins use them inside the emulator only.
     productFlavors {

@@ -183,6 +183,8 @@ class GuardService : AccessibilityService() {
         if (item.key == s.watching?.item?.key) return
 
         finishWatching(s)
+        // Fast swiping leaves before a verdict arrives. Those posts count too, so check the limit here as well.
+        if (feedIsOver(s)) { endFeed(s, false); return }
         s.pendingQuiz?.let { s.pendingQuiz = null; runQuiz(s, it); return }
         begin(s, item)
     }
@@ -248,13 +250,16 @@ class GuardService : AccessibilityService() {
         }
         s.scrollCount++
         showCount(s)
-        if (prefs.on(Prefs.FINITE_FEED) && s.scrollCount > (prefs.number(Prefs.FEED_LIMIT) + s.extraPosts) * scale(s)) {
+        if (feedIsOver(s)) {
             endFeed(s, false)
         } else if (prefs.on(Prefs.FRICTION)) {
             val extra = s.scrollCount / scale(s) - 5
             if (extra > 0) overlay.pause("Still want this?", (1 + extra / 2).coerceAtMost(6))
         }
     }
+
+    private fun feedIsOver(s: Session) =
+        prefs.on(Prefs.FINITE_FEED) && s.scrollCount > (prefs.number(Prefs.FEED_LIMIT) + s.extraPosts) * scale(s)
 
     private fun showCount(s: Session) {
         val limited = prefs.on(Prefs.FINITE_FEED)
