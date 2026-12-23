@@ -2,7 +2,7 @@ import sys,json,time,base64,io,re,subprocess,urllib.request,resource
 from jinja2 import Template
 from huggingface_hub import hf_hub_download
 from screens import STEPS,W,H
-name,repo,rev,f,mm=sys.argv[1:6]
+name,repo,rev,f,mm=sys.argv[1:6]; import os; SC=float(os.environ.get('SC','1')); print('IMAGE SCALE',SC,int(W*SC),int(H*SC))
 raw=urllib.request.urlopen('https://raw.githubusercontent.com/microsoft/Sico/main/evolution/model-evolver/sico-gui/prompts/system.j2').read().decode()
 tpl=Template(raw); sysp=tpl.render(scale_factor=1000).strip()
 if len(sysp)<200:
@@ -23,7 +23,7 @@ for i in range(120):
     except Exception: time.sleep(1)
 good=0; times=[]; toks=[]
 for goal,done,fn,want in STEPS:
-    s=fn(); b=io.BytesIO(); s.im.save(b,'PNG')
+    s=fn(); b=io.BytesIO(); (s.im if SC==1 else s.im.resize((int(W*SC),int(H*SC)))).save(b,'PNG')
     hist='\n'.join(f'Step {i+1}: {d}' for i,d in enumerate(done))
     body={'temperature':0,'max_tokens':600,'chat_template_kwargs':{'enable_thinking':True},'messages':[{'role':'system','content':sysp},{'role':'user','content':[{'type':'text','text':f'Task:\n{goal}\n\nHistory:\n{hist}\n'},{'type':'image_url','image_url':{'url':'data:image/png;base64,'+base64.b64encode(b.getvalue()).decode()}}]}]}
     t=time.time(); 

@@ -1,7 +1,7 @@
 P="pip install -q"
 fonts() { sudo apt-get install -y -q fonts-roboto fonts-dejavu-core ffmpeg >/dev/null 2>&1; }
 case "$1" in
-sico2b|sico08b) fonts; $P huggingface_hub jinja2 pillow 1>&2
+sico2b|sico08b)  export SC=0.6; fonts; $P huggingface_hub jinja2 pillow 1>&2
   U=$(curl -sL -H "Authorization: Bearer $GH" https://api.github.com/repos/ggml-org/llama.cpp/releases | python3 -c "import json,sys; [print(a['browser_download_url']) or sys.exit() for r in json.load(sys.stdin) for a in r['assets'] if 'ubuntu-x64' in a['name'] and not any(k in a['name'] for k in ('vulkan','cuda','rocm','sycl','openvino'))]"); echo "$U"
   mkdir -p dl llama; curl -sL "$U" -o dl/l; tar xf dl/l -C dl 2>/dev/null || unzip -q dl/l -d dl; B=$(dirname $(find dl -name llama-server | head -1)); cp -a $B/. llama/; export LD_LIBRARY_PATH=$PWD/llama
   python3 screens.py
@@ -10,7 +10,7 @@ gemma) fonts; $P huggingface_hub litert-lm-api pillow 1>&2; python3 gemma_steps.
 media) fonts; $P huggingface_hub litert-lm-api pillow gtts 1>&2; for m in image audio; do python3 media.py $m; done;;
 taste) $P huggingface_hub litert-lm-api numpy 1>&2; python3 taste.py
   for v in 0.16.1 0.17.1 0.18.1 0.19.1 0.20.1; do rm -rf t$v; pip install -q --no-deps --target t$v litert-lm-api==$v 2>/dev/null && echo "litert-lm-api $v embedding files: $(ls t$v/litert_lm | grep -c embed)" || echo "$v not on pip"; done;;
-tts) python3 --version; pip index versions kittenml 2>/dev/null | head -2; $P faster-whisper soundfile 1>&2; $P 'kittenml>=0.9.8' 1>&2 || $P git+https://github.com/KittenML/KittenTTS 1>&2; pip list 2>/dev/null | grep -i -E 'kitten|misaki|phonem|espeak'; sudo apt-get install -y -q espeak-ng >/dev/null 2>&1; python3 tts.py;;
+tts) python3 --version; pip index versions kittenml 2>/dev/null | head -2; $P faster-whisper soundfile 'av<15' 1>&2; $P 'kittenml>=0.9.8' 1>&2 || $P git+https://github.com/KittenML/KittenTTS 1>&2; pip list 2>/dev/null | grep -i -E 'kitten|misaki|phonem|espeak'; sudo apt-get install -y -q espeak-ng >/dev/null 2>&1; python3 tts.py;;
 api) for v in 0.17.1 0.18.1 0.19.1 0.20.1 0.21.0; do U=https://dl.google.com/android/maven2/com/google/ai/edge/litertlm/litertlm-android/$v/litertlm-android-$v; curl -sL $U.aar -o $v.aar; unzip -qo $v.aar classes.jar; mv classes.jar $v.jar; echo "== $v aar $(stat -c %s $v.aar) embedding classes $(unzip -l $v.jar | grep -c 'EmbeddingEngine') $(javap -v -cp $v.jar com.google.ai.edge.litertlm.Engine | grep -m2 -E 'major|mv=' | tr -d '\n') coroutines $(curl -sL $U.pom | tr -d '\n ' | grep -oE 'kotlinx-coroutines-android</artifactId><version>[^<]*' | sed 's/.*>//')"; done
   cp Api.kt Media.kt app/src/main/kotlin/
   for c in "0.16.1 2.2.20 1.10.2" "0.17.1 2.2.20 1.10.2" "0.19.1 2.2.20 1.11.0" "0.21.0 2.3.0 1.11.0" "0.21.0 2.4.0 1.11.0"; do set -- $c
