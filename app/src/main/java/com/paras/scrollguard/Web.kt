@@ -112,10 +112,16 @@ class Web(private val context: Context) {
     suspend fun listings(address: String, card: String, product: String): List<Listing>? = withContext(Dispatchers.Main) {
         if (!open(address.replace("{q}", Uri.encode(product)))) return@withContext null
         val cards = if (card == "auto") AUTO else "Array.prototype.slice.call(document.querySelectorAll(${JSONObject.quote(card)}))"
-        val raw = js("$cards.map(function(e){var a=e.querySelector('a[href]')||e.closest('a[href]');return [(e.innerText||'').trim().slice(0,600),a?a.href:location.href]}).filter(function(x){return x[0].indexOf('₹')>=0}).slice(0,40)") ?: return@withContext null
-        val list = JSONArray(raw).let { a -> (0 until a.length()).mapNotNull { a.getJSONArray(it).let { p -> listing(p.getString(0), p.getString(1)) } } }
+        suspend fun look(): List<Listing> {
+            val raw = js("$cards.map(function(e){var a=e.querySelector('a[href]')||e.closest('a[href]');return [(e.innerText||'').trim().slice(0,600),a?a.href:location.href]}).filter(function(x){return x[0].indexOf('₹')>=0}).slice(0,40)") ?: return emptyList()
+            return JSONArray(raw).let { a -> (0 until a.length()).mapNotNull { a.getJSONArray(it).let { p -> listing(p.getString(0), p.getString(1)) } } }
+        }
+        // Shops often show their products a moment after the page itself.
+        var list = look()
+        for (n in 0 until 3) { if (list.isNotEmpty()) break; delay(1500); list = look() }
         Trace.log("web shop ${site(address)} ${list.size} products")
-        if (list.isEmpty() && js("{x:document.title+' '+document.body.innerText.slice(0,2000)}")?.let(::robotCheck) == true) null else list
+        if (list.isEmpty()) js("{x:document.title+' '+document.body.innerText.slice(0,2000)}").let { x -> Trace.log("web shop empty [${x?.take(260)}]"); if (x == null || robotCheck(x)) return@withContext null }
+        list
     }
 
     companion object {
@@ -131,7 +137,7 @@ class Web(private val context: Context) {
             return "." in host && !Regex("[\\d.]+|.*\\.(local|lan|internal|home|localhost)").matches(host) && ":" !in host && !Adult.address(host)
         }
 
-        fun robotCheck(text: String) = text.length < 6000 && Regex("unusual traffic|not a robot|are you (a )?(human|robot)|verify (that )?you are (a )?human|captcha|checking your browser|access denied|enter the characters you see", RegexOption.IGNORE_CASE).containsMatchIn(text)
+        fun robotCheck(text: String) = text.length < 6000 && Regex("unusual traffic|not a robot|are you (a )?(human|robot)|verify (that )?you are (a )?human|captcha|checking your browser|access denied|enter the characters you see|click the button below to continue|sorry, we just need to make sure", RegexOption.IGNORE_CASE).containsMatchIn(text)
 
         /** A result has a real address behind it, or the engine's own forwarding link with the address written on it. */
         fun result(title: String, address: String, own: String): Link? {

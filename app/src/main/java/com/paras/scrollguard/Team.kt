@@ -348,7 +348,7 @@ class Team(private val context: Context, private val talker: Talker, private val
         note(p, "Looking at ${Config.shops.joinToString(" and ") { it.name }}")
         val opened = coroutineScope { Config.shops.mapIndexed { i, s -> async { val tab = tabs[i % tabs.size]; s to tab.alone { listings(s.address, s.card, product) } } }.awaitAll() }
         for ((shop, all) in opened) {
-            if (all.isNullOrEmpty()) { missing += shop.name + if (all == null) " didn't open" else " showed nothing"; continue }
+            if (all.isNullOrEmpty()) { missing += shop.name + if (all == null) " didn't let me in this time" else " showed nothing"; continue }
             val near = near(all, product)
             if (near.isEmpty()) { missing += "${shop.name} doesn't have it"; continue }
             val said = talker.quick(Config.shopSystem, "Product: $product\n" + near.withIndex().joinToString("\n") { "${it.index + 1} ${it.value.title.take(110)}" }).orEmpty()
