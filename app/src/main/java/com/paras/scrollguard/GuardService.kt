@@ -248,7 +248,7 @@ class GuardService : AccessibilityService() {
             val began = SystemClock.elapsedRealtime()
             val answer = model.classify(item.text, topics)
             Trace.log("model answer=$answer ms=${SystemClock.elapsedRealtime() - began}")
-            val verdict = answer ?: Rules.fallback(item)
+            val verdict = answer?.let { Rules.confirm(it, item) } ?: Rules.fallback(item)
             if (session === s && s.watching === w && inFeed) decide(s, w, verdict)
             if (answer != null) scope.launch { model.prepare(topics) }
         }

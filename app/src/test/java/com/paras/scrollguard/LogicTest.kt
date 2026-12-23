@@ -121,6 +121,12 @@ class LogicTest {
         assertFalse(LocalModel.alike(listOf("Lists", "Tuples", "Sets")))
     }
 
+    @Test fun ordinaryLifeIsNotShowingOff() {
+        assertEquals(Verdict.NEUTRAL, Rules.confirm(Verdict.COMPARE, item("Evening walk by the lake with my old friends")))
+        assertEquals(Verdict.COMPARE, Rules.confirm(Verdict.COMPARE, item("My new Lamborghini at 22")))
+        assertEquals(Verdict.RAGE, Rules.confirm(Verdict.RAGE, item("anything")))
+    }
+
     private fun item(text: String, ad: Boolean = false) = FeedItem("k", text, ad, Rect())
 
     @Test fun rules() {

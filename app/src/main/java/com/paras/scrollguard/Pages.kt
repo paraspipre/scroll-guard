@@ -357,7 +357,7 @@ class ScamActivity : PageActivity() {
             }.onFailure { say("No speech service found on this phone.") }
         }
         val calls = card("Warn me about unknown callers")
-        calls.note("Shows a safety reminder when a number that isn't in your contacts calls. ScrollGuard can't hear your calls: Android does not let apps like this one listen to them.")
+        calls.note("Shows a safety reminder when a number that isn't in your contacts calls. ScrollGuard does not listen to your calls.")
         val roles = getSystemService(RoleManager::class.java)
         when {
             !roles.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING) -> calls.note("This phone doesn't support it.")

@@ -33,6 +33,10 @@ object Rules {
         }
     }
 
+    /** The model often calls ordinary life "showing off". Skip for that only when a known word agrees. */
+    fun confirm(verdict: Verdict, item: FeedItem): Verdict =
+        if (verdict == Verdict.COMPARE && hits(item.text.lowercase().replace("#", " "), compare) == 0) Verdict.NEUTRAL else verdict
+
     /** Best guess when no model is available. */
     fun fallback(item: FeedItem): Verdict {
         val text = item.text.lowercase().replace("#", " ")
