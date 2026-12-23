@@ -13,13 +13,27 @@ permissions:
   contents: write
 
 jobs:
+  # "parts: lab app" in the commit message runs only those parts. Everything runs otherwise.
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      parts: ${{ steps.pick.outputs.parts }}
+    steps:
+      - id: pick
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          P=$(printf '%s' "$MESSAGE" | sed -n 's/^parts: \([a-z ]*\)$/\1/p' | head -1)
+          [ -n "$P" ] || P="app focus instagram youtube x quiz adult pixie talk hands brain takeover lab"
+          echo "parts=$(printf '%s\n' $P | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
   test:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        part: [app, focus, instagram, youtube, x, quiz, adult, pixie, talk, hands, brain, takeover, lab]
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
     env:
       PART: ${{ matrix.part }}
     steps:

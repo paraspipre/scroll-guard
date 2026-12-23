@@ -295,7 +295,7 @@ class TrialActivity : PageActivity() {
             if (guard == null) { note("Turn on the guard first. It lets me see what you tap.", Ui.ACCENT); return@apply }
             val name = input("Name, for example: morning playlist")
             addView(name, Ui.full(this@TrialActivity, 12))
-            action("Start", true) { val n = name.text.toString().trim(); if (n.length < 3) say("Give it a name first.") else guard.teach(n) }
+            action("Start", true) { val n = name.text.toString().trim(); if (n.length < 3) say("Give it a name first.") else GuardService.current?.teach(n) ?: say("Turn on the guard first.") }
         }
         Routines.all(this).forEach { r ->
             card(r.name).apply {
