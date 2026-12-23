@@ -15,15 +15,23 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 
 class MainActivity : ComponentActivity() {
     private lateinit var prefs: Prefs
     private lateinit var store: Store
     private lateinit var page: LinearLayout
     private var modelStatus: TextView? = null
+    private var modelBar: ProgressBar? = null
+    private var modelNote = ""
+    private var importing = false
+    private val pickModel = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) importModel(uri)
+    }
     private val handler = Handler(Looper.getMainLooper())
     private val poll = object : Runnable {
         override fun run() {
@@ -100,11 +108,36 @@ class MainActivity : ComponentActivity() {
                 startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
             }
         }
-        modelStatus = text("")
-        if (!prefs.modelFile.exists()) {
-            text("Without it, only simple keyword rules are used.", 14f)
-            button("Download AI model (about 343 MB, Wi-Fi)") { startDownload() }
+        renderModel()
+    }
+
+    private fun renderModel() {
+        modelStatus = null
+        modelBar = null
+        if (prefs.modelFile.exists()) { text("2. AI model is ready"); return }
+        if (importing) { text("2. Copying the model into the app. Keep this screen open."); return }
+        if (prefs.downloadId != -1L) {
+            modelStatus = text("2. Starting download...", 18f)
+            modelBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                max = 100
+                isIndeterminate = true
+                page.addView(this, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(24)))
+            }
+            text("You can leave the app. The download keeps going.", 14f)
+            button("Use mobile data too") { startDownload(allowMobileData = true) }
+            button("Cancel download") { cancelDownload(); modelNote = ""; render() }
+            return
         }
+        text("2. AI model is not downloaded")
+        if (modelNote.isNotEmpty()) text(modelNote, 18f)
+        text("Without it, only simple keyword rules are used. About 343 MB.", 14f)
+        button("Download on Wi-Fi") { startDownload(allowMobileData = false) }
+        button("Download with mobile data") { startDownload(allowMobileData = true) }
+        text("Not working? Download it in your browser, then choose the file here.", 14f)
+        button("Download in browser") {
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(LocalModel.URL))) }
+        }
+        button("Choose downloaded file") { pickModel.launch(arrayOf("*/*")) }
     }
 
     private fun renderGoal() {
@@ -182,51 +215,96 @@ class MainActivity : ComponentActivity() {
 
     // ---- Model download ----
 
-    private fun startDownload() {
-        val manager = getSystemService(DownloadManager::class.java)
-        if (prefs.downloadId != -1L) manager.remove(prefs.downloadId)
+    private fun cancelDownload() {
+        if (prefs.downloadId != -1L) getSystemService(DownloadManager::class.java).remove(prefs.downloadId)
+        prefs.downloadId = -1L
         prefs.partFile.delete()
-        prefs.downloadId = manager.enqueue(
-            DownloadManager.Request(Uri.parse(LocalModel.URL))
-                .setTitle("ScrollGuard AI model")
-                .setAllowedOverMetered(false)
-                .setDestinationUri(Uri.fromFile(prefs.partFile))
-        )
+    }
+
+    private fun startDownload(allowMobileData: Boolean) {
+        cancelDownload()
+        modelNote = ""
+        try {
+            prefs.downloadId = getSystemService(DownloadManager::class.java).enqueue(
+                DownloadManager.Request(Uri.parse(LocalModel.URL))
+                    .setTitle("ScrollGuard AI model")
+                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                    .setAllowedOverMetered(allowMobileData)
+                    .setAllowedOverRoaming(false)
+                    .setDestinationUri(Uri.fromFile(prefs.partFile))
+            )
+        } catch (e: Exception) {
+            modelNote = "The download could not start: ${e.message}"
+        }
+        render()
         handler.removeCallbacks(poll)
         handler.post(poll)
     }
 
-    /** Returns true while a download is still running. */
+    private fun downloadEnded(note: String) {
+        prefs.downloadId = -1L
+        modelNote = note
+        render()
+    }
+
+    /** Updates the progress bar. Returns true while a download is still running. */
     private fun checkDownload(): Boolean {
-        val status = modelStatus ?: return false
-        if (prefs.modelFile.exists()) { status.text = "2. AI model is ready"; return false }
         val id = prefs.downloadId
-        if (id == -1L) { status.text = "2. AI model is not downloaded"; return false }
+        val status = modelStatus
+        if (id == -1L || status == null) return false
         getSystemService(DownloadManager::class.java).query(DownloadManager.Query().setFilterById(id)).use { c ->
-            if (!c.moveToFirst()) { prefs.downloadId = -1L; status.text = "2. AI model is not downloaded"; return false }
+            if (c == null || !c.moveToFirst()) { downloadEnded("The download was cancelled."); return false }
             fun value(column: String) = c.getLong(c.getColumnIndexOrThrow(column))
+            val total = value(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
+            val done = value(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
+            val reason = value(DownloadManager.COLUMN_REASON).toInt()
+            val soFar = if (total > 0) "${done / 1_000_000} of ${total / 1_000_000} MB (${done * 100 / total}%)" else "${done / 1_000_000} MB"
+            modelBar?.isIndeterminate = total <= 0
+            if (total > 0) modelBar?.progress = (done * 100 / total).toInt()
             when (value(DownloadManager.COLUMN_STATUS).toInt()) {
                 DownloadManager.STATUS_SUCCESSFUL -> {
-                    prefs.partFile.renameTo(prefs.modelFile)
-                    prefs.downloadId = -1L
-                    render()
-                    modelStatus?.text = if (prefs.modelFile.exists()) "2. AI model is ready" else "2. Could not save the model. Try again."
+                    val saved = prefs.partFile.renameTo(prefs.modelFile)
+                    downloadEnded(if (saved) "" else "The model downloaded but could not be saved. Try again.")
                     return false
                 }
                 DownloadManager.STATUS_FAILED -> {
-                    prefs.downloadId = -1L
-                    status.text = "2. Download failed (code ${value(DownloadManager.COLUMN_REASON)}). Try again."
+                    downloadEnded(when (reason) {
+                        DownloadManager.ERROR_INSUFFICIENT_SPACE -> "Download failed: not enough free space."
+                        else -> "Download failed (code $reason). Try again or use the browser."
+                    })
                     return false
                 }
-                DownloadManager.STATUS_PAUSED -> status.text = "2. Waiting for Wi-Fi..."
-                else -> {
-                    val total = value(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
-                    val done = value(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
-                    status.text = if (total > 0) "2. Downloading AI model: ${done * 100 / total}%" else "2. Starting download..."
+                DownloadManager.STATUS_PAUSED -> status.text = when (reason) {
+                    DownloadManager.PAUSED_QUEUED_FOR_WIFI -> "2. Waiting for Wi-Fi. $soFar"
+                    DownloadManager.PAUSED_WAITING_FOR_NETWORK -> "2. Waiting for internet. $soFar"
+                    else -> "2. Paused, will retry. $soFar"
                 }
+                DownloadManager.STATUS_PENDING -> status.text = "2. Waiting to start. If this stays, check your Wi-Fi or use mobile data."
+                else -> status.text = "2. Downloading: $soFar"
             }
         }
         return true
+    }
+
+    private fun importModel(uri: Uri) {
+        cancelDownload()
+        importing = true
+        modelNote = ""
+        render()
+        Thread {
+            val note = try {
+                contentResolver.openInputStream(uri)!!.use { from -> prefs.partFile.outputStream().use { from.copyTo(it) } }
+                when {
+                    prefs.partFile.length() < 100_000_000L -> "That file is too small to be the model. Choose the .litertlm file."
+                    prefs.partFile.renameTo(prefs.modelFile) -> ""
+                    else -> "The file could not be saved. Try again."
+                }
+            } catch (e: Exception) {
+                "The file could not be copied: ${e.message}"
+            }
+            if (note.isNotEmpty()) prefs.partFile.delete()
+            runOnUiThread { importing = false; modelNote = note; render() }
+        }.start()
     }
 
     private fun serviceEnabled(): Boolean {
