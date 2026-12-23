@@ -181,6 +181,8 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
         Trace.log("reply [${result.say}] open=${result.open?.data ?: result.open?.component?.packageName} choices=${result.choices.size} options=${result.options.size} needs=${result.needs.size}")
         GuardWidget.refresh(this)
         reply.text = result.say
+        // One clear choice at a time.
+        again.visibility = if (result.needs.isEmpty() && result.options.isEmpty()) android.view.View.VISIBLE else android.view.View.GONE
         result.choices.forEach { found -> list.addView(FoundRow.of(this, found) { go(Finder.view(found)); handler.postDelayed(close, 500) }, Ui.full(this, 10)) }
         if (result.needs.isNotEmpty()) {
             list.addView(Ui.button(this, "Allow", primary = true) { askFor.launch(result.needs.toTypedArray()) }, Ui.full(this, 14))

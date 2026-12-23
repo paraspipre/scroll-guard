@@ -39,6 +39,8 @@ class Hands(private val service: GuardService) {
     }
 
     private fun label(n: AccessibilityNodeInfo) = (n.text?.toString()?.takeIf { it.isNotBlank() } ?: n.contentDescription?.toString()).orEmpty().trim()
+    /** Icons can carry a sign as text and the real name as a description, so both count. */
+    private fun names(n: AccessibilityNodeInfo) = listOfNotNull(n.text?.toString(), n.contentDescription?.toString()).map { it.trim() }.filter { it.isNotEmpty() }
     private fun id(n: AccessibilityNodeInfo) = n.viewIdResourceName.orEmpty().substringAfter("id/")
 
     /** Looks again and again until [find] succeeds, because apps need a moment to open. */
@@ -66,7 +68,7 @@ class Hands(private val service: GuardService) {
         val button = wait(15, app) { nodes ->
             val box = nodes.firstOrNull { id(it) == "entry" || it.isEditable } ?: return@wait null
             if (squash(box.text?.toString().orEmpty()) != squash(message)) return@wait null
-            nodes.firstOrNull { id(it) == "send" } ?: nodes.firstOrNull { label(it).equals("send", true) && it.isClickable }
+            nodes.firstOrNull { id(it) == "send" } ?: nodes.firstOrNull { n -> names(n).any { it.equals("send", true) } && n.isClickable }
         }
         when {
             stopped -> return
@@ -77,7 +79,7 @@ class Hands(private val service: GuardService) {
     }
 
     fun whatsAppCall(app: String) {
-        val button = wait(12, app) { nodes -> nodes.firstOrNull { Regex("(voice |audio )?call", RegexOption.IGNORE_CASE).matches(label(it)) } }
+        val button = wait(12, app) { nodes -> nodes.firstOrNull { n -> names(n).any { Regex("(voice |audio )?call", RegexOption.IGNORE_CASE).matches(it) } } }
         if (button == null || !press(button)) say("I couldn't find the call button. Tap it yourself.") else say("Calling.")
     }
 
@@ -89,7 +91,7 @@ class Hands(private val service: GuardService) {
     }
 
     fun skipAd() {
-        val button = wait(9, Prefs.YOUTUBE) { nodes -> nodes.firstOrNull { "skip_ad" in id(it) && (it.isClickable || label(it).isNotEmpty()) } ?: nodes.firstOrNull { Regex("skip( ads?)?", RegexOption.IGNORE_CASE).matches(label(it)) } }
+        val button = wait(9, Prefs.YOUTUBE) { nodes -> nodes.firstOrNull { "skip_ad" in id(it) && (it.isClickable || label(it).isNotEmpty()) } ?: nodes.firstOrNull { n -> names(n).any { Regex("skip( ads?)?", RegexOption.IGNORE_CASE).matches(it) } } }
         if (button == null || !press(button)) say("I don't see a skip button.") else say("Skipped.")
     }
 
@@ -113,7 +115,7 @@ class Hands(private val service: GuardService) {
         val node = wait(4) { nodes ->
             val app = nodes.firstOrNull()?.packageName?.toString().orEmpty()
             if (isMoney(app)) { no = MONEY; return@wait nodes[0] }
-            val named = nodes.map { it to squash(label(it)) }.filter { it.second.isNotEmpty() }
+            val named = nodes.flatMap { n -> names(n).map { n to squash(it) } }.filter { it.second.isNotEmpty() }
             val hit = named.firstOrNull { it.second == wanted } ?: named.filter { it.second.startsWith(wanted) }.minByOrNull { it.second.length }
                 ?: named.filter { " $wanted " in " ${it.second} " }.minByOrNull { it.second.length } ?: return@wait null
             no = refuse(hit.second)

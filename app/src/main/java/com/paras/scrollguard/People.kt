@@ -41,7 +41,8 @@ object People {
     /** With country code and digits only, as WhatsApp wants it. */
     fun international(context: Context, number: String): String {
         val phone = context.getSystemService(TelephonyManager::class.java)
-        val country = listOf(phone?.simCountryIso, phone?.networkCountryIso, Locale.getDefault().country).firstOrNull { !it.isNullOrEmpty() }?.uppercase() ?: "IN"
-        return (PhoneNumberUtils.formatNumberToE164(number, country) ?: number).filter(Char::isDigit)
+        // The first country where this is a valid number: the SIM's, the network's, the phone's language, then India.
+        val countries = listOf(phone?.simCountryIso, phone?.networkCountryIso, Locale.getDefault().country, "IN").filterNot { it.isNullOrEmpty() }.map { it!!.uppercase() }
+        return (countries.firstNotNullOfOrNull { PhoneNumberUtils.formatNumberToE164(number, it) } ?: number).filter(Char::isDigit)
     }
 }
