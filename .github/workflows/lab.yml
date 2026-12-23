@@ -11,9 +11,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu; pip install -q timm onnx onnxruntime datasets pillow huggingface_hub
-          python3 nsfw.py 2>err.txt | tee results.txt; tail -4 err.txt; tail -4 err.txt > other.txt
-          curl -sL https://huggingface.co/Marqo/nsfw-image-detection-384/resolve/main/README.md | head -150 >> other.txt
+          pip install -q huggingface_hub llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu 2>err.txt
+          python3 chat.py 2>>err.txt | tee results.txt; tail -5 err.txt > other.txt
       - if: always()
         run: |
           mkdir out && cp results.txt other.txt out/; cp q.onnx out/ || true
