@@ -63,7 +63,7 @@ class Talker(private val context: Context) {
             } catch (e: Exception) { Trace.log("talk failed on ${backend.name}: ${e.message?.take(700)?.replace("\n", " ")}"); false }
             safety.afterStart(backend.name)
             Trace.log("talk on ${backend.name} works=$works")
-            if (works) { engine = candidate; TalkModel.broken(context, false); return@withContext null }
+            if (works) { engine = candidate; TalkModel.broken(context, false); runCatching { begin() }; return@withContext null }
             safety.rememberUseless(backend.name)
             runCatching { candidate.close() }
         }
@@ -115,6 +115,8 @@ class Talker(private val context: Context) {
                 initialMessages = turns.flatMap { listOf(Message.user(it.first), Message.model(it.second)) },
                 samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = 0.7),
                 maxOutputToken = 220,
+                // Reads the instructions while saying hello, so the first answer comes sooner.
+                prefillPrefaceOnInit = true,
             )
         )
     }

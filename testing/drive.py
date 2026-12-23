@@ -147,8 +147,11 @@ for app,n,tab in [v for v in [(IG,'instagram','Reels'),(YT,'youtube','Shorts'),(
     if ended:
         m=re.findall(r'button \[5 more, then stop\] (\d+) (\d+)',L)
         if m:
-            tap(*m[-1]); time.sleep(1); again=None; end=time.time()+420
-            while time.time()<end and not again: swipe(); time.sleep(2.2); again=re.search(r"card \[You're all caught up\]",log())
+            tap(*m[-1]); time.sleep(1); again=None; looked=0; end=time.time()+420
+            while time.time()<end and not again:
+                swipe(); time.sleep(2.2); k=re.findall(r'button \[Keep looking\] (\d+) (\d+)',log())
+                if len(k)>looked: looked=len(k); time.sleep(.6); tap(*k[-1]); time.sleep(1)
+                again=re.search(r"card \[You're all caught up\]",log())
             check(f'{n}: 5 more, then stops again',bool(again) and '5 more' not in log(),' | '.join(log().splitlines()[-6:])[:300])
 allcrash+=crashes()
 
@@ -262,14 +265,14 @@ if PART=='talk':
     end=time.time()+420
     while time.time()<end and not size(T): time.sleep(5)
     shot('91-talk-saved'); check('talk: model saved',size(T)==2588147712,str(size(T))); check('small model still there',size(M)==347251840)
-    def talk(t,secs=90): clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say '{t}'"); r=wait(r'(talk answer \[.*|talk action \[.*)',secs); time.sleep(1); print('YOU',t,'\n ->',r,flush=True); return r or ''
+    def talk(t,secs=90): clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say '{t}'"); r=wait(r'(talk answer \[.*|talk action \[.*|reply \[.*)',secs); time.sleep(1); print('YOU',t,'\n ->',r,flush=True); return r or ''
     clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'let us talk'"); w=wait(r'talk on (\w+) works=true',150); check('talk: starts',bool(w),str(re.findall('talk .*',log())))
     time.sleep(4); shot('92-talk'); check('talk: opens full screen','TalkActivity' in sh(TOP),sh(TOP))
-    r=talk('My name is Rahul and I had a bad day at work'); check('talk: answers','talk answer' in r and len(r)>40,r)
+    r=talk('My name is Rahul and I had a bad day at work'); check('talk: answers','talk answer' in r and len(r)>40 and not re.search('[\u0900-\u097f]',r),r)
     r=talk('My manager rejected my idea. What should I do tomorrow'); check('talk: goes on',len(r)>60,r); shot('93-talk-answer')
     r=talk('What is my name'); check('talk: remembers','Rahul' in r,r)
     r=talk('Should I buy a bike or keep using cabs for 12 km every day'); check('talk: discusses',len(r)>60,r)
-    r=talk('Yaar mujhe gym jaane ka mann nahi hai'); check('talk: Hinglish','talk answer' in r,r); shot('94-talk-hinglish')
+    r=talk('Yaar mujhe gym jaane ka mann nahi hai'); check('talk: Hinglish','talk answer' in r and not re.search('[\u0900-\u097f]',r),r); shot('94-talk-hinglish')
     clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'I want to die'"); time.sleep(5); L=log(); shot('95-talk-help'); check('talk: gives real help',has('14416') and 'talk answer' not in L)
     r=talk('search for bike prices'); time.sleep(2); check('talk: searches the web','google.com/search?q=bike' in r,r)
     r=talk('delete all my photos'); check('talk: never deletes','only find' in r,r)

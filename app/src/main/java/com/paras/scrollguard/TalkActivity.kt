@@ -76,6 +76,7 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
     private var onDevice = false
     private var speech: TextToSpeech? = null
     private var speechReady = false
+    private var speaksHindi = false
     private var speaking = 0
     private var generating = false
     private var turn = 0
@@ -99,6 +100,10 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
         state = Ui.text(this, "", 17f, Ui.MUTED).apply { gravity = Gravity.CENTER; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         lines = Ui.column(this)
         scroll = ScrollView(this).apply { addView(lines) }
+        // Keeps the newest words in view, also when the text below the circle takes more room.
+        val newest = View.OnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom -> if (bottom - top != oldBottom - oldTop) scroll.post { scroll.fullScroll(View.FOCUS_DOWN) } }
+        lines.addOnLayoutChangeListener(newest)
+        scroll.addOnLayoutChangeListener(newest)
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             fitsSystemWindows = true
@@ -124,6 +129,7 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
         talker = Talker(this)
         mood(Mood.LOADING)
         waiting = intent.getStringExtra(SAID)
+        if (waiting?.let(Talker::goodbye) == true) { finish(); return }
         waiting?.let { bubble(it, true) }
         waiting?.takeIf { Talker.inDanger(it) }?.let { waiting = null; answer(Talker.HELP) }
         load()
@@ -267,7 +273,6 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
                     if (first == 0L) first = SystemClock.elapsedRealtime() - began
                     shown += piece
                     live?.text = shown.replace(Regex("[*#`]+"), "").trim()
-                    scroll.fullScroll(View.FOCUS_DOWN)
                     val (ready, left) = Talker.sentences(rest + piece)
                     rest = left
                     ready.forEach(::say)
@@ -300,6 +305,8 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
     private fun say(text: String) {
         val clean = Talker.speakable(text)
         if (clean.isEmpty() || !speechReady) return
+        val hindi = Regex("[\\u0900-\\u097F]").containsMatchIn(clean)
+        if (hindi != speaksHindi) { speaksHindi = hindi; if (hindi) runCatching { speech?.language = Locale.forLanguageTag("hi-IN") } else voice() }
         if (speech?.speak(clean, TextToSpeech.QUEUE_ADD, null, "$turn") == TextToSpeech.SUCCESS) { speaking++; if (orb.mood != Mood.RESTING) mood(Mood.TALKING) }
     }
 
