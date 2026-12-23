@@ -1,4 +1,4 @@
-name: Wake name test
+name: Image checker test
 on:
   push:
     branches: [promptlab]
@@ -7,18 +7,16 @@ permissions:
 jobs:
   lab:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - run: |
-          sudo apt-get install -y -q espeak-ng ffmpeg >/dev/null; pip install -q vosk gtts
-          curl -sSfL --retry 3 -o us.zip https://huggingface.co/rhasspy/vosk-models/resolve/main/en/vosk-model-small-en-us-0.15.zip
-          curl -sSfL --retry 3 -o in.zip https://alphacephei.com/vosk/models/vosk-model-small-en-in-0.4.zip || true
-          sha256sum *.zip; ls -l *.zip; for z in *.zip; do unzip -q $z; done; ls
-          python3 wake.py vosk-model-small-en-* 2>vosk.log | tee results.txt; tail -5 vosk.log
-          { sha256sum *.zip; stat -c '%s %n' *.zip; grep -i 'missing\|error' vosk.log | sort -u | head; } > other.txt
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu; pip install -q timm onnx onnxruntime datasets pillow huggingface_hub
+          python3 nsfw.py 2>err.txt | tee results.txt; tail -4 err.txt; tail -4 err.txt > other.txt
+          curl -sL https://huggingface.co/Marqo/nsfw-image-detection-384/resolve/main/README.md | head -150 >> other.txt
       - if: always()
         run: |
-          mkdir out && cp results.txt other.txt out/ && cd out && git init -q -b prompt-results && git config user.name test && git config user.email test@users.noreply.github.com
+          mkdir out && cp results.txt other.txt out/; cp q.onnx out/ || true
+          cd out && git init -q -b prompt-results && git config user.name test && git config user.email test@users.noreply.github.com
           git add -A && git commit -qm results
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" prompt-results
