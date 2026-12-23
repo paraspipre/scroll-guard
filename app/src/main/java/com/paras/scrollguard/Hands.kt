@@ -1,0 +1,165 @@
+package com.paras.scrollguard
+
+import android.accessibilityservice.AccessibilityService
+import android.graphics.Rect
+import android.os.Build
+import android.os.Bundle
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
+
+/** Something to do on the screen, in another app, once Pixie's own window is out of the way. */
+typealias Step = Hands.() -> Unit
+
+/**
+ * Taps, scrolls and types in the app that is open. It acts only on a request that was just made,
+ * and never on delete, account or payment buttons.
+ */
+class Hands(private val service: GuardService) {
+    @Volatile var stopped = false
+
+    fun say(text: String) { Trace.log("hands [$text]"); service.tell(text) }
+
+    /** The app in front, or null while one of our own windows is there. */
+    private fun front(): AccessibilityNodeInfo? {
+        // Android sends no change notices for most apps here, so its remembered copy of the screen can be old.
+        if (Build.VERSION.SDK_INT >= 33) service.clearCache() else service.serviceInfo = service.serviceInfo
+        return service.windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && !it.isInPictureInPictureMode }
+            .maxByOrNull { it.layer }?.root?.takeIf { it.packageName != service.packageName }
+    }
+
+    private fun all(root: AccessibilityNodeInfo): List<AccessibilityNodeInfo> {
+        val found = ArrayList<AccessibilityNodeInfo>()
+        val queue = ArrayDeque(listOf(root))
+        while (queue.isNotEmpty() && found.size < 3000) {
+            val node = queue.removeFirst()
+            if (node.isVisibleToUser) found += node
+            for (i in 0 until node.childCount) node.getChild(i)?.let(queue::addLast)
+        }
+        return found
+    }
+
+    private fun label(n: AccessibilityNodeInfo) = (n.text?.toString()?.takeIf { it.isNotBlank() } ?: n.contentDescription?.toString()).orEmpty().trim()
+    private fun id(n: AccessibilityNodeInfo) = n.viewIdResourceName.orEmpty().substringAfter("id/")
+
+    /** Looks again and again until [find] succeeds, because apps need a moment to open. */
+    private fun <T : Any> wait(seconds: Int, app: String? = null, find: (List<AccessibilityNodeInfo>) -> T?): T? {
+        val end = System.currentTimeMillis() + seconds * 1000L
+        while (System.currentTimeMillis() < end && !stopped) {
+            val root = front()
+            if (root != null && (app == null || root.packageName == app)) runCatching { find(all(root)) }.getOrNull()?.let { return it }
+            Thread.sleep(350)
+        }
+        return null
+    }
+
+    private fun press(node: AccessibilityNodeInfo): Boolean {
+        var n: AccessibilityNodeInfo? = node
+        while (n != null) { if (n.isClickable && n.isEnabled) return n.performAction(AccessibilityNodeInfo.ACTION_CLICK); n = n.parent }
+        val r = Rect().also(node::getBoundsInScreen)
+        return !r.isEmpty && service.tapAt(r.exactCenterX(), r.exactCenterY())
+    }
+
+    // ---- WhatsApp ----
+
+    /** The chat is open with the text already in the box. Checks both before pressing send. */
+    fun sendWhatsApp(app: String, message: String) {
+        val button = wait(15, app) { nodes ->
+            val box = nodes.firstOrNull { id(it) == "entry" || it.isEditable } ?: return@wait null
+            if (squash(box.text?.toString().orEmpty()) != squash(message)) return@wait null
+            nodes.firstOrNull { id(it) == "send" } ?: nodes.firstOrNull { label(it).equals("send", true) && it.isClickable }
+        }
+        when {
+            stopped -> return
+            button == null -> say("I couldn't confirm the message is ready. Check it and tap send yourself.")
+            press(button) -> say("Sent.")
+            else -> say("I couldn't press send. Tap it yourself.")
+        }
+    }
+
+    fun whatsAppCall(app: String) {
+        val button = wait(12, app) { nodes -> nodes.firstOrNull { Regex("(voice |audio )?call", RegexOption.IGNORE_CASE).matches(label(it)) } }
+        if (button == null || !press(button)) say("I couldn't find the call button. Tap it yourself.") else say("Calling.")
+    }
+
+    // ---- YouTube ----
+
+    fun playFirstVideo() {
+        val video = wait(15, Prefs.YOUTUBE) { nodes -> nodes.firstOrNull { isVideo(it.contentDescription?.toString().orEmpty()) } }
+        if (video == null || !press(video)) say("Here are the results. Tap the one you want.") else say("Playing.")
+    }
+
+    fun skipAd() {
+        val button = wait(9, Prefs.YOUTUBE) { nodes -> nodes.firstOrNull { "skip_ad" in id(it) && (it.isClickable || label(it).isNotEmpty()) } ?: nodes.firstOrNull { Regex("skip( ads?)?", RegexOption.IGNORE_CASE).matches(label(it)) } }
+        if (button == null || !press(button)) say("I don't see a skip button.") else say("Skipped.")
+    }
+
+    // ---- Any app ----
+
+    fun scroll(down: Boolean, times: Int) {
+        repeat(times.coerceIn(1, 10)) {
+            if (stopped) return
+            val list = wait(2) { nodes -> nodes.filter { it.isScrollable }.maxByOrNull { n -> Rect().also(n::getBoundsInScreen).let { it.width() * it.height() } } }
+            val moved = list?.performAction(if (down) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) == true
+            if (!moved) service.swipeScreen(down)
+            Trace.log("hands scrolled down=$down")
+            Thread.sleep(700)
+        }
+    }
+
+    fun tap(what: String) {
+        refuse(what)?.let { say(it); return }
+        val wanted = squash(what)
+        var no: String? = null
+        val node = wait(4) { nodes ->
+            val app = nodes.firstOrNull()?.packageName?.toString().orEmpty()
+            if (isMoney(app)) { no = MONEY; return@wait nodes[0] }
+            val named = nodes.map { it to squash(label(it)) }.filter { it.second.isNotEmpty() }
+            val hit = named.firstOrNull { it.second == wanted } ?: named.filter { it.second.startsWith(wanted) }.minByOrNull { it.second.length }
+                ?: named.filter { " $wanted " in " ${it.second} " }.minByOrNull { it.second.length } ?: return@wait null
+            no = refuse(hit.second)
+            // "Yes" and "OK" mean whatever the question above them says.
+            if (no == null && Regex("yes|ok|okay|confirm|continue|done|proceed|allow|agree|next").matches(hit.second)) no = named.firstNotNullOfOrNull { refuse(it.second) }
+            hit.first
+        }
+        when {
+            no != null -> say(no!!)
+            node == null -> say("I can't see \"$what\" here.")
+            press(node) -> say("Done.")
+            else -> say("I couldn't tap that.")
+        }
+    }
+
+    fun type(text: String) {
+        var no: String? = null
+        val box = wait(4) { nodes ->
+            if (isMoney(nodes.firstOrNull()?.packageName?.toString().orEmpty())) { no = MONEY; return@wait nodes[0] }
+            nodes.firstOrNull { it.isEditable && it.isFocused } ?: nodes.firstOrNull { it.isEditable }
+        }
+        when {
+            no != null -> say(no!!)
+            box == null -> say("Tap a text box first.")
+            box.isPassword -> say("I don't type passwords.")
+            box.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) }) -> say("Typed.")
+            else -> say("I couldn't type there.")
+        }
+    }
+
+    fun back() { service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); Trace.log("hands back") }
+    fun home() { service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME) }
+    fun recents() { service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS) }
+    fun notifications() { service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS) }
+
+    companion object {
+        const val NEVER = "I never delete, block or log out of anything. Please do that yourself."
+        const val MONEY = "I stay away from payments. Please do that yourself."
+        private val destroys = Regex("\\b(delete|deletes|remove|erase|clear|wipe|format|reset|uninstall|discard|trash|bin|unfriend|unfollow|block|deactivate|log ?out|sign ?out|empty|hata do|mita do)\\b")
+        private val pays = Regex("\\b(pay|pays|payment|buy|purchase|transfer|send money|place order|order now|checkout|check out|subscribe|upi|donate|invest|sell|withdraw|recharge|bid)\\b")
+
+        fun squash(s: String) = s.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
+        /** Why a button may not be tapped, or null if it may. */
+        fun refuse(button: String): String? = squash(button).let { if (destroys.containsMatchIn(it)) NEVER else if (pays.containsMatchIn(it)) MONEY else null }
+        fun isMoney(app: String) = app in Config.moneyApps || Regex("bank|upi|wallet|paisa").containsMatchIn(app.lowercase())
+        /** YouTube describes a normal result as "title - 4 minutes, 3 seconds - ... - play video". */
+        fun isVideo(description: String) = description.lowercase().let { d -> (d.endsWith("play video") || Regex(" - (\\d+ (hours?|minutes?|seconds?)(, )?)+ - ").containsMatchIn(d)) && !Regex("\\b(sponsored|ad)\\b").containsMatchIn(d) && !Adult.text(d) }
+    }
+}

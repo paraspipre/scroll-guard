@@ -16,6 +16,47 @@
     "bytes": 347251840,
     "sha256": "2df6821ec12702dafd33915e7a1a1adc7c4b053f3672fd9555dfaf3a114c4139"
   },
+  "hands": {
+    "money_apps": [
+      "com.google.android.apps.nbu.paisa.user",
+      "com.phonepe.app",
+      "net.one97.paytm",
+      "in.org.npci.upiapp",
+      "com.dreamplug.androidapp",
+      "com.mobikwik_new",
+      "in.amazon.mShop.android.shopping",
+      "com.zerodha.kite3",
+      "com.nextbillion.groww"
+    ],
+    "browsers": {
+      "brave": "com.brave.browser",
+      "chrome": "com.android.chrome",
+      "firefox": "org.mozilla.firefox",
+      "edge": "com.microsoft.emmx",
+      "opera": "com.opera.browser",
+      "samsung internet": "com.sec.android.app.sbrowser",
+      "duckduckgo": "com.duckduckgo.mobile.android",
+      "browser": ""
+    },
+    "sites": {
+      "youtube": "www.youtube.com",
+      "instagram": "www.instagram.com",
+      "x": "x.com",
+      "twitter": "x.com",
+      "facebook": "www.facebook.com",
+      "gmail": "mail.google.com",
+      "google": "www.google.com",
+      "linkedin": "www.linkedin.com",
+      "github": "github.com",
+      "whatsapp": "web.whatsapp.com",
+      "wikipedia": "en.wikipedia.org",
+      "amazon": "www.amazon.in",
+      "flipkart": "www.flipkart.com",
+      "reddit": "www.reddit.com",
+      "chatgpt": "chatgpt.com",
+      "claude": "claude.ai"
+    }
+  },
   "talk": {
     "file": "gemma-4-e2b-talk.litertlm",
     "url": "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/2e12bfd869b2962984f97a1f2a26807316d534cc/gemma-4-E2B-it.litertlm",

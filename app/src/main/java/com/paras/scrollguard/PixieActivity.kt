@@ -31,6 +31,8 @@ class PixieActivity : PageActivity() {
         if (granted[Manifest.permission.RECORD_AUDIO] == true) wakeOn() else say("I need the microphone to hear my name.")
     }
 
+    private val reaching = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
+
     private fun read() { FinderJob.plan(this); Finder.start(this, 1000); watch() }
     private fun watch() { handler.removeCallbacks(again); handler.postDelayed(again, 800) }
 
@@ -47,9 +49,9 @@ class PixieActivity : PageActivity() {
 
     override fun build() {
         val name = Config.assistantName
-        heading(name, "Ask for a photo, a file, a web search or an app. I can only look and open. I can't delete or change your files.")
+        heading(name, "Ask for a file, a video, a message, a call or an app. I never delete or change your files.")
         card("Try saying").apply {
-            listOf("Find my Aadhaar card", "Show screenshots from yesterday", "Search paneer recipe on YouTube", "Open WhatsApp", "Focus for 30 minutes").forEach { note(it, Ui.TEXT) }
+            listOf("Find my Aadhaar card", "Show screenshots from yesterday", "Search paneer recipe on YouTube", "Message hi to Rahul on WhatsApp", "Call Mummy", "Play Python tutorial on YouTube", "Open YouTube in Brave", "Skip the ad", "Focus for 30 minutes").forEach { note(it, Ui.TEXT) }
             action("Talk to $name", true) { open(TalkActivity.best(this@PixieActivity)) }
         }
 
@@ -69,6 +71,17 @@ class PixieActivity : PageActivity() {
                     action(if (TalkDownload.running) "See the download" else "Get the talking model", true) { open(Intent(this@PixieActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) }
                 }
             }
+        }
+
+        card("Message, call and tap").apply {
+            val contacts = People.allowed(this@PixieActivity)
+            val calls = checkSelfPermission(Manifest.permission.CALL_PHONE) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            note("I can send a WhatsApp message, call someone, play a YouTube video, skip an ad, scroll, go back, type, or tap a button you name. I stay out of payment apps and never delete.")
+            if (GuardService.current == null) note("Turn on the guard for this. It's what lets me tap.", Ui.ACCENT)
+            if (!contacts || !calls) action("Allow contacts and calls", true) { reaching.launch(arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE)) }
+            val asks = prefs.sp.getBoolean(Assistant.ASK_FIRST, true)
+            note(if (asks) "I check with you before I send or call." else "I send and call at once, even if I heard it wrong.", Ui.TEXT)
+            action(if (asks) "Stop checking first" else "Check with me first") { prefs.sp.edit().putBoolean(Assistant.ASK_FIRST, !asks).apply(); refresh() }
         }
 
         val finder = Finder(this)

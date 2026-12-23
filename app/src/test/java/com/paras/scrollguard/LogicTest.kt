@@ -257,4 +257,43 @@ class LogicTest {
         assertTrue(Talker.inDanger("I want to kill myself")); assertFalse(Talker.inDanger("This traffic is killing me"))
         assertTrue(Assistant(context).handle("I want to die").say.contains("14416")); assertEquals("", prefs.goal)
     }
+
+    @Test fun understandsMessagesAndCalls() {
+        fun m(s: String) = (Reach.parse(s) as? Reach.Message)?.let { it.name to it.text }
+        assertEquals("Pixel" to "hi", m("Open WhatsApp and message hi to Pixel"))
+        assertEquals("Pixel" to "hi", m("Hey Pixie, send hi to Pixel on WhatsApp."))
+        assertEquals("Rahul" to "I'm going to office", m("message I'm going to office to Rahul"))
+        assertEquals("Rahul Sharma" to "I am late", m("send a message to Rahul Sharma saying I am late"))
+        assertEquals("Mummy" to "", m("send a message to Mummy"))
+        assertEquals("Rahul" to "I am late", m("message Rahul I am late"))
+        fun c(s: String) = (Reach.parse(s) as? Reach.Call)?.let { it.name to it.whatsApp }
+        assertEquals("Mummy" to false, c("call Mummy")); assertEquals("Pixel" to true, c("call Pixel on WhatsApp")); assertEquals("Pixel" to true, c("WhatsApp call Pixel"))
+        listOf("call me Rahul", "call it a day", "tell me a story", "send it to me", "text me", "playing cricket is fun", "what is a call option", "should I message my manager").forEach { assertNull(it, Reach.parse(it)) }
+    }
+
+    @Test fun understandsVideosBrowsersAndTheScreen() {
+        fun p(s: String) = (Reach.parse(s) as? Reach.Play)?.let { it.what to it.browser }
+        assertEquals("Python tutorial" to null, p("play Python tutorial on YouTube"))
+        assertEquals("Python tutorial" to null, p("open YouTube and play Python tutorial"))
+        assertEquals("lofi music" to "brave", p("play lofi music on youtube in brave"))
+        fun w(s: String) = (Reach.parse(s) as? Reach.Site)?.let { it.what to it.browser }
+        assertEquals("YouTube" to "brave", w("open YouTube from Brave browser, not from the YouTube app"))
+        assertEquals("youtube" to "brave", w("open brave and open youtube")); assertEquals("github" to "chrome", w("open github in chrome"))
+        listOf("skip the ad", "skip ad", "skip that ad", "scroll down", "scroll up 3 times", "next reel", "go back", "go home", "tap search", "click on the send button", "type hello").forEach { assertTrue(it, Reach.parse(it) is Reach.Screen) }
+        listOf("open youtube", "open whatsapp", "go back to what you said", "scrolling is bad for me").forEach { assertNull(it, Reach.parse(it)) }
+    }
+
+    @Test fun handsRefuseHarmAndAnswersNeedAClearYes() {
+        listOf("Delete", "delete chat", "Remove from group", "Uninstall", "Log out", "Pay now", "Buy", "Block", "Place order").forEach { assertTrue(it, Hands.refuse(it) != null) }
+        listOf("Search", "Send", "Play", "Mute chat", "Settings", "Reply").forEach { assertNull(it, Hands.refuse(it)) }
+        assertTrue(Hands.isMoney("com.phonepe.app")); assertTrue(Hands.isMoney("com.sbi.lotusbank")); assertFalse(Hands.isMoney("com.whatsapp"))
+        assertTrue(Hands.isVideo("Lists - 4 minutes, 3 seconds - Go to channel - A - play video")); assertFalse(Hands.isVideo("Sponsored - Shoes - 30 seconds - play video")); assertFalse(Hands.isVideo("Search"))
+        val ask = listOf(Option("Send", yes = true) { Reply("sent") }, Option("Cancel") { Reply("no") })
+        listOf("yes", "Send it", "haan", "okay").forEach { assertEquals(it, "Send", Answers.pick(it, ask)?.label) }
+        listOf("no", "don't send it", "cancel", "nahi", "wait").forEach { assertEquals(it, "Cancel", Answers.pick(it, ask)?.label) }
+        listOf("what", "yesterday was fun", "is it right").forEach { assertNull(it, Answers.pick(it, ask)) }
+        val people = listOf(Person("Pixel", "98765 43210"), Person("Rahul Sharma", "1"), Person("Rahul Verma", "2"), Person("Sam", "3"))
+        assertEquals(listOf("Pixel"), People.match("pixel", people).map { it.name }); assertEquals(2, People.match("Rahul", people).size)
+        assertEquals(listOf("Pixel"), People.match("Pixal", people).map { it.name }); assertEquals(0, People.match("Batman", people).size)
+    }
 }

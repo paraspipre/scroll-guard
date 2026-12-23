@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [app, focus, instagram, youtube, x, quiz, adult, pixie, talk]
+        part: [app, focus, instagram, youtube, x, quiz, adult, pixie, talk, hands]
     env:
       PART: ${{ matrix.part }}
     steps:

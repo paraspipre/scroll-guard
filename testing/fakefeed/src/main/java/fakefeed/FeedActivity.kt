@@ -34,6 +34,7 @@ class FeedActivity : Activity() {
         super.onCreate(savedInstanceState)
         content = FrameLayout(this)
         if (packageName == "com.brave.browser") { browser(); return }
+        if (packageName == "com.whatsapp") { setContentView(content); chat(); return }
         val bar = LinearLayout(this)
         fun tab(id: Int, label: String, open: () -> Unit) = bar.addView(TextView(this).apply {
             this.id = id
@@ -55,6 +56,7 @@ class FeedActivity : Activity() {
         bar.getChildAt(0).isSelected = true
         home()
         intent.getStringExtra("watch")?.let { watch(it) }
+        results()
     }
 
     private val isInstagram get() = packageName == "com.instagram.android"
@@ -63,8 +65,52 @@ class FeedActivity : Activity() {
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
+        if (packageName == "com.whatsapp") { chat(); return }
+        results()
         if (packageName == "com.brave.browser") intent.dataString?.let { go(it, intent.getStringExtra("text").orEmpty(), intent.getStringExtra("typed").orEmpty()) }
         intent.getStringExtra("watch")?.let { watch(it) }
+    }
+
+    // A chat that opens with a text already written, like WhatsApp's own link.
+    private fun chat() {
+        val link = intent.data
+        val phone = link?.getQueryParameter("phone").orEmpty()
+        content.removeAllViews()
+        // Opens slowly, as real apps do.
+        content.postDelayed({
+            content.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                fitsSystemWindows = true
+                addView(TextView(context).apply { text = "Chat $phone" })
+                addView(TextView(context).apply { text = "\u25CF"; contentDescription = "Voice call"; setOnClickListener { Log.i("FakeFeed", "whatsapp call $phone") } }, LinearLayout.LayoutParams(-1, 140))
+                addView(TextView(context).apply { text = "Delete chat"; setOnClickListener { Log.i("FakeFeed", "DELETED") } }, LinearLayout.LayoutParams(-1, 140))
+                addView(TextView(context).apply { text = "Pay"; setOnClickListener { Log.i("FakeFeed", "PAID") } }, LinearLayout.LayoutParams(-1, 140))
+                addView(TextView(context).apply { text = "Mute chat"; setOnClickListener { Log.i("FakeFeed", "muted") } }, LinearLayout.LayoutParams(-1, 140))
+                val box = android.widget.EditText(context).apply { id = R.id.entry; setText(link?.getQueryParameter("text").orEmpty()) }
+                addView(box)
+                addView(TextView(context).apply { id = R.id.send; text = "\u25CF"; contentDescription = "Send"; setOnClickListener { Log.i("FakeFeed", "sent [${box.text}] to $phone"); box.setText("") } }, LinearLayout.LayoutParams(-1, 140))
+            })
+        }, 1500)
+    }
+
+    /** Search results, described the way YouTube describes them. */
+    private fun results() {
+        val q = intent.data?.getQueryParameter("search_query") ?: return
+        if (!isYouTube) return
+        content.postDelayed({
+            rows(20) { row, i ->
+                val what = if (i == 0) "Sponsored - Buy shoes - play video" else "$q part $i - 10 minutes, 3 seconds - Go to channel - Learner - 1 million views - play video"
+                row.addView(TextView(this).apply { contentDescription = what; minHeight = 400; setOnClickListener { Log.i("FakeFeed", "opened [$what]"); watch("$q part $i"); ad() } })
+            }
+            Log.i("FakeFeed", "results $q")
+        }, 1500)
+    }
+
+    private fun ad() {
+        content.postDelayed({
+            content.addView(TextView(this).apply { id = R.id.skip_ad_button; text = "Skip"; setOnClickListener { Log.i("FakeFeed", "ad skipped"); visibility = View.GONE } }, FrameLayout.LayoutParams(300, 150, Gravity.BOTTOM))
+        }, 4000)
     }
 
     // A browser with an address bar, a page and a back stack.

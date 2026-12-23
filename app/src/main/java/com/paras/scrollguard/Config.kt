@@ -136,6 +136,14 @@ object Config {
         get() = adult.optJSONObject("browsers")?.let { b -> b.keys().asSequence().associateWith { strings(b.optJSONArray(it)) } }.orEmpty()
     val pictureLimit: Float get() = adult.optDouble("picture_limit", 0.85).toFloat()
 
+    private val hands: JSONObject get() = data.optJSONObject("hands") ?: JSONObject()
+    private fun map(name: String): Map<String, String> = hands.optJSONObject(name)?.let { m -> m.keys().asSequence().associateWith { m.getString(it) } }.orEmpty()
+    /** Pixie never taps or types in these. */
+    val moneyApps: List<String> get() = strings(hands.optJSONArray("money_apps"))
+    /** Spoken browser name to its app. An empty app means the phone's usual browser. */
+    val browserNames: Map<String, String> get() = map("browsers")
+    val sites: Map<String, String> get() = map("sites")
+
     private val wake: JSONObject get() = data.optJSONObject("wake") ?: JSONObject()
     val wakePhrase: String get() = wake.optString("phrase", "hey pixie")
     val assistantName: String get() = wakePhrase.substringAfterLast(' ').replaceFirstChar { it.uppercase() }

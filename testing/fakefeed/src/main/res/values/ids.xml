@@ -12,5 +12,8 @@
     <item name="media_group" type="id" />
     <item name="row_feed_comment_textview_layout" type="id" />
     <item name="player_view" type="id" />
+    <item name="entry" type="id" />
+    <item name="send" type="id" />
+    <item name="skip_ad_button" type="id" />
     <item name="search_query" type="id" />
 </resources>

@@ -76,6 +76,34 @@ class GuardService : AccessibilityService() {
     private var classifying: Job? = null
 
     private val check = Runnable { checkQueued = false; safely { if (!guardAdult()) evaluate() } }
+    // ---- Pixie's hands ----
+
+    private var hands: Hands? = null
+    @Volatile private var askedUntil = 0L
+
+    /** Does one thing on screen. A new request ends an unfinished one. */
+    fun perform(step: Step) {
+        hands?.stopped = true
+        val mine = Hands(this).also { hands = it }
+        // Pixie was asked to open this app, so "why are you here" is already answered.
+        askedUntil = android.os.SystemClock.elapsedRealtime() + 20_000
+        Thread({
+            Thread.sleep(700)
+            runCatching { mine.step() }.onFailure { Trace.log("hands failed ${it.javaClass.simpleName} ${it.message?.take(100)}"); mine.say("That didn't work.") }
+        }, "hands").start()
+    }
+
+    fun tell(text: String) { handler.post { if (::overlay.isInitialized) overlay.hint(text, 2500) } }
+
+    fun tapAt(x: Float, y: Float): Boolean = dispatchGesture(
+        GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(android.graphics.Path().apply { moveTo(x, y) }, 0, 60)).build(), null, null)
+
+    fun swipeScreen(down: Boolean): Boolean {
+        val screen = resources.displayMetrics
+        val path = android.graphics.Path().apply { moveTo(screen.widthPixels / 2f, screen.heightPixels * if (down) 0.7f else 0.35f); lineTo(screen.widthPixels / 2f, screen.heightPixels * if (down) 0.3f else 0.75f) }
+        return dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, 250)).build(), null, null)
+    }
+
     /** Frees memory for a conversation. The next feed loads the small model again. */
     fun restModel() { if (::model.isInitialized) scope.launch { model.unload() } }
 
@@ -209,6 +237,7 @@ class GuardService : AccessibilityService() {
         val r = store.recap()
         val s = Session(app, r.total - r.seconds(Verdict.LEARNING))
         if (!prefs.on(Prefs.INTENT_CHECK)) s.purpose = Purpose.BROWSE
+        if (android.os.SystemClock.elapsedRealtime() < askedUntil) s.purpose = Purpose.LOOKUP
         session = s
         handler.removeCallbacks(unloadModel)
         scope.launch { model.load(prefs.modelFile); model.prepare(prefs.topics) }

@@ -86,6 +86,11 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
     private var waiting: String? = null
     private var job: Job? = null
     private val scope = MainScope()
+    private var pending: List<Option> = emptyList()
+    private var lastSaid = ""
+    private val askFor = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { got ->
+        if (got.values.all { it }) think(lastSaid) else answer("Without that I can't do it. You can allow it in App info.")
+    }
     private val handler = Handler(Looper.getMainLooper())
 
     private val askForMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -257,7 +262,10 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
         if (Talker.inDanger(said)) { answer(Talker.HELP); settle(); return }
         job = scope.launch {
             // Opening, finding and searching work here as well.
-            val action = kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { Assistant(this@TalkActivity).action(said, talking = true) }.getOrNull() }
+            val chosen = pending.takeIf { it.isNotEmpty() }?.let { Answers.pick(said, it) }
+            pending = emptyList()
+            lastSaid = said
+            val action = kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { chosen?.run?.invoke() ?: Assistant(this@TalkActivity).action(said, talking = true) }.getOrNull() }
             if (mine != turn) return@launch
             if (action != null) { act(action); return@launch }
             problem?.let { answer(it); rest(); return@launch }
@@ -295,7 +303,12 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
         answer(reply.say)
         reply.choices.forEach { found -> lines.addView(FoundRow.of(this, found) { go(Finder.view(found)) }, Ui.full(this, 10)) }
         scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
+        if (reply.needs.isNotEmpty()) { lines.addView(Ui.button(this, "Allow", primary = true) { askFor.launch(reply.needs.toTypedArray()) }, Ui.full(this, 10)); return }
+        pending = reply.options
+        reply.options.forEach { o -> lines.addView(Ui.button(this, o.label, primary = o.yes) { if (pending.isNotEmpty()) heard(o.label) }, Ui.full(this, 10)) }
+        if (reply.then != null && reply.open == null) { rest(); moveTaskToBack(true) }
         if (reply.open != null) { rest(); go(reply.open) } else settle()
+        reply.then?.let { GuardService.current?.perform(it) }
     }
 
     private fun go(open: Intent) { runCatching { startActivity(open) }.onFailure { bubble("No app on this phone can open that.", false) } }

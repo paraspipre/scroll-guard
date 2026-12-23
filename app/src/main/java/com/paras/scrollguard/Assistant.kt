@@ -4,10 +4,16 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 
-/** What to say, what to open, and files to choose from. */
-class Reply(val say: String, val open: Intent? = null, val choices: List<Found> = emptyList(), val stay: Boolean = false)
+/** A button in an answer. It can also be chosen by voice. */
+class Option(val label: String, val yes: Boolean = false, val run: () -> Reply)
 
-/** Finds and opens things. It has no way to delete, send, buy or change anything outside this app. */
+/** What to say, what to open, files or [options] to choose from, [needs] to ask for, and what to do on screen [then]. */
+class Reply(
+    val say: String, val open: Intent? = null, val choices: List<Found> = emptyList(), val stay: Boolean = false,
+    val options: List<Option> = emptyList(), val needs: List<String> = emptyList(), val then: Step? = null,
+)
+
+/** Finds and opens things, and uses other apps when asked. It never deletes, and it checks before it sends or calls. */
 class Assistant(private val context: Context) {
 
     fun handle(spoken: String): Reply = if (Talker.inDanger(spoken)) Reply(Talker.HELP, stay = true) else action(spoken) ?: Reply(Commands(context).run(clean(spoken)))
@@ -21,10 +27,11 @@ class Assistant(private val context: Context) {
         val t = clean(spoken)
         fun has(p: String) = Regex("\\b($p)\\b").containsMatchIn(t)
         if (t.isEmpty()) return Reply("Yes? Try: find my Aadhaar card.")
-        if (has("delete|erase|remove|trash|rename|move|edit") && !has("goal") && (!talking || has("photos?|files?|videos?|pictures?|images?|documents?|folder|screenshots?|card"))) return Reply("I can only find and open things. I never delete or change your files.")
+        if (has("delete|erase|remove|trash|rename|move|edit") && !has("goal") && (!talking || has("photos?|files?|videos?|pictures?|images?|documents?|folder|screenshots?|card"))) return Reply("I only find and open files. I never delete or change them.")
+        reach(spoken, talking)?.let { return it }
         if (Regex("^show me more\\b").containsMatchIn(t)) return Reply(Commands(context).run(t))
 
-        if (has("search|google|browse|find|show|open|look|play|watch") && Adult.text(t)) return Reply("You're not allowed to watch this.")
+        if (has("search|google|browse|find|show|open|look|play|watch|start") && Adult.text(t)) return Reply("You're not allowed to watch this.")
         web(t)?.let { return it }
         Regex("^(open|launch|start|go to|run)\\s+(.+)").find(t)?.let { m ->
             val what = m.groupValues[2].removePrefix("the ").removeSuffix(" app").trim()
@@ -33,11 +40,111 @@ class Assistant(private val context: Context) {
             if (!file) app(what)?.let { return it }
             if (m.groupValues[1] == "open" && (!talking || file)) return find(what)
         }
-        Regex("^(find|show me|show|search|get|where is|where are|look for|i need|give me)\\s+(.+)").find(t)?.let { if (!talking || onPhone(it.groupValues[2])) return find(it.groupValues[2]) }
+        Regex("^(find|show me|show|search|get|where is|where are|look for|i need|give me)\\s+(.+)").find(t)?.let { 
+            val what = it.groupValues[2]
+            if (!talking || onPhone(what)) return find(what)
+            // "Find rent agreement" has no word for a file in it, so look before treating it as conversation.
+            if (it.groupValues[1].let { v -> v == "find" || v == "search" || v.startsWith("where") } && !Regex("^(me|out|us|someone|something|a way)\\b").containsMatchIn(what) && Finder.allowed(context))
+                find(what).let { r -> if (r.open != null || r.choices.isNotEmpty()) return r }
+        }
         val ask = Finder.Ask.from(t)
         if (ask.document != null && t.split(' ').size <= 4) return find(t)
         if (talking && guard.containsMatchIn(t)) return Reply(Commands(context).run(t))
         return null
+    }
+
+    // ---- Using other apps ----
+
+    /** Messages, calls, videos, browsers and the screen itself. */
+    private fun reach(spoken: String, talking: Boolean): Reply? {
+        val t = clean(spoken)
+        val request = Reach.parse(spoken) ?: return null
+        if (Adult.text(t) && (request is Reach.Play || request is Reach.Site)) return Reply("You're not allowed to watch this.")
+        return when (request) {
+            is Reach.Play -> play(request)
+            is Reach.Site -> Browsing(context).site(request.what, request.browser)
+            is Reach.Screen -> onScreen(request.say, request.step)
+            is Reach.Message, is Reach.Call -> contact(request, talking)
+        }
+    }
+
+    private fun guardOff() = Reply("Turn on the guard first. I need it to use other apps.", Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+    private fun onScreen(say: String, step: Step): Reply = if (GuardService.current == null) guardOff() else Reply(say, then = step)
+
+    private fun play(p: Reach.Play): Reply {
+        val link = "https://www.youtube.com/results?search_query=${Uri.encode(p.what)}"
+        if (p.browser != null) return Browsing(context).open("Here are the videos.", link, p.browser)
+        val open = Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (!installed(Prefs.YOUTUBE)) return Reply("Searching YouTube for ${p.what}.", open)
+        open.setPackage(Prefs.YOUTUBE)
+        if (GuardService.current == null) return Reply("Here are the videos. To play one by itself, turn on the guard.", open)
+        return Reply("Playing ${p.what}.", open, then = { playFirstVideo() })
+    }
+
+    private fun installed(app: String) = context.packageManager.getLaunchIntentForPackage(app) != null
+    private fun whatsApp() = listOf("com.whatsapp", "com.whatsapp.w4b").firstOrNull(::installed)
+
+    private fun contact(request: Reach, talking: Boolean): Reply? {
+        val spokenName = if (request is Reach.Message) request.name else (request as Reach.Call).name
+        val digits = spokenName.filter { it.isDigit() || it == '+' }
+        if (digits.length >= 3 && spokenName.none { it.isLetter() }) return ask(request, Person(spokenName, digits), null)
+        if (!People.allowed(context)) {
+            val sure = if (request is Reach.Message) request.sure else (request as Reach.Call).sure
+            // In a conversation "call it a day" is no request, and without contacts there is no telling. So only clear ones ask.
+            if (talking && !sure) return null
+            return Reply("I need your contacts to find $spokenName. I only read them.", needs = listOf(android.Manifest.permission.READ_CONTACTS))
+        }
+        var name = spokenName
+        var text = (request as? Reach.Message)?.text
+        val loose = request is Reach.Message && request.loose
+        var people = if (loose) emptyList() else People.find(context, name)
+        if (loose && request is Reach.Message) {
+            // "Message Rahul I'm late": the name is the longest start that is in the contacts.
+            val words = spokenName.split(' ') + request.text.split(' ').filter { it.isNotEmpty() }
+            for (n in minOf(3, words.size) downTo 1) {
+                people = People.find(context, words.take(n).joinToString(" "), sounds = n == 1)
+                if (people.isNotEmpty()) { name = words.take(n).joinToString(" "); text = words.drop(n).joinToString(" ").replace(Regex("^(that|saying|and say)\\s+", RegexOption.IGNORE_CASE), ""); break }
+            }
+        }
+        return when {
+            people.isEmpty() -> if (talking && !((request as? Reach.Message)?.sure ?: (request as Reach.Call).sure)) null else Reply("I couldn't find $name in your contacts.")
+            people.size == 1 -> ask(request, people[0], text)
+            else -> Reply("Which one?", options = people.map { p -> Option("${p.name}, ${p.number}") { ask(request, p, text) } })
+        }
+    }
+
+    /** Hearing mistakes happen, and a sent message can't be taken back quietly. So it checks first unless that is switched off. */
+    private fun ask(request: Reach, person: Person, text: String?): Reply {
+        val message = text ?: (request as? Reach.Message)?.text.orEmpty()
+        val go = { if (request is Reach.Message) message(person, message) else call(person, (request as Reach.Call).whatsApp) }
+        if (request is Reach.Message && message.isEmpty()) return go()
+        if (!Prefs(context).sp.getBoolean(ASK_FIRST, true)) return go()
+        val question = if (request is Reach.Message) "Send \"$message\" to ${person.name}?" else "Call ${person.name}${if ((request as Reach.Call).whatsApp) " on WhatsApp" else ""}?"
+        return Reply(question, options = listOf(Option(if (request is Reach.Message) "Send" else "Call", yes = true, run = go), Option("Cancel") { Reply("Okay, I didn't.") }))
+    }
+
+    private fun message(person: Person, text: String): Reply {
+        val app = whatsApp() ?: return Reply("WhatsApp isn't on this phone, so I wrote a text message. Tap send if it's right.",
+            Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${person.number.filter { it.isDigit() || it == '+' }}")).putExtra("sms_body", text).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        val link = "whatsapp://send?phone=${People.international(context, person.number)}" + if (text.isEmpty()) "" else "&text=${Uri.encode(text)}"
+        val open = Intent(Intent.ACTION_VIEW, Uri.parse(link)).setPackage(app).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (text.isEmpty()) return Reply("Opening your chat with ${person.name}.", open)
+        if (GuardService.current == null) return Reply("The message is written. Tap send. With the guard on, I can do that too.", open)
+        return Reply("Sending it to ${person.name}.", open, then = { sendWhatsApp(app, text) })
+    }
+
+    private fun callStep(app: String): Step = { whatsAppCall(app) }
+
+    private fun call(person: Person, onWhatsApp: Boolean): Reply {
+        val app = if (onWhatsApp) whatsApp() else null
+        if (app != null) return Reply("Calling ${person.name} on WhatsApp.", Intent(Intent.ACTION_VIEW, Uri.parse("whatsapp://send?phone=${People.international(context, person.number)}")).setPackage(app).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            then = if (GuardService.current == null) null else callStep(app))
+        val number = person.number.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
+        val line = Uri.fromParts("tel", number, null)
+        val direct = context.checkSelfPermission(android.Manifest.permission.CALL_PHONE) == android.content.pm.PackageManager.PERMISSION_GRANTED && number.length > 4 && number.none { it == '*' || it == '#' }
+        return if (direct) Reply("Calling ${person.name}.", Intent(Intent.ACTION_CALL, line).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        else Reply("Tap the green button to call ${person.name}.", Intent(Intent.ACTION_DIAL, line).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     private val guard = Regex("^(focus|pause|resume|unpause|unlock|block|lock|close|stop focus|end focus|my goal|set (a |my )?(goal|limit)|turn (on|off)|switch (on|off)|spoilers? for)\\b|^i did \\d+|^how (much|long) .*scroll")
@@ -47,8 +154,8 @@ class Assistant(private val context: Context) {
 
     /** "Search for X", "search X on YouTube", "google X". */
     private fun web(t: String): Reply? {
-        val place = "(?:\\s+(?:in|on|from|using)\\s+(?:the\\s+)?(browser|chrome|google|internet|web|youtube|maps|play store|instagram|x|twitter|amazon|flipkart))?"
-        val m = Regex("^(?:search|google|look up|browse)\\s+(?:(?:in|on)\\s+(?:the\\s+)?(browser|chrome|google|internet|web|youtube|maps|play store)\\s+)?(?:for\\s+)?(.+?)$place$").find(t) ?: return null
+        val place = "(?:\\s+(?:in|on|from|using)\\s+(?:the\\s+)?(browser|chrome|google|internet|web|youtube|maps|play store|instagram|x|twitter|amazon|flipkart|brave|firefox|edge|opera)(?: browser)?)?"
+        val m = Regex("^(?:search|google|look up|browse)\\s+(?:(?:in|on)\\s+(?:the\\s+)?(browser|chrome|google|internet|web|youtube|maps|play store|brave|firefox|edge|opera)\\s+)?(?:for\\s+)?(.+?)$place$").find(t) ?: return null
         val where = m.groupValues[1].ifEmpty { m.groupValues[3] }
         val what = m.groupValues[2].trim()
         // "Search my photos" means this phone, not the web.
@@ -64,6 +171,7 @@ class Assistant(private val context: Context) {
             "flipkart" -> "https://www.flipkart.com/search?q=$q"
             else -> "https://www.google.com/search?q=" + if (where == "instagram") Uri.encode("instagram $what") else q
         }
+        if (where in Config.browserNames) return Browsing(context).open("Searching for $what.", link, where)
         return Reply("Searching for $what.", Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
@@ -96,6 +204,8 @@ class Assistant(private val context: Context) {
     private fun prefsFolder() = Finder(context).use { it.folder }
 
     companion object {
+        const val ASK_FIRST = "ask_first"
+
         fun clean(spoken: String): String {
             val name = Config.assistantName.lowercase()
             return spoken.lowercase().replace(Regex("[?!,]|\\.$"), " ").replace(Regex("\\s+"), " ").trim()
@@ -115,7 +225,7 @@ class Assistant(private val context: Context) {
             return names.map { it to distance(flat(it), w) }.filter { it.second <= w.length / 5 }.minByOrNull { it.second }?.first
         }
 
-        private fun distance(a: String, b: String): Int {
+        fun distance(a: String, b: String): Int {
             var row = IntArray(b.length + 1) { it }
             for (i in 1..a.length) {
                 val next = IntArray(b.length + 1); next[0] = i

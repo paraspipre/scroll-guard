@@ -29,6 +29,11 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
     private var speechReady = false
     private val handler = Handler(Looper.getMainLooper())
     private val close = Runnable { finish() }
+    private var pending: List<Option> = emptyList()
+    private var lastSaid = ""
+    private val askFor = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { got ->
+        if (got.values.all { it }) answer(lastSaid) else show(Reply("Without that I can't do it. You can allow it in App info."))
+    }
     private val question = Regex("^(what|why|who|when|where|which|should|could|would|is|are|am|do|does|tell me|explain|hi|hello|good morning|good evening)\\b")
     private val starts = Regex("(let's |lets |let us |i want to |can we )?(talk|chat|discuss|have a (talk|chat|conversation|discussion))( to me| with me| with you| to you)?")
 
@@ -57,7 +62,7 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
         speech = TextToSpeech(this) { status -> speechReady = status == TextToSpeech.SUCCESS }
         speech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) { handler.removeCallbacks(close) }
-            override fun onDone(utteranceId: String?) { if (utteranceId == "reply") handler.postDelayed(close, 1200) }
+            override fun onDone(utteranceId: String?) { if (utteranceId == "reply") handler.postDelayed(close, 1200); if (utteranceId == "ask") handler.post { if (pending.isNotEmpty() && !isFinishing) listen(keep = true) } }
             @Deprecated("Required by Android")
             override fun onError(utteranceId: String?) { handler.postDelayed(close, 3000) }
         })
@@ -81,6 +86,7 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
     private fun start() {
         handler.removeCallbacks(close)
         speech?.stop()
+        pending = emptyList()
         list.removeAllViews()
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             onDevice = SpeechRecognizer.isOnDeviceRecognitionAvailable(this)
@@ -91,15 +97,18 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
         }
     }
 
-    private fun listen() {
+    /** With [keep], the question stays on screen while listening for its answer. */
+    private fun listen(keep: Boolean = false) {
         recognizer?.destroy()
         if (!onDevice && !SpeechRecognizer.isRecognitionAvailable(this)) {
             heard.text = "No speech service found"
             reply.text = "Install or enable Speech Services by Google, then try again."
             return
         }
-        heard.text = "Listening..."
-        reply.text = "Try: find my Aadhaar card, or open WhatsApp"
+        if (!keep) {
+            heard.text = "Listening..."
+            reply.text = "Try: find my Aadhaar card, or message hi to Rahul"
+        }
         recognizer = (if (onDevice) SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
         else SpeechRecognizer.createSpeechRecognizer(this)).apply {
             setRecognitionListener(this@VoiceActivity)
@@ -132,21 +141,28 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
         heard.text = said
         reply.text = "One moment..."
         list.removeAllViews()
+        val chosen = pending.takeIf { it.isNotEmpty() }?.let { Answers.pick(said, it) }
+        pending = emptyList()
+        lastSaid = said
         Thread {
-            val talk = TalkActivity.ready(this)
-            // Anything that is not a request becomes a conversation.
-            if (talk && (starts.matches(Assistant.clean(said)) || runCatching { Assistant(this).action(said, talking = true) }.getOrNull()?.also { r -> runOnUiThread { if (!isDestroyed) show(r) } } == null)) {
-                runOnUiThread { if (!isDestroyed) { startActivity(TalkActivity.open(this, said.takeUnless { starts.matches(Assistant.clean(it)) })); finish() } }
-                return@Thread
-            }
-            if (talk) return@Thread
-            // Say what is missing instead of "I didn't get that".
-            val clean = Assistant.clean(said)
-            val chatty = !Talker.inDanger(said) && runCatching { Assistant(this).action(said, talking = true) }.getOrNull() == null
-            if (starts.matches(clean) || (chatty && (question.containsMatchIn(clean) || !Commands.knows(clean)))) { runOnUiThread { if (!isDestroyed) offerTalk() }; return@Thread }
-            val result = runCatching { Assistant(this).handle(said) }.getOrElse { Trace.log("assistant failed ${it.javaClass.simpleName} ${it.message?.take(80)}"); Reply("Something went wrong. Try again.") }
-            runOnUiThread { if (!isDestroyed) show(result) }
+            val r = runCatching { chosen?.run?.invoke() ?: decide(said) }.getOrElse { Trace.log("assistant failed ${it.javaClass.simpleName} ${it.message?.take(80)}"); Reply("Something went wrong. Try again.") }
+            runOnUiThread { if (!isDestroyed) { if (r === talkInstead) { startActivity(TalkActivity.open(this, said.takeUnless { starts.matches(Assistant.clean(it)) })); finish() } else if (r === talkMissing) offerTalk() else show(r) } }
         }.start()
+    }
+
+    private val talkInstead = Reply("")
+    private val talkMissing = Reply("")
+
+    /** A request, a conversation, or a setting. Runs off the main thread. */
+    private fun decide(said: String): Reply {
+        val clean = Assistant.clean(said)
+        val assistant = Assistant(this)
+        if (TalkActivity.ready(this)) return if (starts.matches(clean)) talkInstead else assistant.action(said, talking = true) ?: talkInstead
+        if (Talker.inDanger(said)) return assistant.handle(said)
+        if (starts.matches(clean)) return talkMissing
+        assistant.action(said)?.let { return it }
+        // Say what is missing instead of "I didn't get that".
+        return if (question.containsMatchIn(clean) || !Commands.knows(clean)) talkMissing else assistant.handle(said)
     }
 
     private fun offerTalk() {
@@ -162,14 +178,33 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
     }
 
     private fun show(result: Reply) {
-        Trace.log("reply [${result.say}] open=${result.open?.data ?: result.open?.component?.packageName} choices=${result.choices.size}")
+        Trace.log("reply [${result.say}] open=${result.open?.data ?: result.open?.component?.packageName} choices=${result.choices.size} options=${result.options.size} needs=${result.needs.size}")
         GuardWidget.refresh(this)
         reply.text = result.say
         result.choices.forEach { found -> list.addView(FoundRow.of(this, found) { go(Finder.view(found)); handler.postDelayed(close, 500) }, Ui.full(this, 10)) }
+        if (result.needs.isNotEmpty()) {
+            list.addView(Ui.button(this, "Allow", primary = true) { askFor.launch(result.needs.toTypedArray()) }, Ui.full(this, 14))
+            if (speechReady) speech?.speak(result.say, TextToSpeech.QUEUE_FLUSH, null, "list")
+            return
+        }
+        if (result.options.isNotEmpty()) {
+            pending = result.options
+            result.options.forEach { o -> list.addView(Ui.button(this, o.label, primary = o.yes) { answer(o.label) }, Ui.full(this, 10)) }
+            // Listens for the answer once the question has been spoken.
+            if (speechReady) speech?.speak(result.say, TextToSpeech.QUEUE_FLUSH, null, "ask")
+            return
+        }
+        if (result.then != null && result.open == null) {
+            // It happens in the app behind this popup, so the popup leaves at once.
+            finish()
+            GuardService.current?.perform(result.then)
+            return
+        }
         // A list waits for a tap.
         if (result.choices.isEmpty() && !result.stay) handler.postDelayed(close, if (result.open != null) 2500 else 6000)
         if (speechReady) speech?.speak(result.say, TextToSpeech.QUEUE_FLUSH, null, if (result.choices.isEmpty() && !result.stay) "reply" else "list")
         result.open?.let(::go)
+        result.then?.let { GuardService.current?.perform(it) }
     }
 
     private fun go(open: Intent) {
@@ -183,6 +218,8 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
             listen()
             return
         }
+        // The buttons still work.
+        if (pending.isNotEmpty()) return
         heard.text = "I didn't catch that"
         reply.text = if (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT)
             "Offline speech isn't installed and there's no internet." else "Tap Talk again and speak after it says Listening."
