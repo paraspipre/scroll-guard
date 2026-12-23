@@ -5,17 +5,33 @@ on:
 permissions:
   contents: write
 jobs:
-  lab:
+  part:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [discover]
     steps:
       - uses: actions/checkout@v4
+      - run: bash run_part.sh ${{ matrix.part }} > ${{ matrix.part }}.txt 2> ${{ matrix.part }}.err || echo FAILED >> ${{ matrix.part }}.txt
+      - run: tail -c 1500 ${{ matrix.part }}.err > ${{ matrix.part }}.errtail
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.part }}
+          path: |
+            ${{ matrix.part }}.txt
+            ${{ matrix.part }}.errtail
+            keep/
+  collect:
+    needs: part
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
       - run: |
-          pip install -q huggingface_hub litert-lm-api 2>err.txt
-          python3 chat.py 2>>err.txt | tee results.txt; tail -5 err.txt > other.txt
-      - if: always()
-        run: |
-          mkdir out && cp results.txt other.txt out/; cp q.onnx out/ || true
           cd out && git init -q -b prompt-results && git config user.name test && git config user.email test@users.noreply.github.com
           git add -A && git commit -qm results
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" prompt-results
