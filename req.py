@@ -1,18 +1,23 @@
 import json,re,litert_lm
 from huggingface_hub import hf_hub_download
 src=open('chat.py').read()
-env={}; 
-for name in re.findall(r'^([A-Z_0-9]+)=\[',src,re.M):
-    i=src.index('\n'+name+'=[')+1 if not src.startswith(name+'=[') else 0
-    depth=0
-    for j in range(i+len(name)+1,len(src)):
-        if src[j]=='[': depth+=1
-        if src[j]==']':
+env={}
+for k,m in enumerate(re.finditer(r'^([A-Z_0-9]+)=\[',src,re.M)):
+    i=m.end()-1; depth=0; q=None; j=i
+    while True:
+        c=src[j]
+        if q:
+            if c=='\\': j+=1
+            elif c==q: q=None
+        elif c in '"\'': q=c
+        elif c=='[': depth+=1
+        elif c==']':
             depth-=1
             if depth==0: break
-    try: env[name]=eval(src[i+len(name)+1:j+1],{})
-    except Exception as e: print('skip',name,e)
-sets={k:v for k,v in env.items() if v and isinstance(v[0],tuple) and len(v[0])==2 and k!='SHOTS'}
+        j+=1
+    try: env[f'{m[1]}{k}']=eval(src[i:j+1],{})
+    except Exception as e: print('skip',m[1],e)
+sets={k:v for k,v in env.items() if v and isinstance(v[0],tuple) and len(v[0])==2 and 'SHOTS' not in k}
 NEW=[("reply to him that I'm busy till 5","reply|busy"),("isko reply karo haan theek hai","reply|theek"),("answer her that I will come","reply|come"),("write back saying congratulations","reply|congrat"),("respond politely that I can't make it","reply"),
 ("fill in my details here","fill"),("ye form bhar do","fill"),("complete this application form for me","fill"),
 ("is this a good job for me","judge"),("ye job mere liye sahi hai kya","judge"),("does this role suit me","judge"),
@@ -37,6 +42,10 @@ compare prices of running shoes -> team
 research solar panels and send the answer to Meena -> team
 which notifications matter -> team
 I got a new job -> chat
+I paid the bill yesterday -> chat
+what is photosynthesis -> chat
+whatsapp pe Ritu ko hello bhejo -> message|Ritu|hello
+I lost my keys -> chat
 """
 P=base.replace("chat\nExamples:\n",cmds+shots,1); assert P!=base
 T=lambda r,t:{'role':r,'content':[{'type':'text','text':t}]}
