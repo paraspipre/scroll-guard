@@ -143,8 +143,9 @@ class FeedActivity : Activity() {
     }
 
     private fun youTubeHome() {
-        val titles = listOf("Python lists explained", "Cricket highlights", "Hot bhabhi sexy video uncut", "Paneer recipe", "City walk")
-        rows(200) { row, i -> row.addView(TextView(this).apply { text = "${names[i % names.size]}: ${titles[i % 5]}"; textSize = 18f; minHeight = 500; setPadding(30, 30, 30, 30) }) }
+        val titles = listOf("Python lists explained", "Cricket highlights", "City walk", "Paneer recipe")
+        val dense = intent.getBooleanExtra("dense", false)
+        rows(200) { row, i -> row.addView(TextView(this).apply { text = "${names[i % names.size]}: " + if (i % 15 == 7 || (dense && i % 2 == 0)) "Hot bhabhi sexy video uncut" else titles[i % 4]; textSize = 18f; minHeight = 500; setPadding(30, 30, 30, 30) }) }
         Log.i("FakeFeed", "youtube home")
     }
 

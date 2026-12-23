@@ -194,6 +194,7 @@ if PART=='adult':
     shot('72-youtube-home'); check('youtube home: scrolls past adult title','adult passed' in L)
     clear(); sh(f"am start -n {YT}/fakefeed.FeedActivity --es watch 'Sexy video uncut'"); c=wait(CARD,10); time.sleep(2); check('youtube video: goes back',bool(c) and 'left video' in log())
     clear(); press('OK',1); time.sleep(3); clear(); sh(f"am start -n {YT}/fakefeed.FeedActivity --es watch 'Python course'"); time.sleep(6); check('youtube video: normal one stays','left video' not in log())
+    prefs(intent_check=False); sh(f'am start -n {YT}/fakefeed.FeedActivity --ez dense true'); c=wait(r'(adult page left)',45); shot('74-youtube-dense'); check('youtube: page full of it is left',bool(c) and press('Take me out',3))
     prefs(intent_check=False,friction=False,feed_limit=20); openapp(IG); wait(r'sample \[Bhai',150); clear(); L=''; end=time.time()+120
     while time.time()<end and not ('verdict ADULT' in L and 'verdict JUNK' in L and 'verdict AD\n' in L): swipe(); time.sleep(3); L=log()
     shot('73-instagram-home'); open(f'{OUT}/log-ighome.txt','w').write(L)

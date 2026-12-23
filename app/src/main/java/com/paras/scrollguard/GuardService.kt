@@ -304,10 +304,20 @@ class GuardService : AccessibilityService() {
     }
 
     private var lastPass = 0L
+    private val passes = ArrayDeque<Long>()
 
     private fun passAdult(app: String, bottom: Int, list: Boolean) {
         if (SystemClock.elapsedRealtime() - lastPass < 900) return
         lastPass = SystemClock.elapsedRealtime()
+        while (passes.isNotEmpty() && lastPass - passes.first() > 30_000) passes.removeFirst()
+        passes.addLast(lastPass)
+        if (passes.size > 5) {
+            // Scrolling on and on would show more of it and leave no chance to tap anything.
+            passes.clear()
+            Trace.log("adult page left in $app")
+            overlay.show("You're not allowed to watch this", "This page is full of it, so let's leave.", listOf("Take me out" to ::leave))
+            return
+        }
         Trace.log("adult passed in $app")
         overlay.hint("You're not allowed to watch this", 1800)
         if (!drag(bottom, list)) leave()

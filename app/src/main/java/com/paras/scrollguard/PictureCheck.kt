@@ -27,7 +27,7 @@ class PictureCheck(private val context: Context) {
     /** The highest score among [areas], from 0 (fine) to 1 (adult). */
     fun score(screen: Bitmap, areas: List<Rect>): Float {
         // Automatic tests cannot use real adult pictures. In testing, a plain magenta picture stands in for one.
-        if (Trace.on && areas.any { screen.getPixel(it.centerX(), it.centerY()) == Color.MAGENTA }) return 1f
+        if (Trace.on && areas.any { screen.getPixel(it.centerX(), it.centerY()).let { c -> Color.red(c) > 200 && Color.green(c) < 90 && Color.blue(c) > 200 } }) return 1f
         return areas.maxOfOrNull { one(screen, it) } ?: 0f
     }
 
