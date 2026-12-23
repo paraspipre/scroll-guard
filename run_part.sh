@@ -9,6 +9,7 @@ sico2b|sico08b)  export SC=0.6; fonts; $P huggingface_hub jinja2 pillow 1>&2
 gemma) fonts; $P huggingface_hub litert-lm-api pillow 1>&2; python3 gemma_steps.py;;
 media) fonts; $P huggingface_hub litert-lm-api pillow gtts 1>&2; for m in image audio; do python3 media.py $m; done;;
 forms) $P huggingface_hub litert-lm-api 1>&2; python3 forms.py;;
+missions) $P huggingface_hub litert-lm-api 1>&2; python3 missions.py;;
 taste) $P huggingface_hub litert-lm-api numpy 1>&2; python3 taste.py
   for v in 0.16.1 0.17.1 0.18.1 0.19.1 0.20.1; do rm -rf t$v; pip install -q --no-deps --target t$v litert-lm-api==$v 2>/dev/null && echo "litert-lm-api $v embedding files: $(ls t$v/litert_lm | grep -c embed)" || echo "$v not on pip"; done;;
 tts) python3 --version; pip index versions kittenml 2>/dev/null | head -2; $P faster-whisper soundfile 1>&2; $P 'kittenml>=0.9.8' 1>&2 || $P git+https://github.com/KittenML/KittenTTS 1>&2; pip list 2>/dev/null | grep -i -E 'kitten|misaki|phonem|espeak'; sudo apt-get install -y -q espeak-ng >/dev/null 2>&1; python3 tts.py;;
