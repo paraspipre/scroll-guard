@@ -9,6 +9,7 @@ sico2b|sico08b)  export SC=0.6; fonts; $P huggingface_hub jinja2 pillow 1>&2
 gemma) fonts; $P huggingface_hub litert-lm-api pillow 1>&2; python3 gemma_steps.py;;
 media) fonts; $P huggingface_hub litert-lm-api pillow gtts 1>&2; for m in image audio; do python3 media.py $m; done;;
 forms) $P huggingface_hub litert-lm-api 1>&2; python3 forms.py;;
+research) $P huggingface_hub litert-lm-api playwright 1>&2; playwright install --with-deps chromium 1>&2; python3 research.py;;
 req) $P huggingface_hub litert-lm-api 1>&2; python3 req.py;;
 probe) $P playwright 1>&2; playwright install --with-deps chromium 1>&2; python3 probe.py;;
 missions) $P huggingface_hub litert-lm-api 1>&2; python3 missions.py;;
