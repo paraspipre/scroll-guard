@@ -116,6 +116,11 @@ class LogicTest {
         store.clear(); assertEquals(0, store.recap(7).total); store.close()
     }
 
+    @Test fun quizOptionsMustDiffer() {
+        assertTrue(LocalModel.alike(listOf("learning how lists work in Python", "learning how to use lists in Python", "a recipe")))
+        assertFalse(LocalModel.alike(listOf("Lists", "Tuples", "Sets")))
+    }
+
     private fun item(text: String, ad: Boolean = false) = FeedItem("k", text, ad, Rect())
 
     @Test fun rules() {

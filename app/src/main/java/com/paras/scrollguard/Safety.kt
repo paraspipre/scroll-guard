@@ -30,6 +30,12 @@ class Safety(private val context: Context) {
     fun crashedBefore(backend: String): Boolean = prefs.sp.getBoolean(key(backend), false)
     fun beforeStart(backend: String) { prefs.sp.edit().putBoolean(key(backend), true).commit() }
     fun afterStart(backend: String) { prefs.sp.edit().remove(key(backend)).commit() }
+    // Started, but gave no usable answer on this phone. Checked again after the app is updated.
+    private fun uselessKey(backend: String) =
+        "useless_${Config.modelFile}_${backend}_${context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode}"
+    fun useless(backend: String): Boolean = backend != "CPU" && prefs.sp.getBoolean(uselessKey(backend), false)
+    fun rememberUseless(backend: String) = prefs.sp.edit().putBoolean(uselessKey(backend), true).apply()
+
     fun forgetCrashes() {
         prefs.sp.edit().apply { prefs.sp.all.keys.filter { it.startsWith("crashed_") }.forEach { remove(it) } }.apply()
     }

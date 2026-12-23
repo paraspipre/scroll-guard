@@ -36,6 +36,7 @@ private class Session(val app: String, val earlierSeconds: Int) {
     var secondsSinceBreak = 0
     var skipStreak = 0
     var ended = false
+    var movingUntil = 0L
     var extraPosts = 0
     var watching: Watching? = null
     var lastKey: String? = null
@@ -193,6 +194,8 @@ class GuardService : AccessibilityService() {
         val s = session?.takeIf { it.app == app && it.startedAt > prefs.resetAt && !(it.ended && lockIsOver()) } ?: startSession(app)
         if (prefs.isPaused) { overlay.hideAll(); finishWatching(s); inFeed = false; return }
         if (overlay.showing) return
+        // On the way to messages or search. The feed is still visible for a moment.
+        if (SystemClock.elapsedRealtime() < s.movingUntil) return
 
         val purpose = s.purpose
         if (purpose == null) { askPurpose(s); return }
@@ -399,6 +402,7 @@ class GuardService : AccessibilityService() {
             overlay.hint(video + end, 3500)
             return
         }
+        s.movingUntil = SystemClock.elapsedRealtime() + 2500
         // Wait for the card to go away before tapping what is under it.
         handler.postDelayed({
             val (app, root) = openApp() ?: return@postDelayed
@@ -449,7 +453,7 @@ class GuardService : AccessibilityService() {
         )
 
     private fun showFocus(s: Session) {
-        val minutes = (prefs.focusUntil - System.currentTimeMillis()) / 60_000L + 1
+        val minutes = (prefs.focusUntil - System.currentTimeMillis() + 59_999) / 60_000L
         overlay.show(
             "Focus is on", "You closed the feeds. $minutes min left.\n${prefs.goalLine(store.recap())}",
             listOf<Pair<String, () -> Unit>>("Leave" to ::leave) + exits(s)
@@ -463,7 +467,7 @@ class GuardService : AccessibilityService() {
     }
 
     private fun showFeedEnded(s: Session, learning: Boolean) {
-        val minutes = ((prefs.lockUntil(learning) - System.currentTimeMillis()) / 60_000L + 1).coerceAtLeast(1)
+        val minutes = ((prefs.lockUntil(learning) - System.currentTimeMillis() + 59_999) / 60_000L).coerceAtLeast(1)
         val buttons = mutableListOf<Pair<String, () -> Unit>>("Leave" to ::leave)
         buttons += exits(s)
         val justEnded = s.scrollCount > 0 && s.extraPosts == 0

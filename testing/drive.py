@@ -85,9 +85,10 @@ if PART=='app':
     time.sleep(3); sh('input keyevent HOME'); time.sleep(3); shot('10-widget')
     sh(f'am start -n {PKG}/.VoiceActivity'); time.sleep(3); shot('11-voice-permission'); sh('input keyevent BACK'); sh(f'pm grant {PKG} android.permission.RECORD_AUDIO')
     sh(f'am force-stop {PKG}'); sh(f'am start -n {PKG}/.VoiceActivity'); time.sleep(4); shot('12-voice'); sh('input keyevent BACK')
-    for name in ('Guide','Recap','Buddy','Scam','Plans','Privacy','Report'):
-        sh(f'run-as {PKG} am start --user 0 -n {PKG}/.{name}Activity'); time.sleep(2.5); shot(f'13-{name.lower()}')
-        check(f'{name} opens',f'{name}Activity' in sh('dumpsys activity activities | grep -m1 topResumedActivity'))
+    for name in ('Your week','Buddy','Scam check','Setup guide','Privacy','Plans','Report a problem'):
+        sh(f'am start -n {PKG}/.MainActivity --es tab MORE --activity-clear-task'); time.sleep(2)
+        click(name); time.sleep(2.5); shot('13-'+name.lower().replace(' ','-'))
+        check(f'{name} opens','MainActivity' not in sh('dumpsys activity activities | grep -m1 topResumedActivity') and PKG in sh('dumpsys activity activities | grep -m1 topResumedActivity'))
     sh('am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "KYC-expired-share-OTP" -n '+PKG+'/.ScamActivity --activity-clear-task'); time.sleep(2.5); shot('14-scam-found'); check('scam: shared message flagged',has('Fake KYC'))
     sh(f'pm grant {PKG} android.permission.POST_NOTIFICATIONS'); sh(f'cmd role add-role-holder android.app.role.CALL_SCREENING {PKG}'); sh('input keyevent HOME')
     adb('emu','gsm','call','5551234567'); time.sleep(5); shot('15-call'); adb('emu','gsm','cancel','5551234567')
@@ -123,14 +124,17 @@ for app,n,tab in [v for v in [(IG,'instagram','Reels'),(YT,'youtube','Shorts'),(
         nav=H-65
         time.sleep(4); tap(int(W*(i+.5)/cnt),nav-70)
     time.sleep(4); shot(f'30-{n}-feed')
-    ended=None; end=time.time()+150
+    kept=0; ended=None; end=time.time()+260
     while time.time()<end and not ended:
-        swipe(); time.sleep(2.2); ended=re.search(r"card \[(You're all caught up)\]",log())
+        swipe(); time.sleep(2.2); L=log()
+        m=re.findall(r'button \[Keep looking\] (\d+) (\d+)',L)
+        if L.count('card [Nothing good')>kept and m: kept+=1; time.sleep(.6); tap(*m[-1]); time.sleep(1)
+        ended=re.search(r"card \[(You're all caught up)\]",log())
     L=log(); shot(f'31-{n}-end')
     check(f'{n}: says what happens',bool(hint),str(hint)); check(f'{n}: counts posts','label [Post' in L)
     check(f'{n}: skips junk','Skipped: junk' in L); check(f'{n}: skips ads','Skipped: ad' in L)
     ms=[int(x) for x in re.findall(r'model answer=(?!null)\w+ ms=(\d+)',L)]
-    check(f'{n}: model answers',bool(ms),f"answers={re.findall(r'model answer=(\\w+)',L)[:8]} ms={ms[:8]}")
+    check(f'{n}: model answers',bool(ms),f"answers={re.findall('model answer=([A-Z]+|null)',L)[:8]} ms={ms[:8]}")
     check(f'{n}: feed ends',bool(ended)); open(f'{OUT}/log-{n}.txt','w').write(L)
     clear(); press_ok=False
     if ended:
@@ -152,7 +156,7 @@ if PART=='focus':
         c=wait(r'card \[Focus is on\]',10); time.sleep(.7); shot(f'40-{n}-focus'); check(f'{n}: focus closes feed',bool(c))
         if app==X:
             check('x: focus opens messages',press('Open messages') and bool(wait('tab Direct',6)))
-            time.sleep(4); clear(); sh('input tap 100 2265'); r=wait(r'card \[Focus is on\]',20); shot('41-x-focus-again'); print(log(),flush=True); check('x: focus closes feed again',bool(r))
+            time.sleep(4); check('x: messages stay open',log().count('card [Focus is on]')==1,str(log().count('card [Focus is on]'))); shot('41-x-messages'); clear(); sh('input tap 100 2265'); r=wait(r'card \[Focus is on\]',20); shot('41-x-focus-again'); print(log(),flush=True); check('x: focus closes feed again',bool(r))
     prefs(paused_until=now+3600000); openapp(IG); time.sleep(5); check('pause: no card','card [' not in log())
     # --- Leaving by Home must not leave a card on the launcher ---
     prefs(); openapp(IG); wait('card'); sh('input keyevent HOME'); time.sleep(4); shot('50-home-after-card')

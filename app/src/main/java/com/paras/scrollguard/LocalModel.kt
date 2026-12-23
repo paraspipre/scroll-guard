@@ -5,6 +5,7 @@ import android.os.SystemClock
 import android.util.Log
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Contents
+import com.google.ai.edge.litertlm.Conversation
 import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
@@ -34,12 +35,16 @@ class LocalModel(private val context: Context) {
         // Some phones start the model on the graphics chip but get nonsense from it. Keep it only if it can label an easy post.
         for (backend in listOf(Backend.GPU(), Backend.CPU(threadCount = 4))) {
             if (safety.crashedBefore(backend.name)) { Trace.log("model skips ${backend.name}, it crashed before"); continue }
+            if (safety.useless(backend.name)) continue
             safety.beforeStart(backend.name)
             engine = start(file, backend)
             val works = engine != null && label("Learn Python lists in this free coding lesson", emptyList(), trace = true) == Verdict.LEARNING
             safety.afterStart(backend.name)
             Trace.log("model on ${backend.name} works=$works")
             if (works) break
+            // Do not spend three seconds and battery on the same failure at every start.
+            if (engine == null || !works) safety.rememberUseless(backend.name)
+            endChat()
             runCatching { engine?.close() }
             engine = null
         }
@@ -67,6 +72,7 @@ class LocalModel(private val context: Context) {
     }
 
     suspend fun unload() = withContext(thread) {
+        endChat()
         runCatching { engine?.close() }
         engine = null
     }
@@ -77,6 +83,7 @@ class LocalModel(private val context: Context) {
         when {
             reason != null -> {
                 Trace.log("model rests: $reason")
+                endChat()
                 if (engine != null) { runCatching { engine?.close() }; engine = null }
                 null
             }
@@ -89,12 +96,52 @@ class LocalModel(private val context: Context) {
     /** With [trace], logs the raw answer. Used only for the fixed examples, never for real posts. */
     private fun label(text: String, topics: List<String>, trace: Boolean = false): Verdict? {
         val began = SystemClock.elapsedRealtime()
-        val examples = topics.take(3).map { "About $it" to "useful" } + Config.promptExamples
-        val raw = ask(Config.promptSystem, "Caption: ${text.take(300)}", 8, examples.map { "Caption: ${it.first}" to it.second })
+        // The examples are read once and then reused for the next posts, which is about seven times faster.
+        if (chat == null || chatTopics != topics || chatPosts >= 8 || chatSize > 900) startChat(topics)
+        chatPosts++
+        chatSize += minOf(text.length, 250)
+        val raw = try {
+            chat?.sendMessage("Caption: ${text.take(250)}")?.toString()?.let(::clean)
+        } catch (e: Exception) {
+            Trace.log("model call failed: ${e.message?.take(200)}")
+            Log.w(TAG, "Model call failed", e)
+            endChat()
+            null
+        }
         if (trace) Trace.log("sample [${text.take(30)}] raw=[${raw?.take(40)?.replace("\n", " ")}] ms=${SystemClock.elapsedRealtime() - began}")
         val answer = raw?.lowercase() ?: return null
         return Config.promptAnswers.filterKeys { it in answer }.minByOrNull { answer.indexOf(it.key) }?.value
     }
+
+    private var chat: Conversation? = null
+    private var chatTopics: List<String> = emptyList()
+    private var chatPosts = 0
+    private var chatSize = 0
+
+    private fun startChat(topics: List<String>) {
+        endChat()
+        val examples = topics.take(3).map { "About $it" to "useful" } + Config.promptExamples
+        chat = engine?.createConversation(settings(Config.promptSystem, 8, examples.map { "Caption: ${it.first}" to it.second }))
+        chatTopics = topics
+        chatPosts = 0
+        chatSize = 0
+    }
+
+    private fun endChat() {
+        runCatching { chat?.close() }
+        chat = null
+    }
+
+    private fun settings(system: String, maxTokens: Int, examples: List<Pair<String, String>> = emptyList()) = ConversationConfig(
+        systemInstruction = Contents.of(system),
+        initialMessages = examples.flatMap { listOf(Message.user(it.first), Message.model(it.second)) },
+        samplerConfig = SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0),
+        maxOutputToken = maxTokens,
+        thinkingConfig = ThinkingConfig(enableThinking = false),
+        extraContext = mapOf("enable_thinking" to false),
+    )
+
+    private fun clean(answer: String) = answer.replace(Regex("<think>.*?(</think>|$)", RegexOption.DOT_MATCHES_ALL), "").trim()
 
     suspend fun quiz(captions: List<String>): Quiz? = withContext(thread) {
         val answer = ask(
@@ -113,32 +160,29 @@ class LocalModel(private val context: Context) {
         val question = line("Q") ?: return@withContext null
         val options = listOf("A", "B", "C").map { line(it) ?: return@withContext null }
         val letter = line("ANSWER")?.uppercase()?.firstOrNull { it in 'A'..'C' } ?: return@withContext null
+        // Options that say nearly the same thing make an unfair question.
+        if (alike(options)) return@withContext null
         Quiz(question, options, letter - 'A')
     }
 
-    private fun ask(system: String, prompt: String, maxTokens: Int, examples: List<Pair<String, String>> = emptyList()): String? {
-        val current = engine ?: return null
+    private fun ask(system: String, prompt: String, maxTokens: Int): String? {
+        // The engine holds one chat at a time.
+        endChat()
         return try {
-            current.createConversation(
-                ConversationConfig(
-                    systemInstruction = Contents.of(system),
-                    initialMessages = examples.flatMap { listOf(Message.user(it.first), Message.model(it.second)) },
-                    samplerConfig = SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0),
-                    maxOutputToken = maxTokens,
-                    thinkingConfig = ThinkingConfig(enableThinking = false),
-                    extraContext = mapOf("enable_thinking" to false),
-                )
-            ).use { it.sendMessage(prompt).toString() }
-                .replace(Regex("<think>.*?(</think>|$)", RegexOption.DOT_MATCHES_ALL), "")
-                .trim()
+            engine?.createConversation(settings(system, maxTokens))?.use { clean(it.sendMessage(prompt).toString()) }
         } catch (e: Exception) {
-            Trace.log("model call failed: ${e.message?.take(300)}")
+            Trace.log("model call failed: ${e.message?.take(200)}")
             Log.w(TAG, "Model call failed", e)
             null
         }
     }
 
     companion object {
+        internal fun alike(options: List<String>): Boolean {
+            val sets = options.map { o -> o.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.toSet() }
+            return sets.indices.any { i -> (0 until i).any { j -> sets[i].intersect(sets[j]).size * 2 > minOf(sets[i].size, sets[j].size) } }
+        }
+
         private const val TAG = "ScrollGuard"
         private val samples = listOf(
             "3 stretches that fix back pain from sitting", "He slapped his friend with a fish, wait till the end",
