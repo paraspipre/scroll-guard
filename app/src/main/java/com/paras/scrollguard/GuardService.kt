@@ -90,7 +90,34 @@ class GuardService : AccessibilityService() {
         Thread({
             Thread.sleep(700)
             runCatching { mine.step() }.onFailure { Trace.log("hands failed ${it.javaClass.simpleName} ${it.message?.take(100)}"); mine.say("That didn't work.") }
+            if (hands === mine) banner(null)
         }, "hands").start()
+    }
+
+    /** Shows what the agent is doing, with a Stop button. Null removes it. */
+    fun banner(text: String?) {
+        if (text != null) Trace.log("banner [$text]")
+        handler.post { if (::overlay.isInitialized) if (text == null) overlay.clearBanner() else overlay.banner(text, listOf("Stop" to ::halt)) }
+    }
+
+    /** Ends whatever Pixie is doing on screen and gives the phone back. */
+    fun halt() {
+        Trace.log("hands stopped by the person")
+        hands?.stopped = true
+        Talker.shared(this).stopQuick()
+        answer?.complete(false)
+        overlay.clearBanner()
+        overlay.hint("Stopped. It's all yours.", 2500)
+    }
+
+    @Volatile private var answer: java.util.concurrent.CompletableFuture<Boolean>? = null
+
+    /** Asks before something reaches other people. No answer within a minute means no. Call it off the main thread. */
+    fun confirm(question: String, yes: String): Boolean {
+        val wait = java.util.concurrent.CompletableFuture<Boolean>().also { answer = it }
+        Trace.log("confirm [$question]")
+        handler.post { overlay.banner(question, listOf(yes.take(14) to { wait.complete(true); Unit }, "Stop" to ::halt)) }
+        return runCatching { wait.get(60, java.util.concurrent.TimeUnit.SECONDS) }.getOrDefault(false).also { answer = null }
     }
 
     fun tell(text: String) { handler.post { if (::overlay.isInitialized) overlay.hint(text, 2500) } }

@@ -24,6 +24,17 @@ object People {
 
     fun find(context: Context, spoken: String, sounds: Boolean = true): List<Person> = if (allowed(context)) match(spoken, everyone(context), sounds) else emptyList()
 
+    fun names(context: Context): List<String> = if (allowed(context)) runCatching { everyone(context).map { it.name }.distinct() }.getOrDefault(emptyList()) else emptyList()
+
+    /** The three names that sound closest, if they are at least a little alike. */
+    fun nearest(context: Context, spoken: String): List<Person> = if (allowed(context)) nearest(spoken, everyone(context)) else emptyList()
+    fun nearest(spoken: String, people: List<Person>): List<Person> {
+        val w = Hands.squash(spoken)
+        if (w.length < 3) return emptyList()
+        return people.map { p -> Hands.squash(p.name).let { n -> p to (n.split(' ') + n).minOf { Assistant.distance(it, w) } } }
+            .filter { it.second <= (w.length + 1) / 2 && it.second < w.length - 1 }.sortedBy { it.second }.map { it.first }.distinctBy { it.name.lowercase() }.take(3)
+    }
+
     /** Exact names win over a first name, and a first name wins over a similar sounding one. */
     fun match(spoken: String, people: List<Person>, sounds: Boolean = true): List<Person> {
         val w = Hands.squash(spoken)

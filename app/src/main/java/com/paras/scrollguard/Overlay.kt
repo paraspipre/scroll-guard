@@ -37,6 +37,34 @@ class Overlay(private val service: AccessibilityService) {
         if (SystemClock.elapsedRealtime() >= hintUntil) removePill()
     }
 
+    private var bar: View? = null
+
+    /** A bar at the top with buttons. The rest of the screen stays usable, so the person can watch or take over. */
+    fun banner(text: String, buttons: List<Pair<String, () -> Unit>>) {
+        val pad = Ui.dp(service, 12)
+        val row = LinearLayout(service).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            background = Ui.shape(service, Ui.CARD, 22)
+            setPadding(pad * 3 / 2, pad, pad, pad)
+            addView(Ui.text(service, text, 15f, bold = true).apply { maxLines = 2 }, Ui.share(service))
+            buttons.forEach { (label, action) ->
+                addView(Ui.button(service, label, primary = true, action).apply { minWidth = Ui.dp(service, 72); addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> if (Trace.on) { val at = IntArray(2); v.getLocationOnScreen(at); Trace.log("button [$label] ${at[0] + v.width / 2} ${at[1] + v.height / 2}") } } },
+                    LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = pad })
+            }
+        }
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL, PixelFormat.TRANSLUCENT
+        ).apply { gravity = Gravity.TOP; horizontalMargin = 0.02f; y = Ui.dp(service, 8) }
+        removePill()
+        // The new bar goes up before the old one leaves, so Stop is never missing.
+        val old = bar
+        runCatching { windows.addView(row, params); bar = row }
+        old?.let { runCatching { windows.removeView(it) } }
+    }
+
+    fun clearBanner() { bar?.let { runCatching { windows.removeView(it) } }; bar = null }
+
     private var cover: View? = null
     private val uncover = Runnable { cover?.let { runCatching { windows.removeView(it) } }; cover = null }
 

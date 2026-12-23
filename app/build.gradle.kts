@@ -13,8 +13,8 @@ android {
         applicationId = "com.paras.scrollguard"
         minSdk = 31
         targetSdk = 35
-        versionCode = 11
-        versionName = "2.4"
+        versionCode = 12
+        versionName = "2.5"
         // Real phones only. Keeps the APK much smaller for sharing.
         ndk {
             abiFilters += "arm64-v8a"

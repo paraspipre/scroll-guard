@@ -297,4 +297,29 @@ class LogicTest {
         assertEquals(listOf("Pixel"), People.match("pixel", people).map { it.name }); assertEquals(2, People.match("Rahul", people).size)
         assertEquals(listOf("Pixel"), People.match("Pixal", people).map { it.name }); assertEquals(0, People.match("Batman", people).size)
     }
+
+    @Test fun agentCorrectsCommonMistakes() {
+        assertEquals(Move.Tap(3), Steps.parse("tap 4", 6)); assertEquals(Move.Tap(5), Steps.parse("6", 6)); assertEquals(Move.Stuck, Steps.parse("tap 9", 6))
+        assertEquals(Move.Type("good night"), Steps.parse("type 4 good night", 6)); assertEquals(Move.Type("good night"), Steps.parse("type good night", 6))
+        assertEquals(Move.Scroll(true), Steps.parse("scroll down", 6)); assertEquals(Move.Done, Steps.parse("Done.", 6)); assertEquals(Move.Stuck, Steps.parse("I think you should", 6))
+        val chats = listOf("Search", "Rahul Hi", "Family Papa: ok", "New chat").map { Item(it) }
+        assertEquals(Move.Tap(2), Steps.check(Move.Tap(3), "send good night to the group Family", chats, emptyList()))
+        assertEquals(Move.Tap(0), Steps.check(Move.Tap(0), "find my photos", chats, emptyList()))
+        val follow = listOf(Item("Back"), Item("Follow"))
+        assertEquals(Move.Done, Steps.check(Move.Tap(1), "follow virat", follow, listOf("Follow")))
+        assertTrue(Steps.reachesOthers("Send")); assertTrue(Steps.reachesOthers("Post")); assertFalse(Steps.reachesOthers("Settings"))
+    }
+
+    @Test fun modelAnswersAreChecked() {
+        val a = Assistant(context)
+        assertNull("invented person", a.understood("message|Anita|hi", "I am so tired"))
+        assertNull(a.understood("chat", "how are you")); assertNull(a.understood("nonsense", "how are you"))
+        assertEquals("You're not allowed to watch this.", a.understood("play|sexy video", "kuch sexy video dikhao")?.say)
+        assertTrue(a.understood("search|gold price", "sone ka bhav batao")!!.open?.data.toString().contains("gold"))
+        val u = Understand(context)
+        listOf("pixel ko bol do main late hoon", "drop a hi to pixel", "neeche karo").forEach { assertTrue(it, u.maybe(it)) }
+        assertFalse(u.maybe("I am feeling bored today"))
+        val people = listOf(Person("Paras Pipre", "1"), Person("Pixel", "2"), Person("Mummy", "3"))
+        assertEquals("Paras Pipre", People.nearest("Parsa", people).first().name); assertTrue(People.nearest("Batman", people).isEmpty())
+    }
 }

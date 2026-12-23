@@ -14,7 +14,7 @@ typealias Step = Hands.() -> Unit
  * Taps, scrolls and types in the app that is open. It acts only on a request that was just made,
  * and never on delete, account or payment buttons.
  */
-class Hands(private val service: GuardService) {
+class Hands(val service: GuardService) {
     @Volatile var stopped = false
 
     fun say(text: String) { Trace.log("hands [$text]"); service.tell(text) }
@@ -93,6 +93,46 @@ class Hands(private val service: GuardService) {
     fun skipAd() {
         val button = wait(9, Prefs.YOUTUBE) { nodes -> nodes.firstOrNull { "skip_ad" in id(it) && (it.isClickable || label(it).isNotEmpty()) } ?: nodes.firstOrNull { n -> names(n).any { Regex("skip( ads?)?", RegexOption.IGNORE_CASE).matches(it) } } }
         if (button == null || !press(button)) say("I don't see a skip button.") else say("Skipped.")
+    }
+
+    // ---- For the agent ----
+
+    class Screen(val app: String, val items: List<Item>, internal val nodes: List<AccessibilityNodeInfo>)
+
+    fun rest(millis: Long) { val end = System.currentTimeMillis() + millis; while (System.currentTimeMillis() < end && !stopped) Thread.sleep(50) }
+
+    /** What can be pressed or written into, from top to bottom, each with the words that stand on it. */
+    fun screen(): Screen? {
+        var root = front()
+        for (i in 0 until 10) { if (root != null || stopped) break; Thread.sleep(400); root = front() }
+        if (root == null) return null
+        val items = ArrayList<Item>()
+        val nodes = ArrayList<AccessibilityNodeInfo>()
+        fun textOf(n: AccessibilityNodeInfo, depth: Int): List<String> = if (depth > 6) emptyList() else
+            names(n).take(1) + (0 until n.childCount).mapNotNull(n::getChild).filter { it.isVisibleToUser && !it.isEditable }.flatMap { textOf(it, depth + 1) }
+        fun toggle(n: AccessibilityNodeInfo, depth: Int = 0): Boolean? = if (n.isCheckable) n.isChecked else if (depth > 5) null else (0 until n.childCount).firstNotNullOfOrNull { i -> n.getChild(i)?.let { toggle(it, depth + 1) } }
+        for (n in all(root)) {
+            if (items.size >= 40) break
+            if (n.isEditable) {
+                if (n.isPassword) continue
+                val shown = n.text?.toString().orEmpty()
+                val hint = n.hintText?.toString().orEmpty()
+                items += Item(hint.ifEmpty { n.contentDescription?.toString().orEmpty() }.ifEmpty { "Text" }.take(40), box = true, filled = if (shown == hint) "" else shown.take(40)); nodes += n
+            } else if (n.isClickable && n.isEnabled) {
+                val words = textOf(n, 0).distinct().joinToString(" ").replace(Regex("\\s+"), " ").trim().take(70)
+                if (words.isEmpty() || items.any { it.label == words }) continue
+                items += Item(words, on = toggle(n)); nodes += n
+            }
+        }
+        val order = nodes.indices.sortedBy { i -> Rect().also(nodes[i]::getBoundsInScreen).let { it.top * 10_000L + it.left } }
+        return Screen(root.packageName?.toString().orEmpty(), order.map { items[it] }, order.map { nodes[it] })
+    }
+
+    fun pressItem(screen: Screen, index: Int) = press(screen.nodes[index])
+
+    fun write(text: String): Boolean {
+        val box = wait(3) { nodes -> nodes.firstOrNull { it.isEditable && it.isFocused && !it.isPassword } ?: nodes.firstOrNull { it.isEditable && !it.isPassword } } ?: return false
+        return box.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) })
     }
 
     // ---- Any app ----

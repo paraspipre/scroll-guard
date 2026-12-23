@@ -7,7 +7,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.speech.RecognitionListener
-import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
@@ -72,6 +71,8 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
             return
         }
         WakeService.pause()
+        // Gets the model ready while the person is still speaking.
+        if (TalkActivity.ready(this)) Thread { runCatching { kotlinx.coroutines.runBlocking { Talker.shared(this@VoiceActivity).load(talking = false) } } }.start()
         // Automatic tests have no voice. This works only while testing is switched on.
         val typed = intent.getStringExtra("say")
         if (Trace.on && typed != null) answer(typed) else start()
@@ -112,12 +113,7 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
         recognizer = (if (onDevice) SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
         else SpeechRecognizer.createSpeechRecognizer(this)).apply {
             setRecognitionListener(this@VoiceActivity)
-            startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
-                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-            })
+            startListening(Ears.intent(this@VoiceActivity))
         }
     }
 
@@ -129,7 +125,7 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
     }
 
     override fun onResults(results: Bundle?) {
-        val said = words(results)
+        val said = Ears.best(this, Ears.all(results))
         if (said.isEmpty()) { onError(SpeechRecognizer.ERROR_NO_MATCH); return }
         answer(said)
     }
@@ -157,12 +153,22 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
     private fun decide(said: String): Reply {
         val clean = Assistant.clean(said)
         val assistant = Assistant(this)
-        if (TalkActivity.ready(this)) return if (starts.matches(clean)) talkInstead else assistant.action(said, talking = true) ?: talkInstead
+        if (TalkActivity.ready(this)) return if (starts.matches(clean)) talkInstead else smart(said, assistant)
         if (Talker.inDanger(said)) return assistant.handle(said)
         if (starts.matches(clean)) return talkMissing
         assistant.action(said)?.let { return it }
         // Say what is missing instead of "I didn't get that".
         return if (question.containsMatchIn(clean) || !Commands.knows(clean)) talkMissing else assistant.handle(said)
+    }
+
+    /** Fixed patterns first, because they answer at once. The model handles everything they miss. */
+    private fun smart(said: String, assistant: Assistant): Reply {
+        val quick = assistant.action(said, talking = true)
+        if (quick != null && !quick.unsure) return quick
+        val understand = Understand(this)
+        if (quick == null && !understand.maybe(said)) return talkInstead
+        runOnUiThread { if (!isDestroyed) reply.text = "Thinking..." }
+        return understand.request(said)?.takeUnless { it.unsure && quick != null } ?: quick ?: talkInstead
     }
 
     private fun offerTalk() {

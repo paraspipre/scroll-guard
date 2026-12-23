@@ -19,6 +19,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** The larger model that can hold a conversation. Optional, and separate from the small one that judges posts. */
@@ -38,8 +39,8 @@ object TalkModel {
     }
 }
 
-/** One conversation with the on-device model. Nothing is saved, and closing it forgets everything. */
-class Talker(private val context: Context) {
+/** The on-device model for conversation, for understanding requests and for choosing steps. Nothing it hears is saved. */
+class Talker private constructor(private val context: Context) {
     private val thread = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
     private val safety = Safety(context, Config.talkFile, 1_600_000_000L, asked = true)
     private var engine: Engine? = null
@@ -48,8 +49,11 @@ class Talker(private val context: Context) {
     private val turns = ArrayList<Pair<String, String>>()
 
     /** Null when ready, otherwise a sentence that says why not. */
-    suspend fun load(): String? = withContext(thread) {
-        if (engine != null) return@withContext null
+    suspend fun load(talking: Boolean = true): String? = withContext(thread) {
+        busy()
+        if (engine != null) { if (talking && chat == null) runCatching { begin() }; return@withContext null }
+        // Both models together can be too much for a phone.
+        GuardService.current?.restModel()
         safety.restReason(loading = true)?.let { return@withContext "$it, so I can't talk right now." }
         for (backend in listOf(Backend.GPU(), Backend.CPU(threadCount = 4))) {
             if (safety.crashedBefore(backend.name) || safety.useless(backend.name)) continue
@@ -63,7 +67,7 @@ class Talker(private val context: Context) {
             } catch (e: Exception) { Trace.log("talk failed on ${backend.name}: ${e.message?.take(700)?.replace("\n", " ")}"); false }
             safety.afterStart(backend.name)
             Trace.log("talk on ${backend.name} works=$works")
-            if (works) { engine = candidate; TalkModel.broken(context, false); runCatching { begin() }; return@withContext null }
+            if (works) { engine = candidate; TalkModel.broken(context, false); runCatching { if (talking) begin() else make(Config.requestSystem) }; return@withContext null }
             safety.rememberUseless(backend.name)
             runCatching { candidate.close() }
         }
@@ -75,6 +79,7 @@ class Talker(private val context: Context) {
     /** Streams the answer. [piece] gets each new bit of text, off the main thread. */
     suspend fun ask(said: String, piece: (String) -> Unit): String = withContext(thread) {
         stopped = false
+        busy()
         safety.restReason(loading = false)?.let { return@withContext "$it, so let's take a break from talking.".also(piece) }
         val answer = StringBuilder()
         for (attempt in 0..1) {
@@ -105,6 +110,40 @@ class Talker(private val context: Context) {
         answer.toString().trim().also { if (it.isNotEmpty()) turns += said to it }
     }
 
+    // ---- Short questions with fixed instructions ----
+
+    private var prepared: Pair<String, Conversation>? = null
+    @Volatile private var quickChat: Conversation? = null
+
+    /** The engine holds one chat at a time, so this ends any other. */
+    private fun make(system: String) {
+        endChat()
+        prepared = engine?.createConversation(
+            ConversationConfig(systemInstruction = Contents.of(system), samplerConfig = SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0), maxOutputToken = 60, prefillPrefaceOnInit = true)
+        )?.let { system to it }
+    }
+
+    /** Reads the instructions ahead of time, so the next [quick] answers sooner. */
+    suspend fun prepare(system: String) = withContext(thread) { busy(); if (engine != null && prepared?.first != system) runCatching { make(system) }; Unit }
+
+    /** One question, one short answer. Null if the model can't run now. */
+    suspend fun quick(system: String, question: String): String? = withContext(thread) {
+        busy()
+        if (load(talking = false) != null || safety.restReason(loading = false) != null) return@withContext null
+        try {
+            if (prepared?.first != system) make(system)
+            val c = prepared?.second ?: return@withContext null
+            quickChat = c
+            val began = android.os.SystemClock.elapsedRealtime()
+            c.sendMessage(question).toString().trim().also { Trace.log("quick ms=${android.os.SystemClock.elapsedRealtime() - began}") }
+        } catch (e: Exception) { Trace.log("quick failed: ${e.message?.take(200)}"); null } finally { quickChat = null; endChat() }
+    }
+
+    fun stopQuick() { runCatching { quickChat?.cancelProcess() } }
+
+    /** Ends the conversation and forgets it. The model itself stays ready for a little while. */
+    suspend fun forget() = withContext(thread) { turns.clear(); endChat() }
+
     private fun begin() {
         endChat()
         while (turns.isNotEmpty() && turns.sumOf { it.first.length + it.second.length } > MEMORY / 2) turns.removeAt(0)
@@ -124,11 +163,20 @@ class Talker(private val context: Context) {
     /** Stops the current answer at once. Safe from any thread. */
     fun stop() { stopped = true; runCatching { chat?.cancelProcess() } }
 
-    private fun endChat() { runCatching { chat?.close() }; chat = null }
+    private fun endChat() { runCatching { chat?.close() }; chat = null; runCatching { prepared?.second?.close() }; prepared = null }
 
     suspend fun close() = withContext(thread) { endChat(); runCatching { engine?.close() }; engine = null; turns.clear() }
 
     companion object {
+        @Volatile private var one: Talker? = null
+        private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        private val sleep: Runnable = Runnable { if (TalkActivity.active) busy() else one?.let { t -> kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch { t.close() } } }
+
+        /** Everyone shares one model, because it is large. */
+        @Synchronized fun shared(context: Context): Talker = one ?: Talker(context.applicationContext).also { one = it }
+        /** Gives the memory back after three quiet minutes. */
+        private fun busy() { handler.removeCallbacks(sleep); handler.postDelayed(sleep, 3 * 60_000L) }
+
         private const val TOKENS = 4096
         /** In letters. About 4 letters make a token, but Hindi needs more tokens, so this leaves plenty of room. */
         private const val MEMORY = 6000

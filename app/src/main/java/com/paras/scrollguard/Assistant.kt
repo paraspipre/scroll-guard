@@ -11,6 +11,8 @@ class Option(val label: String, val yes: Boolean = false, val run: () -> Reply)
 class Reply(
     val say: String, val open: Intent? = null, val choices: List<Found> = emptyList(), val stay: Boolean = false,
     val options: List<Option> = emptyList(), val needs: List<String> = emptyList(), val then: Step? = null,
+    /** The person named could not be found, so the sentence may have been read wrongly. */
+    val unsure: Boolean = false,
 )
 
 /** Finds and opens things, and uses other apps when asked. It never deletes, and it checks before it sends or calls. */
@@ -108,10 +110,64 @@ class Assistant(private val context: Context) {
             }
         }
         return when {
-            people.isEmpty() -> if (talking && !((request as? Reach.Message)?.sure ?: (request as Reach.Call).sure)) null else Reply("I couldn't find $name in your contacts.")
+            people.isEmpty() -> if (talking && !((request as? Reach.Message)?.sure ?: (request as Reach.Call).sure)) null else nearest(request, name, text)
             people.size == 1 -> ask(request, people[0], text)
             else -> Reply("Which one?", options = people.map { p -> Option("${p.name}, ${p.number}") { ask(request, p, text) } })
         }
+    }
+
+    /** Nobody fits, so offer the names that sound closest instead of giving up. */
+    private fun nearest(request: Reach, name: String, text: String?): Reply {
+        val close = People.nearest(context, name)
+        if (close.isEmpty()) return Reply("I couldn't find $name in your contacts.", unsure = true)
+        return Reply("I couldn't find $name. Did you mean one of these?", options = close.map { p -> Option("${p.name}, ${p.number}") { ask(request, p, text) } } + Option("Cancel") { Reply("Okay, I didn't.") }, unsure = true)
+    }
+
+    /** Turns the model's line, such as "message|Pixel|hi", into an answer. The same checks apply as for fixed patterns. */
+    fun understood(line: String, said: String): Reply? {
+        val part = line.split('|').map { it.trim().trim('"') }
+        fun arg(n: Int) = part.getOrNull(n).orEmpty()
+        val t = clean(said)
+        val one = arg(1)
+        if (Talker.inDanger(said)) return null
+        if (Adult.text(line) || Adult.text(t)) return Reply("You're not allowed to watch this.")
+        /** The model must not make up a person. */
+        fun named(name: String) = Hands.squash(name).split(' ').any { w -> w.length > 1 && Hands.squash(said).split(' ').any { it == w || (w.length > 3 && distance(it, w) <= 1) } }
+        return when (part[0].lowercase()) {
+            "message" -> if (one.isEmpty() || !named(one)) null else contact(Reach.Message(one, arg(2).takeUnless { Regex("whats ?app", RegexOption.IGNORE_CASE).matches(it) }.orEmpty(), sure = true, guessed = true), talking = false)
+            "call" -> if (one.isEmpty() || !named(one)) null else contact(Reach.Call(one, Regex("whats ?app").containsMatchIn(t), sure = true, guessed = true), talking = false)
+            "play" -> one.ifEmpty { null }?.let { play(Reach.Play(it, null)) }
+            "search" -> one.ifEmpty { null }?.let { if (Regex("\\bvideos?\\b").containsMatchIn(t)) play(Reach.Play(it, null)) else web("search for ${it.lowercase()}") ?: web("google ${it.lowercase()}") }
+            "open" -> when {
+                one.isEmpty() -> null
+                one.lowercase().startsWith("home") -> onScreen("Going home.") { home() }
+                arg(2).lowercase() in Config.browserNames -> Browsing(context).site(one, arg(2).lowercase())
+                else -> app(one) ?: Config.sites[one.lowercase()]?.let { Browsing(context).site(one, "browser") } ?: Reply("I couldn't find $one on this phone.")
+            }
+            "find" -> one.ifEmpty { null }?.let { find(it.lowercase()) }
+            "skipad" -> onScreen("Skipping the ad.") { skipAd() }
+            "scroll" -> { val down = !Regex("\\b(up|upar|uper|oopar|top)\\b").containsMatchIn(t) && "up" != one.lowercase(); onScreen("Scrolling.") { scroll(down, 1) } }
+            "back" -> onScreen("Going back.") { back() }
+            "home" -> onScreen("Going home.") { home() }
+            "tap" -> one.ifEmpty { null }?.let { what -> onScreen("Tapping $what.") { tap(what) } }
+            "type" -> one.ifEmpty { null }?.let { what -> onScreen("Typing.") { type(what) } }
+            "focus" -> Reply(Commands(context).focus(Regex("\\d+").find(one)?.value?.toIntOrNull()?.let { if (Regex("hour|ghant").containsMatchIn(one.lowercase())) it * 60 else it } ?: 30))
+            "do" -> takeOver(one, arg(2).ifEmpty { said })
+            else -> null
+        }
+    }
+
+    /** Lets the model use an app step by step. The person watches and can stop it. */
+    private fun takeOver(appName: String, goal: String): Reply {
+        if (GuardService.current == null) return guardOff()
+        Hands.refuse(goal)?.let { return Reply(it) }
+        val manager = context.packageManager
+        val apps = manager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0).map { it.loadLabel(manager).toString() to it.activityInfo.packageName }
+        val name = bestApp(appName, apps.map { it.first }) ?: return Reply("I couldn't find $appName on this phone.")
+        val app = apps.first { it.first == name }.second
+        if (Hands.isMoney(app)) return Reply(Hands.MONEY)
+        val open = manager.getLaunchIntentForPackage(app)
+        return Reply("Okay, I'll do it. Tap Stop any time.", then = { Agent(service, this, Talker.shared(context)).run(name, open, goal) })
     }
 
     /** Hearing mistakes happen, and a sent message can't be taken back quietly. So it checks first unless that is switched off. */
@@ -119,7 +175,8 @@ class Assistant(private val context: Context) {
         val message = text ?: (request as? Reach.Message)?.text.orEmpty()
         val go = { if (request is Reach.Message) message(person, message) else call(person, (request as Reach.Call).whatsApp) }
         if (request is Reach.Message && message.isEmpty()) return go()
-        if (!Prefs(context).sp.getBoolean(ASK_FIRST, true)) return go()
+        val guessed = (request as? Reach.Message)?.guessed ?: (request as Reach.Call).guessed
+        if (!guessed && !Prefs(context).sp.getBoolean(ASK_FIRST, true)) return go()
         val question = if (request is Reach.Message) "Send \"$message\" to ${person.name}?" else "Call ${person.name}${if ((request as Reach.Call).whatsApp) " on WhatsApp" else ""}?"
         return Reply(question, options = listOf(Option(if (request is Reach.Message) "Send" else "Call", yes = true, run = go), Option("Cancel") { Reply("Okay, I didn't.") }))
     }

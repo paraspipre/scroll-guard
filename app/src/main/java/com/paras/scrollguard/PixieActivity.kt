@@ -51,7 +51,7 @@ class PixieActivity : PageActivity() {
         val name = Config.assistantName
         heading(name, "Ask for a file, a video, a message, a call or an app. I never delete or change your files.")
         card("Try saying").apply {
-            listOf("Find my Aadhaar card", "Show screenshots from yesterday", "Search paneer recipe on YouTube", "Message hi to Rahul on WhatsApp", "Call Mummy", "Play Python tutorial on YouTube", "Open YouTube in Brave", "Skip the ad", "Focus for 30 minutes").forEach { note(it, Ui.TEXT) }
+            listOf("Find my Aadhaar card", "Show screenshots from yesterday", "Search paneer recipe on YouTube", "Message hi to Rahul on WhatsApp", "Call Mummy", "Play Python tutorial on YouTube", "Open YouTube in Brave", "Skip the ad", "Turn on dark mode in settings", "Focus for 30 minutes").forEach { note(it, Ui.TEXT) }
             action("Talk to $name", true) { open(TalkActivity.best(this@PixieActivity)) }
         }
 
@@ -77,6 +77,7 @@ class PixieActivity : PageActivity() {
             val contacts = People.allowed(this@PixieActivity)
             val calls = checkSelfPermission(Manifest.permission.CALL_PHONE) == android.content.pm.PackageManager.PERMISSION_GRANTED
             note("I can send a WhatsApp message, call someone, play a YouTube video, skip an ad, scroll, go back, type, or tap a button you name. I stay out of payment apps and never delete.")
+            note("With the talking model, say it in your own words, in English or Hinglish. For longer jobs I go through the app step by step, and you can watch and press Stop at any time. This part is experimental, so keep an eye on it.")
             if (GuardService.current == null) note("Turn on the guard for this. It's what lets me tap.", Ui.ACCENT)
             if (!contacts || !calls) action("Allow contacts and calls", true) { reaching.launch(arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE)) }
             val asks = prefs.sp.getBoolean(Assistant.ASK_FIRST, true)

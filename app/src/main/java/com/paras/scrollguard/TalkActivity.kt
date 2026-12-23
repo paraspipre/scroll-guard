@@ -11,7 +11,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.speech.RecognitionListener
-import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
@@ -130,8 +129,7 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
             override fun onStop(utteranceId: String?, interrupted: Boolean) = spoken(utteranceId)
         })
         onDevice = SpeechRecognizer.isOnDeviceRecognitionAvailable(this)
-        GuardService.current?.restModel()
-        talker = Talker(this)
+        talker = Talker.shared(this)
         mood(Mood.LOADING)
         waiting = intent.getStringExtra(SAID)
         if (waiting?.let(Talker::goodbye) == true) { finish(); return }
@@ -222,19 +220,14 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
         recognizer?.destroy()
         recognizer = (if (onDevice) SpeechRecognizer.createOnDeviceSpeechRecognizer(this) else SpeechRecognizer.createSpeechRecognizer(this)).apply {
             setRecognitionListener(this@TalkActivity)
-            startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
-                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-            })
+            startListening(Ears.intent(this@TalkActivity))
         }
     }
 
     private fun words(results: Bundle?) = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty().trim()
 
     override fun onPartialResults(partialResults: Bundle?) { words(partialResults).takeIf { it.isNotEmpty() && orb.mood == Mood.LISTENING }?.let { state.text = it } }
-    override fun onResults(results: Bundle?) { words(results).let { if (it.isEmpty()) onError(SpeechRecognizer.ERROR_NO_MATCH) else heard(it) } }
+    override fun onResults(results: Bundle?) { Ears.best(this, Ears.all(results)).let { if (it.isEmpty()) onError(SpeechRecognizer.ERROR_NO_MATCH) else heard(it) } }
     override fun onRmsChanged(rmsdB: Float) { orb.loudness = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f) }
 
     override fun onError(error: Int) {
@@ -267,7 +260,14 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
             lastSaid = said
             val action = kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { chosen?.run?.invoke() ?: Assistant(this@TalkActivity).action(said, talking = true) }.getOrNull() }
             if (mine != turn) return@launch
-            if (action != null) { act(action); return@launch }
+            if (action != null && !(action.unsure && ready)) { act(action); return@launch }
+            // No fixed pattern fits. If it could be a request, the model works out which one.
+            val understand = Understand(this@TalkActivity)
+            if (ready && chosen == null && (action != null || understand.maybe(said))) {
+                val meant = kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { understand.request(said) }.getOrNull() }
+                if (mine != turn) return@launch
+                (meant?.takeUnless { it.unsure && action != null } ?: action)?.let { act(it); return@launch }
+            }
             problem?.let { answer(it); rest(); return@launch }
             live = bubble("...", false)
             generating = true
@@ -363,7 +363,7 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
         recognizer?.destroy()
         speech?.shutdown()
         scope.cancel()
-        if (::talker.isInitialized) { talker.stop(); CoroutineScope(Dispatchers.Default).launch { talker.close() } }
+        if (::talker.isInitialized) { talker.stop(); CoroutineScope(Dispatchers.Default).launch { talker.forget() } }
         super.onDestroy()
     }
 

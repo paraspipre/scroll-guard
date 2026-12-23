@@ -6,9 +6,9 @@ import android.net.Uri
 
 /** A request to use another app, understood from simple patterns so that nothing is guessed. */
 sealed interface Reach {
-    /** [sure] if only a request can sound like this. [loose] if name and text still have to be told apart. */
-    class Message(val name: String, val text: String, val sure: Boolean, val loose: Boolean = false) : Reach
-    class Call(val name: String, val whatsApp: Boolean, val sure: Boolean) : Reach
+    /** [guessed] if the model worked it out, so it is always checked first. [sure] if only a request can sound like this. [loose] if name and text still have to be told apart. */
+    class Message(val name: String, val text: String, val sure: Boolean, val loose: Boolean = false, val guessed: Boolean = false) : Reach
+    class Call(val name: String, val whatsApp: Boolean, val sure: Boolean, val guessed: Boolean = false) : Reach
     class Play(val what: String, val browser: String?) : Reach
     class Site(val what: String, val browser: String) : Reach
     class Screen(val say: String, val step: Step) : Reach
@@ -47,7 +47,7 @@ sealed interface Reach {
             rx("^(?:message|msg|text|$WA) (.+) to (\\S+(?: \\S+){0,2})$").find(s)?.let { return made(it.groupValues[2], it.groupValues[1], true) }
             rx("^(?:send|say) (.+) to (\\S+(?: \\S+){0,2})$").find(s)?.let { return made(it.groupValues[2], it.groupValues[1].replace(rx("^(a |the )?(message|msg|text) "), ""), wa) }
             // Message Rahul I'm late
-            rx("^(message|msg|text|$WA|tell) (.+)$").find(s)?.let { m ->
+            rx("^(message|msg|text|$WA|tell) (?:to )?(.+)$").find(s)?.let { m ->
                 val rest = name(m.groupValues[2])
                 if (nobody.matches(rest) || rx("^(me|us|it)\\b").containsMatchIn(rest)) return null
                 val words = rest.split(' ')

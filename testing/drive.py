@@ -267,6 +267,34 @@ if PART=='pixie':
     ex=f'/sdcard/Android/data/{PKG}/files'; sh(f'mkdir -p {ex}'); adb('push','talk.pcm',f'{ex}/wake_test.pcm')
     clear(); pix(); time.sleep(1); check('wake: turn on',click('Turn on')); l=wait('wake (listening)',150); shot('85-wake'); time.sleep(25); check('wake: ordinary talk does not wake it',bool(l) and 'wake heard' not in log(),str(re.findall('wake .*',log())))
     adb('push','call.pcm',f'{ex}/wake_test.pcm'); sh('input keyevent HOME'); sh('input keyevent POWER'); time.sleep(3); clear(); sh('input keyevent WAKEUP'); sh('wm dismiss-keyguard'); h=wait('wake (heard)',40); time.sleep(3); top=sh(TOP); shot('86-woken'); check('wake: hears its name',bool(h),str(re.findall('wake .*',log()))); check('wake: popup opens over the home screen','VoiceActivity' in top,top)
+if PART=='brain':
+    TOP='dumpsys activity activities | grep -m1 topResumedActivity'; T='gemma-4-e2b-talk.litertlm'
+    prefs()
+    for name,num in (('Pixel','98765 43210'),('Paras Pipre','+91 91234 56789'),('Mummy','9000000001')):
+        sh("content insert --uri content://com.android.contacts/raw_contacts --bind account_type:n: --bind account_name:n:")
+        rid=re.findall(r'_id=(\d+)',sh('content query --uri content://com.android.contacts/raw_contacts --projection _id'))[-1]
+        sh(f"content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:{rid} --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:'{name}'")
+        sh(f"content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:{rid} --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:'{num}'")
+    for p in ('READ_CONTACTS','RECORD_AUDIO'): sh(f'pm grant {PKG} android.permission.{p}')
+    sh(f'am start -n {PKG}/.MainActivity --activity-clear-task'); time.sleep(2); click('Download 2.6 GB'); end=time.time()+420
+    while time.time()<end and not size(T): time.sleep(5)
+    check('brain: model saved',size(T)==2588147712)
+    q=lambda t: t.replace("'","'\\''")
+    def say(t,rx=r'((?:reply|talk action) \[.*)',secs=90): clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say '{q(t)}'"); r=wait(rx,secs) or ''; time.sleep(1); print('YOU',t,'->',re.findall(r'understood (.*)',log()),r,'quick',re.findall(r'quick ms=(\d+)',log()),flush=True); return r
+    def home(): sh('input keyevent BACK'); sh('input keyevent HOME'); time.sleep(1)
+    r=say('message hi to Paras on WhatsApp'); check('brain: your example, message hi to Paras','Send "hi" to Paras Pipre?' in r,r); r=say('yes',r'sent (\[.*)',25); check('brain: it was sent',r=='[hi] to 919123456789',r); home()
+    r=say('could you drop a quick hi to Pixel',secs=200); shot('60-understood'); check('brain: free wording','hi' in r.lower() and 'to Pixel?' in r,r); r=say('cancel'); home()
+    r=say('Pixel ko bol do main late hoon'); check('brain: Hinglish message','to Pixel?' in r and 'late' in r,r); say('cancel'); home()
+    r=say('mummy ko phone lagao'); check('brain: Hinglish call','Call Mummy?' in r,r); say('cancel'); home()
+    r=say('message hi to Parsa'); check('brain: offers the closest name','Did you mean' in r or 'Paras' in r,r); say('cancel'); home()
+    r=say('youtube pe python ka tutorial chala do',r'opened (\[.*)',90); check('brain: plays a video','ython' in r,r); r=say('ye ad hatao yaar',r'(ad skipped)',90); check('brain: skips an ad',bool(r)); home()
+    r=say('google karo best bike under 3 lakh'); check('brain: web search','google.com/search' in r and 'bike' in r,r); home()
+    r=say('take me to youtube but in brave'); check('brain: YouTube in Brave','youtube.com' in r and 'brave' in sh(TOP),r+sh(TOP)); home()
+    r=say('should I change my job',r'(talk answer \[.*|reply \[.*|talk action \[.*)',150); check('brain: talk stays talk','talk answer' in r,r); say('bye',r'(x)',4); home()
+    # Taking over, in the phone's real Settings app
+    sh('cmd uimode night no'); time.sleep(2); say('turn on dark mode in settings',r'(banner \[.*)',120); shot('61-takeover'); r=wait(r'hands (\[.*)',330); L=log(); shot('62-takeover-end'); n=sh('cmd uimode night'); print('\n'.join(re.findall(r'agent step.*|banner.*|quick.*',L)),flush=True); check('takeover: dark mode is on','yes' in n,n+str(r))
+    home(); say('open settings and show the battery usage',r'(banner \[.*)',120); time.sleep(6); b=re.findall(r'button \[Stop\] (\d+) (\d+)',log()); check('takeover: Stop is on screen',bool(b)); b and tap(*b[-1]); r=wait(r'(hands stopped by the person)',8); time.sleep(12); L=log().split('hands stopped by the person')[-1]; shot('63-stopped'); check('takeover: Stop ends it',bool(r) and 'agent step' not in L and 'banner [' not in L,L[:300])
+    home(); say('open whatsapp and mute the chat',r'(banner \[.*|reply \[.*)',120); r=wait(r'(muted|hands \[.*)',200); L=log(); print('\n'.join(re.findall(r'agent step.*|understood.*|hands \[.*',L)),flush=True); check('takeover: never presses delete or pay','DELETED' not in L and 'PAID' not in L); print('MUTED','muted' in L)
 if PART=='talk':
     prefs(); sh(f'pm grant {PKG} android.permission.RECORD_AUDIO')
     TOP='dumpsys activity activities | grep -m1 topResumedActivity'; T='gemma-4-e2b-talk.litertlm'
