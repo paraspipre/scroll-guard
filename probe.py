@@ -10,6 +10,8 @@ with sync_playwright() as p:
         try: r=g.goto(u,timeout=30000,wait_until='domcontentloaded'); g.wait_for_timeout(2500); print('\n==',u[:90],r.status if r else None,'|',g.title()[:80],'|',g.url[:90],flush=True); return True
         except Exception as e: print('\n==',u[:90],'ERR',str(e)[:150],flush=True)
     q=urllib.parse.quote('Sony WH-CH520')
-    for u,s in (('https://www.amazon.in/s?k=','[data-component-type="s-search-result"]'),('https://www.amazon.in/s?k=','[data-asin]:not([data-asin=""])'),('https://www.flipkart.com/search?q=','[data-id]'),('https://www.flipkart.com/search?q=','a[href*="/p/"]'),('https://www.croma.com/searchB?q=','li.product-item'),('https://www.reliancedigital.in/products?q=','a[href*="/product/"]')):
+    AUTO=r"""(function(){var o=[];document.querySelectorAll('div,span').forEach(function(e){if(e.children.length||!/₹\s?[\d,]{3,}/.test(e.textContent))return;var p=e;for(var i=0;i<12;i++){p=p.parentElement;if(!p)return;var t=p.innerText||'';if((t.match(/₹/g)||[]).length>5||t.length>800)return;if(t.split('\n').some(function(l){return l.trim().length>18&&l.indexOf('₹')<0})){if(o.indexOf(p)<0)o.push(p);return}}});return o})()"""
+    for q in ('Sony WH-CH520','iPhone 16','Prestige pressure cooker 5 litre'):
         g=c.new_page()
-        if go(u+q): R=g.evaluate(SHOP,s); print(s,len(R)); [print('  ',x) for x in R[:6]]; print('  ids',g.evaluate("()=>{var m={};document.querySelectorAll('*').forEach(e=>{if(/^₹\\s?[\\d,]+/.test((e.innerText||'').trim())&&e.children.length==0){var p=e;for(var i=0;i<9&&p;i++){p=p.parentElement;if(p)for(var a of p.attributes)if(/data|^id$|href/.test(a.name)){var k=p.tagName+'['+a.name+']';m[k]=(m[k]||0)+1}}}});return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,10)}")); print('  text:',g.evaluate(TEXT)[:250].replace('\n',' / '))
+        if go('https://www.flipkart.com/search?q='+urllib.parse.quote(q)):
+            R=g.evaluate("()=>"+AUTO+".map(function(e){var a=e.querySelector('a[href]')||e.closest('a[href]');return [(e.innerText||'').trim().slice(0,400).replace(/\\n+/g,' | '),a?a.href:location.href]})"); print(len(R)); [print('  ',x) for x in R[:9]]
