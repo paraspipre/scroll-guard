@@ -11,10 +11,10 @@
     "plus": ["quiz", "skip_spoilers", "recap_card", "buddy", "scam_check"]
   },
   "model": {
-    "file": "model.litertlm",
-    "url": "https://huggingface.co/litert-community/Qwen3-0.6B/resolve/main/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm",
-    "bytes": 343490560,
-    "sha256": ""
+    "file": "qwen3-nothink-int4.litertlm",
+    "url": "https://huggingface.co/litert-community/Qwen3-0.6B-int4/resolve/main/qwen3_0.6b_nothink_q4_block32_ekv1280.litertlm",
+    "bytes": 347251840,
+    "sha256": "2df6821ec12702dafd33915e7a1a1adc7c4b053f3672fd9555dfaf3a114c4139"
   },
   "prompt": {
     "system": "Classify each caption with one word: teach, useful, funny, gossip, angry, showoff, other.",

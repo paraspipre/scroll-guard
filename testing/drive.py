@@ -61,18 +61,18 @@ sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(3); shot('01-welcome')
 check('agree button',click('I understand and agree')); time.sleep(1.5); shot('02-today')
 sh('settings put secure x 1')
 adb('logcat','-c')
-base=f'/sdcard/Android/data/{PKG}/files'
+base=f'/sdcard/Android/data/{PKG}/files'; M='qwen3-nothink-int4.litertlm'
 def size(n):
     v=sh(f'stat -c %s {base}/{n} 2>/dev/null').strip(); return int(v) if v.isdigit() else 0
 check('download button',click('Download')); time.sleep(6); shot('03-downloading')
-a=size('model.part') or size('model.litertlm'); time.sleep(3); b=size('model.part') or size('model.litertlm')
-check('bytes arrive',b>a or size('model.litertlm')>0,f'{a} then {b}')
-if not size('model.litertlm'):
-    sh(f'am force-stop {PKG}'); kept=size('model.part'); sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(2); shot('04-after-kill')
-    click('Download'); time.sleep(2); check('resume after app killed',size('model.part')>=kept>0 or size('model.litertlm')>0,f'kept {kept}')
+a=size(M+'.part') or size(M); time.sleep(3); b=size(M+'.part') or size(M)
+check('bytes arrive',b>a or size(M)>0,f'{a} then {b}')
+if not size(M):
+    sh(f'am force-stop {PKG}'); kept=size(M+'.part'); sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(2); shot('04-after-kill')
+    click('Download'); time.sleep(2); check('resume after app killed',size(M+'.part')>=kept>0 or size(M)>0,f'kept {kept}')
 end=time.time()+420
-while time.time()<end and not size('model.litertlm'): time.sleep(5)
-check('model saved',size('model.litertlm')>3e8,str(size('model.litertlm')))
+while time.time()<end and not size(M): time.sleep(5)
+check('model saved',size(M)>3e8,str(size(M)))
 sh(f'am force-stop {PKG}'); sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(2)
 check('model not asked for again',not has('Get the AI model')); shot('05-today-ready')
 click('Rules'); time.sleep(1); shot('06-rules')
@@ -86,7 +86,7 @@ sh(f'am force-stop {PKG}'); sh(f'am start -n {PKG}/.VoiceActivity'); time.sleep(
 for name in ('Guide','Recap','Buddy','Scam','Plans','Privacy','Report'):
     sh(f'am start -n {PKG}/.{name}Activity'); time.sleep(2.5); shot(f'13-{name.lower()}')
     check(f'{name} opens',f'{name}Activity' in sh('dumpsys activity activities | grep -m1 topResumedActivity'))
-sh('am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "KYC\ expired\ share\ OTP" -n '+PKG+'/.ScamActivity --activity-clear-task'); time.sleep(2.5); shot('14-scam-found'); check('scam: shared message flagged',has('Fake KYC'))
+sh('am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "KYC-expired-share-OTP" -n '+PKG+'/.ScamActivity --activity-clear-task'); time.sleep(2.5); shot('14-scam-found'); check('scam: shared message flagged',has('Fake KYC'))
 sh(f'pm grant {PKG} android.permission.POST_NOTIFICATIONS'); sh(f'cmd role add-role-holder android.app.role.CALL_SCREENING {PKG}'); sh('input keyevent HOME')
 adb('emu','gsm','call','5551234567'); time.sleep(5); shot('15-call'); adb('emu','gsm','cancel','5551234567')
 check('unknown caller warning','Unknown caller' in sh('dumpsys notification --noredact | grep -i "unknown caller" | head -3'))
