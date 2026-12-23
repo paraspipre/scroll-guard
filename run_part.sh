@@ -9,6 +9,7 @@ sico2b|sico08b)  export SC=0.6; fonts; $P huggingface_hub jinja2 pillow 1>&2
 gemma) fonts; $P huggingface_hub litert-lm-api pillow 1>&2; python3 gemma_steps.py;;
 media) fonts; $P huggingface_hub litert-lm-api pillow gtts 1>&2; for m in image audio; do python3 media.py $m; done;;
 forms) $P huggingface_hub litert-lm-api 1>&2; python3 forms.py;;
+wake) sudo apt-get install -y -q espeak-ng ffmpeg >/dev/null 2>&1; $P vosk gtts 1>&2; curl -sSfL --retry 3 -o us.zip https://huggingface.co/rhasspy/vosk-models/resolve/main/en/vosk-model-small-en-us-0.15.zip; unzip -q us.zip; python3 wake.py vosk-model-small-en-us-0.15 2>/dev/null;;
 research) $P huggingface_hub litert-lm-api playwright 1>&2; playwright install --with-deps chromium 1>&2; python3 research.py;;
 req) $P huggingface_hub litert-lm-api 1>&2; python3 req.py;;
 probe) $P playwright 1>&2; playwright install --with-deps chromium 1>&2; python3 probe.py;;
