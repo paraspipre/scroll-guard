@@ -29,7 +29,7 @@ val variants = listOf(
  V("worth-chat", { cfg("Is the video educational or practical? Answer yes or no.", ex.map { "Video: ${it.first}" to if (it.second in listOf("teach", "useful")) "yes" else "no" }) }, { "Video: $it" }, word(mapOf("yes" to "L", "no" to "B"))),
 )
 fun main(args: Array<String>) {
-    Engine.setNativeMinLogSeverity(LogSeverity.ERROR)
+    Engine.setNativeMinLogSeverity(LogSeverity.WARNING)
     val out = File("results.txt").printWriter()
     fun say(s: String) { println(s); out.println(s); out.flush() }
     for (path in args) {

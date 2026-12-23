@@ -22,11 +22,11 @@ jobs:
           get Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm Qwen3-0.6B
           get qwen3_0.6b_nothink_q4_block32_ekv1280.litertlm Qwen3-0.6B-int4
           get LFM2.5-1.2B-Instruct_int4.litertlm LFM2.5-1.2B-Instruct
-          get LFM2.5-1.2B-Instruct_int8.litertlm LFM2.5-1.2B-Instruct
-          get Qwen2_0.5B_Instruct.litertlm Qwen2-0.5B-Instruct
+
+
           ls -la *.litertlm
       - run: |
-          for m in *.litertlm; do timeout 420 gradle -q run --args="$m" > run.txt 2>&1 || (echo "CRASH $m"; grep -vE '^   ' run.txt | tail -4) >> all.txt; cat results.txt >> all.txt || true; : > results.txt; done
+          for m in *.litertlm; do timeout 420 gradle -q run --args="$m" > run.txt 2>&1 || (echo "CRASH $m"; grep -v '^> ' run.txt | head -45 | cut -c1-300) >> all.txt; cat results.txt >> all.txt || true; : > results.txt; done
           mv all.txt results.txt; for r in LFM2.5-1.2B-Instruct Qwen3-0.6B-int4; do curl -s https://huggingface.co/api/models/litert-community/$r | jq -c '[.id,.gated,.cardData.license,.cardData.license_name]'; done > other.txt
       - if: always()
         run: |
