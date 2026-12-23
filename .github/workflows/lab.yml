@@ -11,9 +11,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [sico2b, sico08b, gemma, media, taste, tts, api]
+        part: [sico2b, sico08b, media, tts, api]
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.13" }
       - env: { GH: "${{ github.token }}" }
         run: bash run_part.sh ${{ matrix.part }} > ${{ matrix.part }}.txt 2> ${{ matrix.part }}.err || echo FAILED >> ${{ matrix.part }}.txt
       - run: tail -c 1500 ${{ matrix.part }}.err > ${{ matrix.part }}.errtail

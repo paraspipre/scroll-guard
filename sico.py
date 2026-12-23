@@ -3,7 +3,19 @@ from jinja2 import Template
 from huggingface_hub import hf_hub_download
 from screens import STEPS,W,H
 name,repo,rev,f,mm=sys.argv[1:6]
-sysp=Template(urllib.request.urlopen('https://raw.githubusercontent.com/microsoft/Sico/main/evolution/model-evolver/sico-gui/prompts/system.j2').read().decode()).render(scale_factor=1000)
+raw=urllib.request.urlopen('https://raw.githubusercontent.com/microsoft/Sico/main/evolution/model-evolver/sico-gui/prompts/system.j2').read().decode()
+if name.endswith('0.8B'): print('TEMPLATE\n'+raw[:7000]+'\nEND TEMPLATE')
+tpl=Template(raw); sysp=tpl.render(scale_factor=1000).strip()
+if len(sysp)<200:
+    mod=tpl.make_module({'scale_factor':1000})
+    for k in dir(mod):
+        f=getattr(mod,k)
+        if k[0]!='_' and callable(f):
+            for kw in ({'scale_factor':1000},{}):
+                try: sysp=str(f(**kw)).strip(); print('MACRO',k,kw,len(sysp)); break
+                except Exception as x: print('macro',k,x)
+        if len(sysp)>200: break
+assert len(sysp)>200,'no system prompt'
 print('SYSTEM PROMPT CHARS',len(sysp))
 m=hf_hub_download(repo,f,revision=rev); p=hf_hub_download(repo,mm,revision=rev)
 srv=subprocess.Popen(['./llama/llama-server','-m',m,'--mmproj',p,'-c','8192','-t','4','--port','8099','--jinja','--no-webui'],stdout=open('srv.log','w'),stderr=subprocess.STDOUT)
@@ -14,14 +26,14 @@ good=0; times=[]; toks=[]
 for goal,done,fn,want in STEPS:
     s=fn(); b=io.BytesIO(); s.im.save(b,'PNG')
     hist='\n'.join(f'Step {i+1}: {d}' for i,d in enumerate(done))
-    body={'temperature':0,'max_tokens':500,'chat_template_kwargs':{'enable_thinking':True},'messages':[{'role':'system','content':sysp},{'role':'user','content':[{'type':'text','text':f'Task:\n{goal}\n\nHistory:\n{hist}\n'},{'type':'image_url','image_url':{'url':'data:image/png;base64,'+base64.b64encode(b.getvalue()).decode()}}]}]}
+    body={'temperature':0,'max_tokens':600,'chat_template_kwargs':{'enable_thinking':True},'messages':[{'role':'system','content':sysp},{'role':'user','content':[{'type':'text','text':f'Task:\n{goal}\n\nHistory:\n{hist}\n'},{'type':'image_url','image_url':{'url':'data:image/png;base64,'+base64.b64encode(b.getvalue()).decode()}}]}]}
     t=time.time(); 
     try: r=json.load(urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8099/v1/chat/completions',json.dumps(body).encode(),{'Content-Type':'application/json'}),timeout=300))
     except Exception as e: print('ERR',goal,e); times.append(time.time()-t); continue
     dt=time.time()-t; times.append(dt); toks.append(r['usage']['completion_tokens']); msg=r['choices'][0]['message']; out=(msg.get('content') or '')+(' [[R]] '+msg['reasoning_content'] if msg.get('reasoning_content') else '')
-    a=None; k=re.search(r'\{[^{}]*"action_type".*?\}',out,re.S)
+    a=None; k=(re.findall(r'<tool_call>\s*(\{.*?\})\s*</tool_call>',out,re.S) or re.findall(r'\{[^{}]*"action_type"[^{}]*\}',out,re.S)); k=k[-1] if k else None
     if msg.get('tool_calls'): out+=' TC '+json.dumps(msg['tool_calls'])
-    try: a=json.loads(k.group(0)) if k else None
+    try: a=json.loads(k) if k else None
     except Exception: pass
     got='?'
     if a:
