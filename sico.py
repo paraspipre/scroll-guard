@@ -4,15 +4,14 @@ from huggingface_hub import hf_hub_download
 from screens import STEPS,W,H
 name,repo,rev,f,mm=sys.argv[1:6]
 raw=urllib.request.urlopen('https://raw.githubusercontent.com/microsoft/Sico/main/evolution/model-evolver/sico-gui/prompts/system.j2').read().decode()
-if name.endswith('0.8B'): print('TEMPLATE\n'+raw[:7000]+'\nEND TEMPLATE')
 tpl=Template(raw); sysp=tpl.render(scale_factor=1000).strip()
 if len(sysp)<200:
     mod=tpl.make_module({'scale_factor':1000})
     for k in dir(mod):
-        f=getattr(mod,k)
-        if k[0]!='_' and callable(f):
+        mac=getattr(mod,k)
+        if k[0]!='_' and callable(mac):
             for kw in ({'scale_factor':1000},{}):
-                try: sysp=str(f(**kw)).strip(); print('MACRO',k,kw,len(sysp)); break
+                try: sysp=str(mac(**kw)).strip(); print('MACRO',k,kw,len(sysp)); break
                 except Exception as x: print('macro',k,x)
         if len(sysp)>200: break
 assert len(sysp)>200,'no system prompt'
