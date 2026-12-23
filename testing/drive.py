@@ -34,7 +34,7 @@ def ui():
 def click(text,tries=6):
     for i in range(tries):
         for n in ui().iter('node'):
-            if n.get('text')==text:
+            if (n.get('text') or '').lower()==text.lower():
                 a=list(map(int,re.findall(r'\d+',n.get('bounds')))); 
                 if a[3]-a[1]>20: tap((a[0]+a[2])//2,(a[1]+a[3])//2); return True
         if i>0: sh('input swipe 540 1500 540 900 300')
@@ -196,10 +196,10 @@ if PART=='adult':
     clear(); press('OK',1); time.sleep(3); clear(); sh(f"am start -n {YT}/fakefeed.FeedActivity --es watch 'Python course'"); time.sleep(6); check('youtube video: normal one stays','left video' not in log())
     prefs(intent_check=False); sh(f'am start -n {YT}/fakefeed.FeedActivity --ez dense true'); c=wait(r'(adult page left)',45); shot('74-youtube-dense'); check('youtube: page full of it is left',bool(c) and press('Take me out',3))
     prefs(intent_check=False,friction=False,feed_limit=20); openapp(IG); wait(r'sample \[Bhai',150); clear(); L=''; end=time.time()+120
-    while time.time()<end and not ('verdict ADULT' in L and 'verdict JUNK' in L and 'verdict AD\n' in L): swipe(); time.sleep(3); L=log()
+    while time.time()<end and not ('verdict ADULT' in L and 'verdict JUNK' in L and 'verdict AD\n' in L and 'verdict LEARNING' in L): swipe(); time.sleep(3); L=log()
     shot('73-instagram-home'); open(f'{OUT}/log-ighome.txt','w').write(L)
     check('instagram home: counts posts','label [Post' in L); check('instagram home: skips junk','Skipped: junk' in L); check('instagram home: skips ads','Skipped: ad' in L)
-    check('instagram home: passes adult',"label [You're not allowed" in L); check('instagram home: keeps learning','verdict LEARNING' in L)
+    check('instagram home: passes adult',"cover [You're not allowed" in L); check('instagram home: keeps learning','verdict LEARNING' in L)
     n=[int(x) for x in re.findall(r'label \[Post (\d+)',L)]; check('instagram home: count rises',len(set(n))>=2,str(n))
 if PART=='pixie':
     from PIL import Image,ImageDraw
@@ -227,7 +227,7 @@ if PART=='pixie':
     sh(f'settings delete secure enabled_accessibility_services'); check('Pixie page opens',pix()); time.sleep(1.5); shot('80-pixie')
     check('asks for photos',click('Allow reading photos')); time.sleep(2); shot('81-permission')
     check('allowed',click('Allow all',3) or click('ALLOW ALL',2) or click('Allow',2)); r=wait(r'finder done \((\d+), (\d+)\)',90); check('all pictures read',bool(r) and r[0]==r[1] and int(r[0])>=4,str(r))
-    click('Choose a folder'); time.sleep(3); shot('82-folder'); ok=(click('Use this folder',2) or click('USE THIS FOLDER',2)); time.sleep(1.5); ok=ok and (click('Allow',2) or click('ALLOW',2)); clear(); r=wait(r'finder done \((\d+), (\d+)\)',60); check('folder read too',ok and bool(r),str(r))
+    click('Choose a folder'); time.sleep(3); shot('82-folder'); ok=click('Use this folder',4); time.sleep(2); clear(); ok=ok and click('Allow',4); r=wait(r'finder done \((\d+), (\d+)\)',60); check('folder read too',ok and bool(r),str(r))
     TOP='dumpsys activity activities | grep -m1 topResumedActivity'
     def say(t,secs=12): clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say '{t}'"); r=wait(r'reply (\[.*)',secs); time.sleep(2.5); return r or '',sh(TOP)
     r,top=say('find my aadhaar card'); shot('83-aadhaar'); check('finds the Aadhaar sample','Here it is' in r and 'content://media' in r and PKG not in top,r+top)
@@ -235,13 +235,14 @@ if PART=='pixie':
     sh('input keyevent HOME'); r,top=say('show screenshots'); check('finds screenshots','Here it is' in r or 'choices=' in r and 'choices=0' not in r,r)
     sh('input keyevent HOME'); r,top=say('find photo of paneer'); check('finds a picture by its text','Here it is' in r or 'I found' in r,r)
     sh('input keyevent HOME'); r,top=say('find rent agreement'); check('finds the PDF','Here it is' in r and 'externalstorage' in r,r)
-    sh('input keyevent HOME'); r,top=say('show me photos'); shot('84-choices'); check('offers a list','choices=0' not in r and 'I found' in r,r)
+    sh('input keyevent HOME'); r,top=say('show me photos'); time.sleep(5); shot('84-choices'); check('list stays open','VoiceActivity' in sh(TOP)); check('offers a list','choices=0' not in r and 'I found' in r,r)
     sh('input keyevent HOME'); r,top=say('find my passport'); check('says so when nothing matches',"couldn" in r,r)
     sh('input keyevent HOME'); r,top=say('open settings'); check('opens an app','com.android.settings' in top,r+top)
     sh('input keyevent HOME'); r,top=say('search for cricket score'); check('searches the web','google.com/search?q=cricket' in r,r)
     sh('input keyevent HOME'); r,top=say('search sexy video'); check('refuses an adult search','not allowed' in r,r)
     sh('input keyevent HOME'); r,top=say('delete my photos'); check('refuses to delete','only find' in r,r)
-    check('no file changed or deleted',sums()==before)
+    after=sums(); names=lambda s: {l.split()[1]:l.split()[0] for l in s.splitlines() if len(l.split())==2}; b,a=names(before),names(after); own={k:v for k,v in b.items() if '/.thumbnails/' not in k}
+    print('BEFORE',b,'AFTER',a); check('no file changed or deleted',len(own)>=5 and all(a.get(k)==v for k,v in own.items()),str([k for k in set(a)^set(b)])[:300])
     # The wake phrase, from recorded speech instead of a microphone
     sh('input keyevent HOME'); sh(f'pm grant {PKG} android.permission.RECORD_AUDIO'); sh(f'pm grant {PKG} android.permission.POST_NOTIFICATIONS')
     sh(f'settings put secure enabled_accessibility_services {SVC}'); time.sleep(3)

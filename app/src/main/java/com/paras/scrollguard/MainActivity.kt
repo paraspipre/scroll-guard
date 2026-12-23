@@ -130,7 +130,7 @@ class MainActivity : ComponentActivity() {
         fact(facts, "Does", "Swipes past posts you chose to skip, goes back from adult content, and shows full-screen reminders. This may go against those apps' terms, so there could be a risk to your account.")
         fact(facts, "Keeps", "A tag and time per post, and the text of posts it saves for you. All on this phone.")
         fact(facts, "Sends", "Nothing you view. The internet is used to download the AI model and to check GitHub for new rules.")
-        fact(facts, "Listens", "Only while the voice popup says Listening, unless you turn on \"${Config.wakePhrase}\". Without offline speech installed, your phone's speech service may process your voice online.")
+        fact(facts, "Listens", "Only while the voice popup says Listening, unless you turn on \"${Config.wakeTitle}\". Without offline speech installed, your phone's speech service may process your voice online.")
         page.addView(Ui.button(this, "I understand and agree", primary = true) {
             prefs.consented = true
             render()

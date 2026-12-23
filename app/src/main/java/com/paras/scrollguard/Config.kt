@@ -125,6 +125,8 @@ object Config {
     private val wake: JSONObject get() = data.optJSONObject("wake") ?: JSONObject()
     val wakePhrase: String get() = wake.optString("phrase", "hey pixie")
     val assistantName: String get() = wakePhrase.substringAfterLast(' ').replaceFirstChar { it.uppercase() }
+    /** The phrase as written on screen. */
+    val wakeTitle: String get() = wakePhrase.split(' ').joinToString(" ") { it.replaceFirstChar { c -> c.uppercase() } }
     val wakeConfidence: Double get() = wake.optDouble("confidence", 0.8)
     val wakeFolder: String get() = wake.optString("folder")
     val wakeUrl: String get() = wake.optString("url")

@@ -37,6 +37,35 @@ class Overlay(private val service: AccessibilityService) {
         if (SystemClock.elapsedRealtime() >= hintUntil) removePill()
     }
 
+    private var cover: View? = null
+    private val uncover = Runnable { cover?.let { runCatching { windows.removeView(it) } }; cover = null }
+
+    /** Hides the whole screen for a moment while the feed moves on underneath. Touches and swipes pass through. */
+    fun cover(text: String, millis: Long) {
+        handler.removeCallbacks(uncover)
+        handler.postDelayed(uncover, millis)
+        if (cover != null) return
+        removePill()
+        Trace.log("cover [$text]")
+        val pad = Ui.dp(service, 28)
+        val page = LinearLayout(service).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(pad, pad, pad, pad)
+            setBackgroundColor(Ui.BACKGROUND)
+            addView(Ui.text(service, text, 34f, bold = true), Ui.full(service))
+            addView(Ui.text(service, "Moving on.", 18f, Ui.MUTED), Ui.full(service, 12))
+        }
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.OPAQUE
+        )
+        runCatching { windows.addView(page, params) }.onSuccess { cover = page }
+    }
+
     private fun draw(text: String) {
         if (pill?.text?.toString() != text) Trace.log("label [$text]")
         pill?.let { it.text = text; return }
@@ -67,6 +96,8 @@ class Overlay(private val service: AccessibilityService) {
     fun hideAll() {
         hide()
         removePill()
+        handler.removeCallbacks(uncover)
+        uncover.run()
     }
 
     val showing: Boolean get() = view != null

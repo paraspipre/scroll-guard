@@ -141,7 +141,7 @@ class WakeService : Service() {
         manager.createNotificationChannel(NotificationChannel(CHANNEL, "Listening for the name", NotificationManager.IMPORTANCE_LOW))
         val off = PendingIntent.getService(this, 1, Intent(this, WakeService::class.java).setAction(OFF), PendingIntent.FLAG_IMMUTABLE)
         val note = Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_mic)
-            .setContentTitle("Say \"${Config.wakePhrase.replaceFirstChar { it.uppercase() }}\"").setContentText("Listening on this phone only, while the screen is on.")
+            .setContentTitle("Say \"${Config.wakeTitle}\"").setContentText("Listening on this phone only, while the screen is on.")
             .addAction(Notification.Action.Builder(null, "Turn off", off).build()).setOngoing(true).build()
         try {
             startForeground(9, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)

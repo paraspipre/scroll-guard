@@ -125,6 +125,8 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
 
     /** Looking through files can take a moment, so it happens off the main thread. */
     private fun answer(said: String) {
+        handler.removeCallbacks(close)
+        speech?.stop()
         heard.text = said
         reply.text = "One moment..."
         list.removeAllViews()

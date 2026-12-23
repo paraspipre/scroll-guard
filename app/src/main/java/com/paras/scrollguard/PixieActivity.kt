@@ -75,7 +75,7 @@ class PixieActivity : PageActivity() {
         }
         card("Wake me by voice").apply {
             val on = prefs.sp.getBoolean(WakeService.KEY, false)
-            note("Say \"${Config.wakePhrase.replaceFirstChar { it.uppercase() }}\", wait for the popup, then ask.", Ui.TEXT)
+            note("Say \"${Config.wakeTitle}\", wait for the popup, then ask.", Ui.TEXT)
             note("The microphone then listens for the name while the screen is on. It uses some battery, and Android shows its microphone dot. Sound stays on this phone and is never saved. The first time, about 41 MB is downloaded.")
             if (WakeModel.note.isNotEmpty()) note(WakeModel.note, Ui.ACCENT)
             if (on) action("Turn off") { WakeService.turnOff(this@PixieActivity); refresh() }

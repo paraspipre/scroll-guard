@@ -327,7 +327,7 @@ class GuardService : AccessibilityService() {
             return
         }
         Trace.log("adult passed in $app")
-        overlay.hint("You're not allowed to watch this", 1800)
+        overlay.cover("You're not allowed to watch this", 1600)
         if (!drag(bottom, list)) leave()
     }
 
@@ -336,12 +336,13 @@ class GuardService : AccessibilityService() {
      * [what] names the post or page. Scrolling a page counts as new.
      */
     private fun checkPicture(app: String, area: Rect, what: String) {
-        if (!prefs.on(Prefs.CHECK_PICTURES) || checkingPicture) return
+        if (!prefs.on(Prefs.CHECK_PICTURES)) return
         if (what != pictureOf || (scrolled && app !in Prefs.APPS)) { pictureOf = what; looks = 0 }
         scrolled = false
         val pause = when (looks) { 0 -> 900L; 1 -> 1800L; 2 -> 4000L; else -> 10_000L }
         // Pages without movement send no events, so come back by itself for the next looks.
         if (looks < 3) { handler.removeCallbacks(lookAgain); handler.postDelayed(lookAgain, pause + 100) }
+        if (checkingPicture) return
         if (SystemClock.elapsedRealtime() - lastPicture < pause || SystemClock.elapsedRealtime() - lastGesture < 500) return
         val power = getSystemService(PowerManager::class.java)
         if (power.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE) return
@@ -556,7 +557,7 @@ class GuardService : AccessibilityService() {
             Verdict.SPOILER -> "spoiler"
             else -> "not worth it now"
         }
-        if (w.verdict == Verdict.ADULT) overlay.hint("You're not allowed to watch this", 1800) else overlay.hint("Skipped: $kind", 1500)
+        if (w.verdict == Verdict.ADULT) overlay.cover("You're not allowed to watch this", 1600) else overlay.hint("Skipped: $kind", 1500)
         swipePast(s, w)
     }
 

@@ -17,6 +17,7 @@ class Assistant(private val context: Context) {
         if (has("delete|erase|remove|trash|rename|move|edit") && !has("goal")) return Reply("I can only find and open things. I never delete or change your files.")
         if (Regex("^show me more\\b").containsMatchIn(t)) return Reply(Commands(context).run(t))
 
+        if (has("search|google|browse|find|show|open|look|play|watch") && Adult.text(t)) return Reply("You're not allowed to watch this.")
         web(t)?.let { return it }
         Regex("^(open|launch|start|go to|run)\\s+(.+)").find(t)?.let { m ->
             val what = m.groupValues[2].removePrefix("the ").removeSuffix(" app").trim()
