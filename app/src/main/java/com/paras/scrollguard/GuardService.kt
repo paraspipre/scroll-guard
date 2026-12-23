@@ -169,7 +169,7 @@ class GuardService : AccessibilityService() {
             return
         }
 
-        if (prefs.isFocused) { showFocus(); return }
+        if (prefs.isFocused) { showFocus(s); return }
         val learningMode = purpose == Purpose.LEARN
         if (System.currentTimeMillis() < prefs.lockUntil(learningMode)) { showFeedEnded(s, learningMode); return }
         if (remindOfPurpose(s, purpose)) return
@@ -387,11 +387,19 @@ class GuardService : AccessibilityService() {
         return true
     }
 
-    private fun showFocus() {
+    /** Ways out of a closed feed. On X the home screen is the feed, so going back would not leave it. */
+    private fun exits(s: Session): List<Pair<String, () -> Unit>> =
+        if (s.app != Prefs.X) listOf("Go back" to { performGlobalAction(GLOBAL_ACTION_BACK); Unit })
+        else listOf(
+            "Open messages" to { s.purpose = Purpose.REPLY; startPurpose(s, Purpose.REPLY) },
+            "Open search" to { s.purpose = Purpose.LOOKUP; startPurpose(s, Purpose.LOOKUP) },
+        )
+
+    private fun showFocus(s: Session) {
         val minutes = (prefs.focusUntil - System.currentTimeMillis()) / 60_000L + 1
         overlay.show(
-            "Focus time", "$minutes min left. ${prefs.goalLine(store.recap())}",
-            listOf("Leave" to ::leave, "Go back" to { performGlobalAction(GLOBAL_ACTION_BACK); Unit })
+            "Focus is on", "You closed the feeds. $minutes min left.\n${prefs.goalLine(store.recap())}",
+            listOf<Pair<String, () -> Unit>>("Leave" to ::leave) + exits(s)
         )
     }
 
@@ -403,7 +411,7 @@ class GuardService : AccessibilityService() {
     private fun showFeedEnded(s: Session, learning: Boolean) {
         val minutes = ((prefs.lockUntil(learning) - System.currentTimeMillis()) / 60_000L + 1).coerceAtLeast(1)
         val buttons = mutableListOf<Pair<String, () -> Unit>>("Leave" to ::leave)
-        buttons += "Go back" to { performGlobalAction(GLOBAL_ACTION_BACK); Unit }
+        buttons += exits(s)
         val justEnded = s.scrollCount > 0 && s.extraPosts == 0
         if (!learning && justEnded) {
             buttons += "5 more, then stop" to { s.extraPosts = 5; prefs.setLock(false, 0L) }

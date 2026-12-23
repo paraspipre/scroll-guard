@@ -101,33 +101,30 @@ object ScreenReader {
     }
 
     private fun readX(root: AccessibilityNodeInfo): FeedItem? {
-        val byId = xPostIds.firstNotNullOfOrNull { id ->
-            root.findAccessibilityNodeInfosByViewId("${Prefs.X}:id/$id").filter { it.isVisibleToUser }
-                .takeIf { it.isNotEmpty() }
-        }
         val screen = bounds(root)
-        val posts = byId ?: largestList(root)?.let { list ->
-            (0 until list.childCount).mapNotNull { list.getChild(it) }
-                .filter { it.isVisibleToUser && texts(it, screen).any { t -> xActions.containsMatchIn(t) } }
-        } ?: return null
         val readingLine = screen.top + (screen.height() * 0.4f).toInt()
-        val post = posts.firstOrNull { val b = bounds(it); readingLine in b.top..b.bottom } ?: return null
-        val area = bounds(post)
-        return toItem(texts(post, area), area)
+        val byId = xPostIds.flatMap { root.findAccessibilityNodeInfosByViewId("${Prefs.X}:id/$it") }
+        return nearestPost(byId, readingLine, screen)
+            ?: timeline(root)?.let { list -> nearestPost((0 until list.childCount).mapNotNull { list.getChild(it) }, readingLine, screen) }
     }
 
-    private fun largestList(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
-        var best: AccessibilityNodeInfo? = null
-        var bestArea = 0
+    /** The post at the reading line, or the closest one. Between two posts there is still a current post. */
+    private fun nearestPost(nodes: List<AccessibilityNodeInfo>, line: Int, screen: Rect): FeedItem? = nodes
+        .filter { it.isVisibleToUser && texts(it, screen).any { t -> xActions.containsMatchIn(t) } }
+        .sortedBy { val b = bounds(it); if (line in b.top..b.bottom) 0 else minOf(kotlin.math.abs(b.top - line), kotlin.math.abs(b.bottom - line)) }
+        .firstNotNullOfOrNull { val area = bounds(it); toItem(texts(it, area), area) }
+
+    /** The innermost scrolling list that fills a good part of the screen. Outer ones only switch between tabs. */
+    private fun timeline(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        val screen = bounds(root)
+        var found: AccessibilityNodeInfo? = null
         walk(root) { node ->
             if (node.isScrollable && node.isVisibleToUser && node.childCount > 0) {
                 val b = bounds(node)
-                val size = b.width() * b.height()
-                // Skip sideways pagers that only wrap the timeline.
-                if (size >= bestArea && node.childCount > 1) { best = node; bestArea = size }
+                if (b.width() >= screen.width() * 0.8f && b.height() >= screen.height() * 0.4f) found = node
             }
         }
-        return best
+        return found
     }
 
     private fun toItem(all: List<String>, area: Rect): FeedItem? {
