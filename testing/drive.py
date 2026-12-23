@@ -13,7 +13,7 @@ def check(name,ok,extra=''):
 def shot(n):
     with open(f'{OUT}/{n}.png','wb') as f: subprocess.run(['adb','exec-out','screencap','-p'],stdout=f)
 def log(): return adb('logcat','-d','-v','raw','-s','GuardTrace:I','FakeFeed:I')
-def clear(): adb('logcat','-c')
+def clear(): adb('logcat','-b','main','-c')  # Only our own notes. Clearing everything would hide crashes.
 def wait(rx,secs=15):
     end=time.time()+secs
     while time.time()<end:
@@ -274,5 +274,9 @@ if PART=='talk':
     r=talk('search for bike prices'); time.sleep(2); check('talk: searches the web','google.com/search?q=bike' in r,r)
     r=talk('delete all my photos'); check('talk: never deletes','only find' in r,r)
     clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'bye'"); time.sleep(6); check('talk: ends','TalkActivity' not in sh(TOP),sh(TOP))
-allcrash+=crashes(); check('no crashes',PKG not in allcrash); open(f'{OUT}/crash.txt','w').write(allcrash)
+allcrash+=crashes()
+# Android's own record of why the app ended. It survives a cleared log.
+exits=sh(f'dumpsys activity exit-info {PKG}'); bad=re.findall(r'reason=\d+ \((?:APP CRASH[^)]*\)?|CRASH[^)]*|ANR|LOW_MEMORY|INITIALIZATION FAILURE)[^\n]*',exits)
+dropped=''.join(sh(f'dumpsys dropbox --print {k}') for k in ('data_app_crash','data_app_native_crash','data_app_anr'))
+check('no crashes',PKG not in allcrash and not bad,str(bad)[:500]); open(f'{OUT}/crash.txt','w').write('EXITS\n'+exits+'\nCRASH LOG\n'+allcrash+'\nDROPBOX\n'+dropped[:60000])
 open(f'{OUT}/report.txt','w').write('\n'.join(report)+'\n')
