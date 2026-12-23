@@ -82,18 +82,6 @@ class PixieActivity : PageActivity() {
             else action("Turn on", true) { microphone.launch(listOfNotNull(Manifest.permission.RECORD_AUDIO, if (Build.VERSION.SDK_INT >= 33) Manifest.permission.POST_NOTIFICATIONS else null).toTypedArray()) }
             if (GuardService.current == null) note("Turn on the guard as well. Without it I can only show a notification when you call me.")
         }
-        card("Think and do").apply {
-            note("I can read a page and judge it for you, fill in forms, reply in a chat, and apply for jobs that fit you.", Ui.TEXT)
-            note("Try: \"is this job good for me\", \"fill this form\", \"reply to this\", or \"apply for data scientist jobs in Bangalore on LinkedIn\".")
-            note("I answer only from what you told me. If I don't know, I ask you.")
-            action(if (Me.facts(this@PixieActivity).isBlank()) "Tell me about you" else "About me", true) { open(Intent(this@PixieActivity, AboutActivity::class.java)) }
-            action("Applications") { open(Intent(this@PixieActivity, AppliedActivity::class.java)) }
-        }
-        card("Missions").apply {
-            note("For jobs with several parts, a team of agents makes a plan, does it step by step and checks the result.", Ui.TEXT)
-            note("Try: \"what did I miss\", \"research the best time to visit Coorg\", or \"compare prices of Sony headphones and send the best one to Rahul\".")
-            action("Open Missions", true) { open(Intent(this@PixieActivity, MissionActivity::class.java)) }
-        }
         card("Message, call and tap").apply {
             val contacts = People.allowed(this@PixieActivity)
             val calls = checkSelfPermission(Manifest.permission.CALL_PHONE) == android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -125,6 +113,18 @@ class PixieActivity : PageActivity() {
             action(if (chosen == null) "Choose a folder" else "Choose another folder") {
                 runCatching { folder.launch(DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents")) }.onFailure { say("This phone has no folder picker.") }
             }
+        }
+        card("Missions").apply {
+            note("For jobs with several parts, a team of agents makes a plan, does it step by step and checks the result.", Ui.TEXT)
+            note("Try: \"what did I miss\", \"research the best time to visit Coorg\", or \"compare prices of Sony headphones and send the best one to Rahul\".")
+            action("Open Missions", true) { open(Intent(this@PixieActivity, MissionActivity::class.java)) }
+        }
+        card("Think and do").apply {
+            note("I can read a page and judge it for you, fill in forms, reply in a chat, and apply for jobs that fit you.", Ui.TEXT)
+            note("Try: \"is this job good for me\", \"fill this form\", \"reply to this\", or \"apply for data scientist jobs in Bangalore on LinkedIn\".")
+            note("I answer only from what you told me. If I don't know, I ask you.")
+            action(if (Me.facts(this@PixieActivity).isBlank()) "Tell me about you" else "About me", true) { open(Intent(this@PixieActivity, AboutActivity::class.java)) }
+            action("Applications") { open(Intent(this@PixieActivity, AppliedActivity::class.java)) }
         }
         if (all > 0) card("Forget what I read").action("Clear my notes") { Finder.stop(); Finder(this).use { it.forget() }; say("Cleared. Your files are untouched."); refresh() }
     }

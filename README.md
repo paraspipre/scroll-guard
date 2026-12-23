@@ -14,6 +14,17 @@ Needs Android 12 or newer and a 64-bit phone.
 - With Android's Advanced Protection on, this app can't be installed.
 - Then open the app. Its setup guide shows the remaining steps.
 
+## What Pixie, the assistant, can do
+
+Everything needs the talking model (2.6 GB, optional) and runs on the phone.
+
+- **Missions:** a team of agents for bigger jobs. The lead makes a plan and shows it, then a researcher reads web pages, a shopper compares prices, an inbox agent sorts notifications, and others send messages, set reminders or use apps. A checker drops every figure that is not on the page it came from. Research and prices run in the background.
+- **Think and do:** judges a job post against the facts under "About me", fills in forms, replies in chats and applies for jobs. It answers only from those facts, asks when it doesn't know, and never ticks an agreement by itself.
+- **Teach Pixie:** show a job once and repeat it by name, with other words if you like. A step can be "decide", "answer" or "write a reply".
+
+It asks before it sends or submits anything unless you switch that off under "About me", and it never deletes, pays or types passwords.
+LinkedIn doesn't allow automated tools and may restrict accounts that use them.
+
 ## Fix things without a new install
 
 Edit [`remote/config.json`](remote/config.json) on GitHub, raise `revision` by one, and commit to `main`.
@@ -56,6 +67,13 @@ ScrollGuard/
         Reminders.kt       notifications and the unknown-caller warning
         Adult.kt           adult words and addresses
         PictureCheck.kt    adult picture check
+        Team.kt            the agents: lead, researcher, shopper, inbox, messenger, checker
+        Web.kt             opens web pages and reads their text
+        MissionActivity.kt, MissionService.kt   the Missions page and its background work
+        Work.kt, Me.kt     judging, forms, replies, job applications, facts about you
+        Hands.kt, Agent.kt taps, types and reads the screen; uses an app step by step
+        Routines.kt        jobs that were shown once
+        Lab.kt             experiments
         Assistant.kt       understands requests, searches, opens apps
         Finder.kt          finds photos and files, read only
         Wake.kt            listens for the wake phrase
