@@ -468,7 +468,7 @@ class MainActivity : ComponentActivity() {
             val mark = LabNotes.get(this, t)
             if (mark.isNotEmpty()) card.addView(Ui.text(this, if (mark == "yes") "Worth building" else "Not useful", 13f, if (mark == "yes") Ui.USEFUL else Ui.MUTED, bold = true), Ui.full(this, 8))
             if (t.needsModel && !TalkModel.ready(this)) note(card, "Needs the talking model. Get it on Today.")
-            else card.addView(Ui.button(this, "Try it") { startActivity(Intent(this, TrialActivity::class.java).putExtra("trial", t.name)) }, Ui.full(this, 14))
+            else card.addView(Ui.button(this, "Try it") { startActivity(Intent(this, TrialActivity::class.java).putExtra("trial", t.name)) }.apply { contentDescription = "Try ${t.title}" }, Ui.full(this, 14))
         }
     }
 

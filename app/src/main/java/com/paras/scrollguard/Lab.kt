@@ -231,6 +231,8 @@ class TrialActivity : PageActivity() {
     private var recordButton: TextView? = null
 
     private fun record() {
+        // The virtual test phone has no voice, so it brings a recording. Only while testing is switched on.
+        File(getExternalFilesDir(null), "lab_voice.wav").takeIf { Trace.on && it.exists() }?.let { heard(it.readBytes()); return }
         WakeService.pause()
         recordButton?.text = "Stop and understand"
         show("Listening...", final = false)
@@ -240,11 +242,13 @@ class TrialActivity : PageActivity() {
                 if (isDestroyed) return@runOnUiThread
                 recordButton?.text = "Start recording"
                 if (!TalkActivity.active) WakeService.resume()
-                if (wav == null) show("I couldn't record. Is another app using the microphone?") else
-                    run("Listen to the recording. First write exactly what was said, in its own language. Then write a new line that starts with English: and the translation.", "What was said?", sound = wav)
+                if (wav == null) show("I couldn't record. Is another app using the microphone?") else heard(wav)
             }
         }.also { it.start() }
     }
+
+    private fun heard(wav: ByteArray) =
+        run("Listen to the recording. First write exactly what was said, in its own language. Then write a new line that starts with English: and the translation.", "What was said?", sound = wav)
 
     private fun screen() {
         card("How to try it").apply {
