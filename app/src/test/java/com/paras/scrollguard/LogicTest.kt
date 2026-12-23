@@ -13,10 +13,9 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@org.robolectric.annotation.Config(sdk = [34])
 class LogicTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val prefs = Prefs(context)

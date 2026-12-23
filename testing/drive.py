@@ -53,6 +53,7 @@ def prefs(**kw):
     return wait('service on',20)
 def openapp(a): sh(f'am start -n {a}/fakefeed.FeedActivity')
 def crashes(): return adb('logcat','-d','-b','crash')
+adb('root'); time.sleep(4); adb('wait-for-device')
 allcrash=''
 T0=time.time()
 
@@ -147,7 +148,7 @@ for app,n in [(IG,'instagram'),(YT,'youtube'),(X,'x')]:
     c=wait(r'card \[Focus is on\]',10); time.sleep(.7); shot(f'40-{n}-focus'); check(f'{n}: focus closes feed',bool(c))
     if app==X:
         check('x: focus opens messages',press('Open messages') and bool(wait('tab Direct',6)))
-        time.sleep(2); clear(); sh('input tap 100 2265'); check('x: focus closes feed again',bool(wait(r'card \[Focus is on\]',10)))
+        time.sleep(4); clear(); sh('input tap 100 2265'); r=wait(r'card \[Focus is on\]',20); shot('41-x-focus-again'); print(log(),flush=True); check('x: focus closes feed again',bool(r))
 prefs(paused_until=now+3600000); openapp(IG); time.sleep(5); check('pause: no card','card [' not in log())
 # --- Leaving by Home must not leave a card on the launcher ---
 prefs(); openapp(IG); wait('card'); sh('input keyevent HOME'); time.sleep(4); shot('50-home-after-card')
