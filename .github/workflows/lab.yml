@@ -7,30 +7,37 @@ permissions:
 jobs:
   lab:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 17
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
+      - run: gradle -q :app:assembleDebug || gradle -q :app:assembleDebug
       - run: |
           get() { curl -sSfL --retry 4 -o "$1" "https://huggingface.co/litert-community/$2/resolve/main/$1" || echo "no $1"; }
           get Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm Qwen3-0.6B
           get qwen3_0.6b_nothink_q4_block32_ekv1280.litertlm Qwen3-0.6B-int4
           get LFM2.5-1.2B-Instruct_int4.litertlm LFM2.5-1.2B-Instruct
-
-
-          ls -la *.litertlm
-      - run: |
-          for m in *.litertlm; do timeout 420 gradle -q run --args="$m" > run.txt 2>&1 || (echo "CRASH $m"; grep -v '^> ' run.txt | head -45 | cut -c1-300) >> all.txt; cat results.txt >> all.txt || true; : > results.txt; done
-          mv all.txt results.txt; for r in LFM2.5-1.2B-Instruct Qwen3-0.6B-int4; do curl -s https://huggingface.co/api/models/litert-community/$r | jq -c '[.id,.gated,.cardData.license,.cardData.license_name]'; done > other.txt
+          get Qwen3-0.6B.litertlm Qwen3-0.6B
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 6144M
+          disk-size: 8G
+          script: bash run.sh
       - if: always()
         run: |
-          mkdir out && cp results.txt other.txt out/ || true
+          mkdir out && cp all.txt out/results.txt && echo ok > out/other.txt
           cd out && git init -q -b prompt-results && git config user.name test && git config user.email test@users.noreply.github.com
           git add -A && git commit -qm results
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" prompt-results

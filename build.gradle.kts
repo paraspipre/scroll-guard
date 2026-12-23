@@ -1,6 +1,4 @@
 plugins {
-    id("org.jetbrains.kotlin.jvm") version "2.2.20"
-    application
+    id("com.android.application") version "8.13.0" apply false
+    id("org.jetbrains.kotlin.android") version "2.2.20" apply false
 }
-dependencies { implementation("com.google.ai.edge.litertlm:litertlm-jvm:0.16.1") }
-application { mainClass.set("LabKt") }

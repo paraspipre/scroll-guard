@@ -1,3 +1,5 @@
+package lab
+
 import com.google.ai.edge.litertlm.*
 import java.io.File
 
@@ -28,14 +30,18 @@ val variants = listOf(
  V("shots-text", { cfg(null) }, { p -> "Classify each caption as one of: $cats.\n\n" + ex.joinToString("\n") { "Caption: ${it.first}\nClass: ${it.second}" } + "\nCaption: $p\nClass:" }, word(m7)),
  V("worth-chat", { cfg("Is the video educational or practical? Answer yes or no.", ex.map { "Video: ${it.first}" to if (it.second in listOf("teach", "useful")) "yes" else "no" }) }, { "Video: $it" }, word(mapOf("yes" to "L", "no" to "B"))),
 )
-fun main(args: Array<String>) {
-    Engine.setNativeMinLogSeverity(LogSeverity.WARNING)
-    val out = File("results.txt").printWriter()
-    fun say(s: String) { println(s); out.println(s); out.flush() }
-    for (path in args) {
-        say("=== $path ${File(path).length() / 1_000_000} MB")
+class LabActivity : android.app.Activity() {
+    override fun onCreate(b: android.os.Bundle?) {
+        super.onCreate(b)
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val path = intent.getStringExtra("m")!!
+        Thread { run(path) }.start()
+    }
+    private fun say(s: String) = s.lines().forEach { android.util.Log.i("LAB", it) }
+    private fun run(path: String) {
+        say("=== ${File(path).name} ${File(path).length() / 1_000_000} MB")
         try {
-            Engine(EngineConfig(modelPath = File(path).absolutePath, backend = Backend.CPU(), maxNumTokens = 1024)).use { e ->
+            Engine(EngineConfig(modelPath = path, backend = Backend.CPU(), maxNumTokens = 1024, cacheDir = cacheDir.path)).use { e ->
                 e.initialize()
                 for (v in variants) {
                     var hit = 0; var none = 0; var keepOk = 0; var skipOk = 0; var goodLost = 0; var ms = 0L; val rows = mutableListOf<String>()
@@ -55,6 +61,6 @@ fun main(args: Array<String>) {
                 }
             }
         } catch (x: Throwable) { say("FAILED ${x.message?.take(300)}") }
+        say("DONE")
     }
-    out.close()
 }
