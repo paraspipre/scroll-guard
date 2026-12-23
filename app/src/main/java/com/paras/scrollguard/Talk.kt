@@ -50,10 +50,10 @@ class Talker private constructor(private val context: Context) {
     private val turns = ArrayList<Pair<String, String>>()
 
     /** Null when ready, otherwise a sentence that says why not. */
-    suspend fun load(talking: Boolean = true, senses: Boolean = false): String? = withContext(thread) {
+    suspend fun load(talking: Boolean = true, see: Boolean = false, hear: Boolean = false): String? = withContext(thread) {
         busy()
         // Seeing and hearing need extra parts of the model, so they are loaded only for the experiments that use them.
-        if (senses && !hasSenses) { endChat(); runCatching { engine?.close() }; engine = null }
+        if ((see && !sees) || (hear && !hears)) { endChat(); runCatching { engine?.close() }; engine = null }
         if (engine != null) { if (talking && chat == null) runCatching { begin() }; return@withContext null }
         // Both models together can be too much for a phone.
         GuardService.current?.restModel()
@@ -61,7 +61,7 @@ class Talker private constructor(private val context: Context) {
         for (backend in listOf(Backend.GPU(), Backend.CPU(threadCount = 4))) {
             if (safety.crashedBefore(backend.name) || safety.useless(backend.name)) continue
             safety.beforeStart(backend.name)
-            val candidate = Engine(EngineConfig(modelPath = TalkModel.file(context).absolutePath, backend = backend, visionBackend = if (senses) backend else null, audioBackend = if (senses) Backend.CPU() else null, maxNumTokens = TOKENS, cacheDir = context.cacheDir.absolutePath))
+            val candidate = Engine(EngineConfig(modelPath = TalkModel.file(context).absolutePath, backend = backend, visionBackend = if (see) backend else null, audioBackend = if (hear) Backend.CPU() else null, maxNumImages = if (see) 1 else null, maxNumTokens = TOKENS, cacheDir = context.cacheDir.absolutePath))
             // Some graphics chips start the model and then return nonsense, so one easy question decides.
             val works = try {
                 candidate.initialize()
@@ -70,7 +70,7 @@ class Talker private constructor(private val context: Context) {
             } catch (e: Exception) { Trace.log("talk failed on ${backend.name}: ${e.message?.take(700)?.replace("\n", " ")}"); false }
             safety.afterStart(backend.name)
             Trace.log("talk on ${backend.name} works=$works")
-            if (works) { engine = candidate; hasSenses = senses; TalkModel.broken(context, false); runCatching { if (talking) begin() else make(Config.requestSystem) }; return@withContext null }
+            if (works) { engine = candidate; sees = see; hears = hear; TalkModel.broken(context, false); runCatching { if (talking) begin() else make(Config.requestSystem) }; return@withContext null }
             safety.rememberUseless(backend.name)
             runCatching { candidate.close() }
         }
@@ -142,12 +142,13 @@ class Talker private constructor(private val context: Context) {
         } catch (e: Exception) { Trace.log("quick failed: ${e.message?.take(200)}"); null } finally { quickChat = null; endChat() }
     }
 
-    private var hasSenses = false
+    private var sees = false
+    private var hears = false
 
     /** One order about a text, a picture (JPEG) or a recording (WAV). Returns the answer, and what went wrong if it did. */
     suspend fun sense(order: String, text: String, image: ByteArray?, sound: ByteArray?, piece: (String) -> Unit): Pair<String, String?> = withContext(thread) {
         busy()
-        load(talking = false, senses = image != null || sound != null)?.let { return@withContext "" to it }
+        load(talking = false, see = image != null, hear = sound != null)?.let { return@withContext "" to it }
         safety.restReason(loading = false)?.let { return@withContext "" to "$it, so let's wait a moment." }
         val answer = StringBuilder()
         try {

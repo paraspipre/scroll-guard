@@ -167,8 +167,15 @@ class GuardService : AccessibilityService() {
 
     override fun onInterrupt() = Unit
 
+    override fun onUnbind(intent: Intent?): Boolean {
+        if (current === this) current = null
+        hands?.stopped = true
+        watcher = null
+        return super.onUnbind(intent)
+    }
+
     override fun onDestroy() {
-        current = null
+        if (current === this) current = null
         handler.removeCallbacksAndMessages(null)
         if (::overlay.isInitialized) overlay.hideAll()
         if (::model.isInitialized) CoroutineScope(Dispatchers.Default).launch { model.unload() }
@@ -238,8 +245,10 @@ class GuardService : AccessibilityService() {
 
     /** Watches one job. The bar with Done stays on screen the whole time, so it is always clear that I'm looking. */
     fun teach(name: String) {
+        // Android can take the service away for a moment. Then there is nothing to watch with.
+        val info = serviceInfo ?: return overlay.hint("The guard is just restarting. Try again in a few seconds.", 3000)
         watcher = Watcher(this, name)
-        serviceInfo = serviceInfo.also(Watcher::listen)
+        serviceInfo = info.also(Watcher::listen)
         performGlobalAction(GLOBAL_ACTION_HOME)
         Trace.log("teaching")
         overlay.banner("Watching. Do \"${name.take(24)}\" now.", listOf("Done" to { taught() }, "Cancel" to { stopWatching(); overlay.hint("Okay, I forgot it.", 2000) }))
@@ -247,7 +256,7 @@ class GuardService : AccessibilityService() {
 
     private fun stopWatching() {
         watcher = null
-        serviceInfo = serviceInfo.also(Watcher::rest)
+        serviceInfo?.let { serviceInfo = it.also(Watcher::rest) }
         watchApps()
         overlay.clearBanner()
     }

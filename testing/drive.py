@@ -332,10 +332,12 @@ if PART in ('brain','takeover','lab'):
         tryit('Text to calendar'); field('dinner with Neha tomorrow at 8 pm at Toit'); clear(); click('Find the event'); r=lab(); time.sleep(3); shot('56-calendar'); check('lab: finds the event','T20:00' in r and 'Neha' in r,r)
         sh(f"am start -n {BR}/fakefeed.FeedActivity -a android.intent.action.VIEW -d https://example.com/plan --es text 'Your free trial ends today.|From tomorrow you pay 499 rupees every week.|Cancel at least two days before the end of the trial.'"); time.sleep(3); clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'explain this screen'"); r=lab(260); shot('57-screen'); check('lab: explains the screen','problem=null' in r and ('499' in r or 'trial' in r.lower()),r)
         # Teach a job once, then ask for it by name
-        tryit('Teach Pixie'); field('quiet the chat'); clear(); check('teach: start',click('Start')); b=wait(r'button \[Done\] (\d+) (\d+)',8); check('teach: watching bar',bool(b)); shot('58-watching')
+        tryit('Teach Pixie'); field('quiet the chat'); clear(); 
+        s=[n for n in ui().iter('node') if n.get('text')=='Start']; a=list(map(int,re.findall(r'\d+',s[0].get('bounds')))) if s else [0,0,0,0]
+        # Reading the screen for a test pauses every accessibility service, so the guard needs a moment to come back.
+        time.sleep(6); clear(); tap((a[0]+a[2])//2,(a[1]+a[3])//2); check('teach: start',bool(wait(r'(teaching)',8))); b=wait(r'button \[Done\] (\d+) (\d+)',8); check('teach: watching bar',bool(b)); shot('58-watching')
         sh(f"am start -n com.whatsapp/fakefeed.FeedActivity -a android.intent.action.VIEW -d 'whatsapp://send?phone=911234567890'"); time.sleep(5)
-        for n in ui().iter('node'):
-            if n.get('text')=='Mute chat': a=list(map(int,re.findall(r'\d+',n.get('bounds')))); tap((a[0]+a[2])//2,(a[1]+a[3])//2)
+        tap(200,630)
         time.sleep(2); print(re.findall('watched.*',log())); tap(*b) if b else None; r=wait(r'taught (\d+) steps',8); time.sleep(2); shot('59-taught'); check('teach: noted the tap',r=='1',str(r))
         sh('input keyevent HOME'); clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'do quiet the chat'"); r=wait(r'(muted)',30); L=log(); shot('49-repeated'); check('teach: repeats it by name',bool(r),L[-400:])
 if PART=='talk':

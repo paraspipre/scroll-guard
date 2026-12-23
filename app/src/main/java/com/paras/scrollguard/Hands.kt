@@ -22,7 +22,7 @@ class Hands(val service: GuardService) {
     /** The app in front, or null while one of our own windows is there. */
     private fun front(): AccessibilityNodeInfo? {
         // Android sends no change notices for most apps here, so its remembered copy of the screen can be old.
-        if (Build.VERSION.SDK_INT >= 33) service.clearCache() else service.serviceInfo = service.serviceInfo
+        if (Build.VERSION.SDK_INT >= 33) service.clearCache() else service.serviceInfo?.let { service.serviceInfo = it }
         return service.windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && !it.isInPictureInPictureMode }
             .maxByOrNull { it.layer }?.root?.takeIf { it.packageName != service.packageName }
     }
