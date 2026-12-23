@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ScrollGuard</string>
+    <string name="voice_name">Guard Voice</string>
+    <string name="widget_description">Your goal, focus and voice buttons</string>
+    <string name="service_description">Reads the text of the current post in YouTube Shorts, Instagram Reels and X, swipes past the kinds of posts you chose to skip, and shows your limits and nudges. Everything is processed on this phone.</string>
+</resources>

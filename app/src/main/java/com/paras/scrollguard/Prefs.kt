@@ -1,0 +1,93 @@
+package com.paras.scrollguard
+
+import android.content.Context
+import android.content.SharedPreferences
+import java.io.File
+import java.util.Calendar
+
+class Prefs(private val context: Context) {
+    val sp: SharedPreferences = context.getSharedPreferences("scrollguard", Context.MODE_PRIVATE)
+
+    fun on(key: String): Boolean = sp.getBoolean(key, true)
+    fun number(key: String): Int = sp.getInt(key, NUMBERS.getValue(key).second)
+
+    private fun words(key: String): List<String> =
+        sp.getString(key, "").orEmpty().lowercase().split(",").map { it.trim() }.filter { it.isNotEmpty() }
+
+    val topics: List<String> get() = words(TOPICS)
+    val spoilers: List<String> get() = words(SPOILERS)
+
+    var consented: Boolean
+        get() = sp.getBoolean("consented", false)
+        set(value) = sp.edit().putBoolean("consented", value).apply()
+
+    var downloadId: Long
+        get() = sp.getLong("download_id", -1L)
+        set(value) = sp.edit().putLong("download_id", value).apply()
+
+    /** The model lives in the app's own folder and goes away when the app is uninstalled. */
+    val modelFile: File get() = File(context.getExternalFilesDir(null), "model.litertlm")
+    val partFile: File get() = File(context.getExternalFilesDir(null), "model.part")
+
+    fun lockUntil(learning: Boolean): Long = sp.getLong(if (learning) "lock_learn" else "lock_feed", 0L)
+    fun setLock(learning: Boolean, until: Long) =
+        sp.edit().putLong(if (learning) "lock_learn" else "lock_feed", until).apply()
+
+    fun isLateNight(): Boolean {
+        if (!on(LATE_NIGHT)) return false
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        return hour >= number(LATE_HOUR) || hour < 5
+    }
+
+    companion object {
+        const val YOUTUBE = "com.google.android.youtube"
+        const val INSTAGRAM = "com.instagram.android"
+        const val X = "com.twitter.android"
+        val APPS = linkedMapOf(YOUTUBE to "YouTube Shorts", INSTAGRAM to "Instagram Reels", X to "X")
+
+        const val SKIP_JUNK = "skip_junk"
+        const val SKIP_RAGE = "skip_rage"
+        const val SKIP_COMPARE = "skip_compare"
+        const val SKIP_ADS = "skip_ads"
+        const val SKIP_SPOILERS = "skip_spoilers"
+        const val INTENT_CHECK = "intent_check"
+        const val FINITE_FEED = "finite_feed"
+        const val FRICTION = "friction"
+        const val LOOP_BREAKER = "loop_breaker"
+        const val LATE_NIGHT = "late_night"
+        const val QUIZ = "quiz"
+        const val SAVE_GOOD = "save_good"
+
+        val TOGGLES = linkedMapOf(
+            SKIP_JUNK to "Skip junk",
+            SKIP_RAGE to "Skip rage-bait",
+            SKIP_COMPARE to "Skip flexing and body-comparison posts",
+            SKIP_ADS to "Skip ads and sponsored posts",
+            SKIP_SPOILERS to "Skip spoilers",
+            INTENT_CHECK to "Ask why I'm here when I open an app",
+            FINITE_FEED to "End the feed after a set number of posts",
+            FRICTION to "Slow down each extra post",
+            LOOP_BREAKER to "Interrupt long sessions",
+            LATE_NIGHT to "Be stricter late at night",
+            QUIZ to "Quiz me on learning posts",
+            SAVE_GOOD to "Save good posts for later",
+        )
+
+        const val FEED_LIMIT = "feed_limit"
+        const val LEARN_LIMIT = "learn_limit"
+        const val LOOP_MINUTES = "loop_minutes"
+        const val DAILY_MINUTES = "daily_minutes"
+        const val LATE_HOUR = "late_hour"
+
+        val NUMBERS = linkedMapOf(
+            FEED_LIMIT to ("Posts before the feed ends" to 15),
+            LEARN_LIMIT to ("Learning posts before the feed ends" to 30),
+            LOOP_MINUTES to ("Minutes before I get interrupted" to 20),
+            DAILY_MINUTES to ("Daily scrolling minutes before strict mode" to 30),
+            LATE_HOUR to ("Late night starts at (hour, 0-23)" to 23),
+        )
+
+        const val TOPICS = "topics"
+        const val SPOILERS = "spoilers"
+    }
+}

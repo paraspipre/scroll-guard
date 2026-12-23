@@ -1,0 +1,66 @@
+# ScrollGuard
+
+An Android app that cuts doomscrolling in YouTube Shorts, Instagram Reels and X, using an AI model that runs on the phone.
+Needs Android 12 or newer and a 64-bit phone.
+
+## Folder structure
+
+```
+ScrollGuard/
+  settings.gradle.kts
+  build.gradle.kts                      <- the short one (2 plugins)
+  gradle.properties
+  README.md
+  gradle/wrapper/gradle-wrapper.properties
+  .github/workflows/build-apk.yml
+  app/
+    build.gradle.kts                    <- the long one (android { ... })
+    src/main/
+      AndroidManifest.xml
+      res/values/strings.xml
+      res/xml/accessibility_service.xml
+      res/drawable/ic_launcher.xml
+      java/com/paras/scrollguard/
+        MainActivity.kt    setup, settings, recap, saved posts
+        GuardService.kt    sessions, limits, skipping, cards
+        ScreenReader.kt    finds the current post in each app
+        Rules.kt           instant keyword checks
+        LocalModel.kt      on-device AI model
+        Overlay.kt         full-screen cards
+        Store.kt           history and saved posts
+        Prefs.kt           settings and defaults
+        Commands.kt        goal, focus, pause and spoken sentences
+        VoiceActivity.kt   the voice popup
+        VoiceTile.kt       Guard Voice button in quick settings
+        GuardWidget.kt     home screen widget
+        WidgetSetupActivity.kt   widget editor
+      also in res: layout/widget.xml, drawable/widget_background.xml, drawable/ic_mic.xml, xml/guard_widget.xml
+```
+
+## Try it on your phone
+
+1. Open the `ScrollGuard` folder in Android Studio and let it sync.
+2. Connect your phone with USB debugging on and press Run.
+3. In the app: agree, turn on the guard, download the model on Wi-Fi.
+
+## Get a link for friends
+
+1. Put the folder in a **public** GitHub repo, on the `main` branch.
+2. The Build APK action runs by itself and publishes the app.
+3. Share: `https://github.com/paraspipre/scroll-guard/releases/download/latest/ScrollGuard.apk`
+
+Friends open the link, allow installs from their browser, and follow the setup screen.
+Play Protect may warn them because the app is not from the Play Store.
+
+**Before you share it, set a fixed signing key.** Otherwise each build is signed differently and friends must uninstall before updating.
+Android Studio already made a key at `~/.android/debug.keystore`. Convert it with `base64 -w0 ~/.android/debug.keystore`
+(on a Mac: `base64 -i ~/.android/debug.keystore`) and save the output as a repo secret named `DEBUG_KEYSTORE_B64`.
+Raise `versionCode` in `app/build.gradle.kts` for each update.
+
+## Known limits
+
+- It reads captions, hashtags and on-screen labels, not the video itself. A reel with no caption is hard to judge.
+- On Instagram it covers Reels, not the home feed. On YouTube it covers Shorts, not normal videos.
+- App updates can break detection. Fix the IDs at the top of `ScreenReader.kt`.
+- Quiz questions come from captions, so some will be weak.
+- Saved posts reopen through a search, because Android does not expose the post's link.
