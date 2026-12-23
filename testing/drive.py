@@ -53,10 +53,10 @@ def prefs(**kw):
     return wait('service on',20)
 def openapp(a): sh(f'am start -n {a}/fakefeed.FeedActivity')
 def crashes(): return adb('logcat','-d','-b','crash')
-adb('root'); time.sleep(4); adb('wait-for-device'); sh('cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural'); time.sleep(5)
+sh('cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural'); time.sleep(5)
 allcrash=''
-T0=time.time()
-
+PART=os.environ.get('PART','app')
+REAL='qwen3-nothink-int4.litertlm'
 # --- App screens and the real model download ---
 sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(3); shot('01-welcome')
 check('agree button',click('I understand and agree')); time.sleep(1.5); shot('02-today')
@@ -74,44 +74,47 @@ if not size(M):
 end=time.time()+420
 while time.time()<end and not size(M): time.sleep(5)
 check('model saved',size(M)>3e8,str(size(M)))
-sh(f'am force-stop {PKG}'); sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(2)
-check('model not asked for again',not has('Get the AI model')); shot('05-today-ready')
-click('Rules'); time.sleep(1); shot('06-rules')
-for i in range(3): sh('input swipe 540 1700 540 500 300'); time.sleep(.8); shot(f'07-rules-{i}')
-click('Saved',2); time.sleep(1); shot('08-saved')
-click('Today',2); click('Add widget to home screen'); time.sleep(3); shot('09-widget-dialog')
-if not (click('Add to home screen',2) or click('Add automatically',1)): click('Add',1)
-time.sleep(3); sh('input keyevent HOME'); time.sleep(3); shot('10-widget')
-sh(f'am start -n {PKG}/.VoiceActivity'); time.sleep(3); shot('11-voice-permission'); sh('input keyevent BACK'); sh(f'pm grant {PKG} android.permission.RECORD_AUDIO')
-sh(f'am force-stop {PKG}'); sh(f'am start -n {PKG}/.VoiceActivity'); time.sleep(4); shot('12-voice'); sh('input keyevent BACK')
-for name in ('Guide','Recap','Buddy','Scam','Plans','Privacy','Report'):
-    sh(f'am start -n {PKG}/.{name}Activity'); time.sleep(2.5); shot(f'13-{name.lower()}')
-    check(f'{name} opens',f'{name}Activity' in sh('dumpsys activity activities | grep -m1 topResumedActivity'))
-sh('am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "KYC-expired-share-OTP" -n '+PKG+'/.ScamActivity --activity-clear-task'); time.sleep(2.5); shot('14-scam-found'); check('scam: shared message flagged',has('Fake KYC'))
-sh(f'pm grant {PKG} android.permission.POST_NOTIFICATIONS'); sh(f'cmd role add-role-holder android.app.role.CALL_SCREENING {PKG}'); sh('input keyevent HOME')
-adb('emu','gsm','call','5551234567'); time.sleep(5); shot('15-call'); adb('emu','gsm','cancel','5551234567')
-check('unknown caller warning','Unknown caller' in sh('dumpsys notification --noredact | grep -i "unknown caller" | head -3'))
-sh(f'am start -n {PKG}/.MainActivity --es tab MORE --activity-clear-task'); time.sleep(2.5); shot('16-more')
-allcrash+=crashes()
+if PART=='app':
+    sh(f'am force-stop {PKG}'); sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(2)
+    check('model not asked for again',not has('Get the AI model')); shot('05-today-ready')
+    click('Rules'); time.sleep(1); shot('06-rules')
+    for i in range(3): sh('input swipe 540 1700 540 500 300'); time.sleep(.8); shot(f'07-rules-{i}')
+    click('Saved',2); time.sleep(1); shot('08-saved')
+    click('Today',2); click('Add widget to home screen'); time.sleep(3); shot('09-widget-dialog')
+    if not (click('Add to home screen',2) or click('Add automatically',1)): click('Add',1)
+    time.sleep(3); sh('input keyevent HOME'); time.sleep(3); shot('10-widget')
+    sh(f'am start -n {PKG}/.VoiceActivity'); time.sleep(3); shot('11-voice-permission'); sh('input keyevent BACK'); sh(f'pm grant {PKG} android.permission.RECORD_AUDIO')
+    sh(f'am force-stop {PKG}'); sh(f'am start -n {PKG}/.VoiceActivity'); time.sleep(4); shot('12-voice'); sh('input keyevent BACK')
+    for name in ('Guide','Recap','Buddy','Scam','Plans','Privacy','Report'):
+        sh(f'run-as {PKG} am start --user 0 -n {PKG}/.{name}Activity'); time.sleep(2.5); shot(f'13-{name.lower()}')
+        check(f'{name} opens',f'{name}Activity' in sh('dumpsys activity activities | grep -m1 topResumedActivity'))
+    sh('am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "KYC-expired-share-OTP" -n '+PKG+'/.ScamActivity --activity-clear-task'); time.sleep(2.5); shot('14-scam-found'); check('scam: shared message flagged',has('Fake KYC'))
+    sh(f'pm grant {PKG} android.permission.POST_NOTIFICATIONS'); sh(f'cmd role add-role-holder android.app.role.CALL_SCREENING {PKG}'); sh('input keyevent HOME')
+    adb('emu','gsm','call','5551234567'); time.sleep(5); shot('15-call'); adb('emu','gsm','cancel','5551234567')
+    check('unknown caller warning','Unknown caller' in sh('dumpsys notification --noredact | grep -i "unknown caller" | head -3'))
+    sh(f'am start -n {PKG}/.MainActivity --es tab MORE --activity-clear-task'); time.sleep(2.5); shot('16-more')
+    allcrash+=crashes()
 
-# --- The real model on fixed examples ---
-prefs(); openapp(IG); got=wait(r'sample \[Bhai.*',150); L=log(); open(f'{OUT}/log-model.txt','w').write(L)
-check('model labels examples',bool(got) and 'works=true' in L); print(L,flush=True)
-# --- Purpose buttons ---
-for app,label,expect in [(IG,'Learn something','tab Reels'),(IG,'Reply to someone','tab Message'),(IG,'Look something up','tab Search'),
-                         (YT,'Learn something','tab Shorts'),(YT,'Look something up','tab Search'),(X,'Reply to someone','tab Direct'),(X,'Look something up','tab Search')]:
-    n=app.split('.')[-1] if app!=IG else 'instagram'
-    if n=='android': n='x'
-    on=prefs(); openapp(app)
-    card=wait(r'card \[What are you here for\?\]'); time.sleep(.6)
-    if label=='Learn something': shot(f'20-{n}-purpose')
-    ok=press(label); r=wait(expect,8); time.sleep(.5); shot(f'21-{n}-{label.split()[0].lower()}')
-    check(f'{n}: {label}',bool(on and card and ok and r),str(re.findall(r'open .*',log())[-1:]))
-prefs(); openapp(IG); wait('card'); press('Nothing, take me out'); time.sleep(2)
-check('take me out',IG not in sh('dumpsys activity activities | grep -m1 topResumedActivity'))
+if PART=='app':
+    # --- The real model on fixed examples ---
+    prefs(); openapp(IG); got=wait(r'sample \[Bhai.*',150); L=log(); open(f'{OUT}/log-model.txt','w').write(L)
+    check('model labels examples',bool(got) and 'works=true' in L); print(L,flush=True)
+if PART=='focus':
+    # --- Purpose buttons ---
+    for app,label,expect in [(IG,'Learn something','tab Reels'),(IG,'Reply to someone','tab Message'),(IG,'Look something up','tab Search'),
+                             (YT,'Learn something','tab Shorts'),(YT,'Look something up','tab Search'),(X,'Reply to someone','tab Direct'),(X,'Look something up','tab Search')]:
+        n=app.split('.')[-1] if app!=IG else 'instagram'
+        if n=='android': n='x'
+        on=prefs(); openapp(app)
+        card=wait(r'card \[What are you here for\?\]'); time.sleep(.6)
+        if label=='Learn something': shot(f'20-{n}-purpose')
+        ok=press(label); r=wait(expect,8); time.sleep(.5); shot(f'21-{n}-{label.split()[0].lower()}')
+        check(f'{n}: {label}',bool(on and card and ok and r),str(re.findall(r'open .*',log())[-1:]))
+    prefs(); openapp(IG); wait('card'); press('Nothing, take me out'); time.sleep(2)
+    check('take me out',IG not in sh('dumpsys activity activities | grep -m1 topResumedActivity'))
 
 # --- Watching, skipping, limits ---
-for app,n,tab in [(IG,'instagram','Reels'),(YT,'youtube','Shorts'),(X,'x',None)]:
+for app,n,tab in [v for v in [(IG,'instagram','Reels'),(YT,'youtube','Shorts'),(X,'x',None)] if PART==v[1]]:
     prefs(feed_limit=5,friction=False,quiz=False); openapp(app); wait('card')
     press('Just scroll a little'); hint=wait(r'label \[(.*will end after.*)\]',8)
     if tab:
@@ -138,26 +141,28 @@ for app,n,tab in [(IG,'instagram','Reels'),(YT,'youtube','Shorts'),(X,'x',None)]
             check(f'{n}: 5 more, then stops again',bool(again) and '5 more' not in log())
 allcrash+=crashes()
 
-# --- Focus stays closed, with useful exits ---
-now=int(sh('date +%s'))*1000
-for app,n in [(IG,'instagram'),(YT,'youtube'),(X,'x')]:
-    prefs(focus_until=now+3600000,intent_check=False,goal='Python'); openapp(app); time.sleep(3)
-    if app!=X:
-        w=sh('wm size'); W,H=map(int,re.findall(r'(\d+)x(\d+)',w)[-1]); cnt=4 if app==IG else 3
-        tap(int(W*2.5/cnt),2265)
-    c=wait(r'card \[Focus is on\]',10); time.sleep(.7); shot(f'40-{n}-focus'); check(f'{n}: focus closes feed',bool(c))
-    if app==X:
-        check('x: focus opens messages',press('Open messages') and bool(wait('tab Direct',6)))
-        time.sleep(4); clear(); sh('input tap 100 2265'); r=wait(r'card \[Focus is on\]',20); shot('41-x-focus-again'); print(log(),flush=True); check('x: focus closes feed again',bool(r))
-prefs(paused_until=now+3600000); openapp(IG); time.sleep(5); check('pause: no card','card [' not in log())
-# --- Leaving by Home must not leave a card on the launcher ---
-prefs(); openapp(IG); wait('card'); sh('input keyevent HOME'); time.sleep(4); shot('50-home-after-card')
-# --- Quiz ---
-prefs(intent_check=False,friction=False,finite_feed=False); openapp(YT); time.sleep(3)
-W,H=map(int,re.findall(r'(\d+)x(\d+)',sh('wm size'))[-1]); tap(int(W*2.5/3),2265); q=None; end=time.time()+240
-while time.time()<end and not q:
-    time.sleep(9.5 if 'verdict LEARNING' in log()[-60:] else 2); swipe(); q=re.search(r'card \[One quick question',log())
-time.sleep(25); shot('60-quiz'); L=log(); open(f'{OUT}/log-quiz.txt','w').write(L)
-check('quiz appears',bool(q),str(re.findall(r'(?:card|button) \[.*?\]',L)[-6:]))
+if PART=='focus':
+    # --- Focus stays closed, with useful exits ---
+    now=int(sh('date +%s'))*1000
+    for app,n in [(IG,'instagram'),(YT,'youtube'),(X,'x')]:
+        prefs(focus_until=now+3600000,intent_check=False,goal='Python'); openapp(app); time.sleep(3)
+        if app!=X:
+            w=sh('wm size'); W,H=map(int,re.findall(r'(\d+)x(\d+)',w)[-1]); cnt=4 if app==IG else 3
+            tap(int(W*2.5/cnt),2265)
+        c=wait(r'card \[Focus is on\]',10); time.sleep(.7); shot(f'40-{n}-focus'); check(f'{n}: focus closes feed',bool(c))
+        if app==X:
+            check('x: focus opens messages',press('Open messages') and bool(wait('tab Direct',6)))
+            time.sleep(4); clear(); sh('input tap 100 2265'); r=wait(r'card \[Focus is on\]',20); shot('41-x-focus-again'); print(log(),flush=True); check('x: focus closes feed again',bool(r))
+    prefs(paused_until=now+3600000); openapp(IG); time.sleep(5); check('pause: no card','card [' not in log())
+    # --- Leaving by Home must not leave a card on the launcher ---
+    prefs(); openapp(IG); wait('card'); sh('input keyevent HOME'); time.sleep(4); shot('50-home-after-card')
+if PART=='quiz':
+    # --- Quiz ---
+    prefs(intent_check=False,friction=False,finite_feed=False); openapp(YT); time.sleep(3)
+    W,H=map(int,re.findall(r'(\d+)x(\d+)',sh('wm size'))[-1]); tap(int(W*2.5/3),2265); q=None; end=time.time()+240
+    while time.time()<end and not q:
+        time.sleep(9.5 if 'verdict LEARNING' in log()[-60:] else 2); swipe(); q=re.search(r'card \[One quick question',log())
+    time.sleep(25); shot('60-quiz'); L=log(); open(f'{OUT}/log-quiz.txt','w').write(L)
+    check('quiz appears',bool(q),str(re.findall(r'(?:card|button) \[.*?\]',L)[-6:]))
 allcrash+=crashes(); check('no crashes',PKG not in allcrash); open(f'{OUT}/crash.txt','w').write(allcrash)
 open(f'{OUT}/report.txt','w').write('\n'.join(report)+'\n')
