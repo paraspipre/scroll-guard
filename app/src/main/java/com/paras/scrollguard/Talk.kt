@@ -17,7 +17,8 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
@@ -42,7 +43,8 @@ object TalkModel {
 
 /** The on-device model for conversation, for understanding requests and for choosing steps. Nothing it hears is saved. */
 class Talker private constructor(private val context: Context) {
-    private val thread = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+    private val pool = ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS, LinkedBlockingQueue())
+    private val thread = pool.asCoroutineDispatcher()
     private val safety = Safety(context, Config.talkFile, 1_600_000_000L, asked = true)
     private var engine: Engine? = null
     @Volatile private var chat: Conversation? = null
@@ -207,7 +209,12 @@ class Talker private constructor(private val context: Context) {
         /** Everyone shares one model, because it is large. */
         @Synchronized fun shared(context: Context): Talker = one ?: Talker(context.applicationContext).also { one = it }
         /** Gives the memory back after three quiet minutes. */
-        private fun busy() { handler.removeCallbacks(sleep); handler.postDelayed(sleep, 3 * 60_000L) }
+        @Volatile private var used = -60_000L
+        /** The small model for the feed waits while this one works or was just asked something. Together they slow the phone down. */
+        val inUse: Boolean get() = TalkActivity.active || (one?.pool?.activeCount ?: 0) > 0 || android.os.SystemClock.elapsedRealtime() - used < 10_000
+        /** Gives the memory back at once when the feed needs it, unless someone is talking. */
+        suspend fun makeRoom() { if (!inUse) one?.close() }
+        private fun busy() { used = android.os.SystemClock.elapsedRealtime(); handler.removeCallbacks(sleep); handler.postDelayed(sleep, 3 * 60_000L) }
 
         private const val TOKENS = 4096
         /** In letters. About 4 letters make a token, but Hindi needs more tokens, so this leaves plenty of room. */

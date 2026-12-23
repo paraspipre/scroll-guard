@@ -335,7 +335,7 @@ class GuardService : AccessibilityService() {
         if (android.os.SystemClock.elapsedRealtime() < askedUntil) s.purpose = Purpose.LOOKUP
         session = s
         handler.removeCallbacks(unloadModel)
-        if (!Crew.busy) scope.launch { model.load(prefs.modelFile); model.prepare(prefs.topics) }
+        if (!Crew.busy) scope.launch { Talker.makeRoom(); model.load(prefs.modelFile); model.prepare(prefs.topics) }
         handler.removeCallbacks(tick)
         handler.postDelayed(tick, 1000)
         return s

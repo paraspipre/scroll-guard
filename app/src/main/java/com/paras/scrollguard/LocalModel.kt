@@ -29,13 +29,14 @@ class LocalModel(private val context: Context) {
 
     /** Starts the model unless the phone is hot, low on power or memory, or a start crashed before. */
     suspend fun load(file: File) = withContext(thread) {
-        if (engine != null || !file.exists()) return@withContext
+        if (engine != null || !file.exists() || Talker.inUse) return@withContext
         lastLoadTry = SystemClock.elapsedRealtime()
         safety.restReason(loading = true)?.let { Trace.log("model rests: $it"); return@withContext }
         // Some phones start the model on the graphics chip but get nonsense from it. Keep it only if it can label an easy post.
         for (backend in listOf(Backend.GPU(), Backend.CPU(threadCount = 4))) {
             if (safety.crashedBefore(backend.name)) { Trace.log("model skips ${backend.name}, it crashed before"); continue }
             if (safety.useless(backend.name)) continue
+            if (Talker.inUse) { Trace.log("model waits for the talking model"); return@withContext }
             safety.beforeStart(backend.name)
             engine = start(file, backend)
             val works = engine != null && label("Learn Python lists in this free coding lesson", emptyList(), trace = true) == Verdict.LEARNING
@@ -48,7 +49,7 @@ class LocalModel(private val context: Context) {
             runCatching { engine?.close() }
             engine = null
         }
-        if (Trace.on && engine != null) samples.forEach { label(it, emptyList(), trace = true) }
+        if (Trace.on && engine != null) samples.forEach { if (!Talker.inUse) label(it, emptyList(), trace = true) }
     }
 
     private fun start(file: File, backend: Backend): Engine? {
@@ -79,6 +80,7 @@ class LocalModel(private val context: Context) {
 
     /** Returns null when the model is missing, still loading, or gave no usable answer. */
     suspend fun classify(text: String, topics: List<String>): Verdict? = withContext(thread) {
+        if (Talker.inUse) return@withContext null
         val reason = safety.restReason(loading = false)
         when {
             reason != null -> {
