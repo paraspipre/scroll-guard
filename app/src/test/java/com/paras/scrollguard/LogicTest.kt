@@ -155,9 +155,10 @@ class LogicTest {
         fun link(said: String) = a.handle(said).open?.data.toString()
         assertEquals("https://www.google.com/search?q=weather%20in%20bangalore", link("search for weather in Bangalore"))
         assertEquals("https://www.youtube.com/results?search_query=paneer%20recipe", link("search paneer recipe on YouTube"))
-        assertEquals("https://www.google.com/search?q=cheap%20flights", link("search in Chrome for cheap flights"))
+        assertEquals("https://www.google.com/search?q=cheap%20flights", link("search in browser for cheap flights"))
+        assertEquals("Chrome isn't on this phone.", a.handle("search in Chrome for cheap flights").say)
         assertEquals("You're not allowed to watch this.", a.handle("search sexy video on youtube").say)
-        listOf("delete my photos", "remove that file", "rename the file").forEach { assertTrue(it, a.handle(it).say.startsWith("I can only find")) }
+        listOf("delete my photos", "remove that file", "rename the file").forEach { assertTrue(it, a.handle(it).say.startsWith("I only find")) }
         assertTrue(a.handle("find my aadhaar card").say.startsWith("Let me look"))
         assertTrue(a.handle("search my photos of dog").say.startsWith("Let me look"))
         assertTrue(a.handle("focus for 30 minutes").say.startsWith("Feeds are closed")); prefs.unlockAll()
