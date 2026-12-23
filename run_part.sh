@@ -8,6 +8,7 @@ sico2b|sico08b)  export SC=0.6; fonts; $P huggingface_hub jinja2 pillow 1>&2
   if [ $1 = sico2b ]; then python3 sico.py Sico-2B Xylolabs/Sico-GUI-2B-GGUF d83b74c68703e749ab827eb697b04abb99346601 Sico-GUI-2B-Q4_K_M.gguf mmproj-Q8_0.gguf; else python3 sico.py Sico-0.8B Xylolabs/Sico-GUI-0.8B-GGUF 418944d6b925c11b0c84ec0bf4e83cf043e82f1a Sico-GUI-0.8B-Q4_K_M.gguf mmproj-Q8_0.gguf; fi;;
 gemma) fonts; $P huggingface_hub litert-lm-api pillow 1>&2; python3 gemma_steps.py;;
 media) fonts; $P huggingface_hub litert-lm-api pillow gtts 1>&2; for m in image audio; do python3 media.py $m; done;;
+forms) $P huggingface_hub litert-lm-api 1>&2; python3 forms.py;;
 taste) $P huggingface_hub litert-lm-api numpy 1>&2; python3 taste.py
   for v in 0.16.1 0.17.1 0.18.1 0.19.1 0.20.1; do rm -rf t$v; pip install -q --no-deps --target t$v litert-lm-api==$v 2>/dev/null && echo "litert-lm-api $v embedding files: $(ls t$v/litert_lm | grep -c embed)" || echo "$v not on pip"; done;;
 tts) python3 --version; pip index versions kittenml 2>/dev/null | head -2; $P faster-whisper soundfile 1>&2; $P 'kittenml>=0.9.8' 1>&2 || $P git+https://github.com/KittenML/KittenTTS 1>&2; pip list 2>/dev/null | grep -i -E 'kitten|misaki|phonem|espeak'; sudo apt-get install -y -q espeak-ng >/dev/null 2>&1; python3 tts.py;;
