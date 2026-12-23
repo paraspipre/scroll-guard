@@ -156,8 +156,8 @@ class GuideActivity : PageActivity() {
         val info = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
         step(1, "Allow restricted settings", "In App info, tap the three dots at the top, then this row. No such row? Skip this step.",
             listOf("App info        ⋮", "Allow restricted settings", "Uninstall"), 1, false, "Open App info", info)
-        step(2, "Turn on the guard", "Find ScrollGuard, sometimes under Downloaded apps, and switch it on.",
-            listOf("Downloaded apps", "ScrollGuard", "Other service"), 1, true, "Open Accessibility", Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        step(2, "Turn on the guard", "Find Pixie AI, sometimes under Downloaded apps, and switch it on.",
+            listOf("Downloaded apps", "Pixie AI", "Other service"), 1, true, "Open Accessibility", Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         step(3, "Get the AI model", "One download of about ${Config.modelBytes / 1_000_000} MB on the Today screen.",
             listOf("Get the AI model", "Download", "Choose file"), 1, false, "Go to Today", Intent(this, MainActivity::class.java))
         step(4, "Turn your protection back on", "If you paused Play Protect to install this app, switch scanning on again. It protects you from harmful apps. Advanced Protection blocks apps like this one, so with it on, the guard may stop.",
@@ -213,7 +213,7 @@ object RecapCard {
             while (paint.measureText(value) > 920 && paint.textSize > 24) paint.textSize -= 2
             canvas.drawText(value, 80f, y, paint)
         }
-        text("My week with ScrollGuard", 150f, 48f, Ui.MUTED)
+        text("My week with Pixie AI", 150f, 48f, Ui.MUTED)
         val l = lines(week, goal)
         text(l[0], 400f, 200f, Ui.ACCENT, true); text(l[1], 470f, 46f, Ui.TEXT)
         text(l[2], 700f, 120f, Ui.LEARN, true); text(l[3], 770f, 46f, Ui.TEXT)
@@ -230,7 +230,7 @@ object RecapCard {
         val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, "scrollguard-week-${java.time.LocalDate.now()}.png")
             put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/ScrollGuard")
+            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Pixie AI")
         })!!
         context.contentResolver.openOutputStream(uri)!!.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         uri
@@ -256,7 +256,7 @@ data class BuddyWeek(val name: String, val day: String, val scrolled: Int, val l
 
 class BuddyActivity : PageActivity() {
     override fun build() {
-        heading("Buddy", "Swap weekly numbers with a friend who also has ScrollGuard. You send a code in any chat app. Nothing goes through a server.")
+        heading("Buddy", "Swap weekly numbers with a friend who also has Pixie AI. You send a code in any chat app. Nothing goes through a server.")
         if (!allowed("buddy")) return
         val store = Store(this)
         val week = try { store.recap(7) } finally { store.close() }
@@ -273,7 +273,7 @@ class BuddyActivity : PageActivity() {
             prefs.sp.edit().putString("my_name", typed).apply()
             val code = mine.copy(name = typed.ifEmpty { "Me" }).code()
             open(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
-                .putExtra(Intent.EXTRA_TEXT, "My ScrollGuard week. Copy this message into Buddy in your app: $code"), "Send to a friend"))
+                .putExtra(Intent.EXTRA_TEXT, "My Pixie AI week. Copy this message into Buddy in your app: $code"), "Send to a friend"))
         }
         val get = card("Add theirs")
         val paste = input("Paste your friend's message", 2)
@@ -357,7 +357,7 @@ class ScamActivity : PageActivity() {
             }.onFailure { say("No speech service found on this phone.") }
         }
         val calls = card("Warn me about unknown callers")
-        calls.note("Shows a safety reminder when a number that isn't in your contacts calls. ScrollGuard does not listen to your calls.")
+        calls.note("Shows a safety reminder when a number that isn't in your contacts calls. Pixie AI does not listen to your calls.")
         val roles = getSystemService(RoleManager::class.java)
         when {
             !roles.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING) -> calls.note("This phone doesn't support it.")
@@ -373,7 +373,7 @@ class PlansActivity : PageActivity() {
     private val names = mapOf("quiz" to "Quiz on learning posts", "skip_spoilers" to "Spoiler blocker", "recap_card" to "Weekly recap picture", "buddy" to "Buddy", "scam_check" to "Scam check")
 
     override fun build() {
-        heading("Plans", if (Config.everythingUnlocked) "Everything is unlocked while ScrollGuard is being tested." else "Payments aren't open yet.")
+        heading("Plans", if (Config.everythingUnlocked) "Everything is unlocked while Pixie AI is being tested." else "Payments aren't open yet.")
         card("Free").note("Skip junk, rage-bait, flexing and ads. Post limit, focus, goals, voice and widget.")
         card("Plus").apply {
             note("${Config.price}, planned", Ui.ACCENT)
@@ -385,7 +385,7 @@ class PlansActivity : PageActivity() {
 
 class PrivacyActivity : PageActivity() {
     override fun build() {
-        heading("Privacy", "What ScrollGuard can see, and what it does with it.")
+        heading("Privacy", "What Pixie AI can see, and what it does with it.")
         card("Reads").note("Text on screen in YouTube, Instagram and X, to find the current post, and the address and text of pages in your browser, to find adult content. That can include other text in those apps, such as an open chat. It is not saved, except for posts under Saved. Web addresses are never saved.")
         card("Looks at pictures").note("In the same apps, a picture of the screen is checked for adult content on this phone, soon after it appears and then now and again. It is never saved or sent. Turn it off under Rules.")
         card("Keeps on this phone").note("A tag, the app and the seconds watched per post. The text of saved posts. Your goal, topics and settings.")
@@ -427,7 +427,7 @@ class ReportActivity : PageActivity() {
         val on = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
             .split(":").any { ComponentName.unflattenFromString(it) == ComponentName(this, GuardService::class.java) }
         val apps = Prefs.APPS.entries.joinToString { (id, name) -> "$name ${runCatching { packageManager.getPackageInfo(id, 0).versionName }.getOrNull() ?: "not installed"}" }
-        return "ScrollGuard ${version.versionName}, rules ${Config.revision}\n${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}\n" +
+        return "Pixie AI ${version.versionName}, rules ${Config.revision}\n${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}\n" +
             "Guard on: $on, model ready: ${prefs.modelFile.exists()}\n$apps\nLast error: ${prefs.lastError.ifEmpty { "none" }}\n\nScreen report:\n${prefs.report.ifEmpty { "none" }.take(2500)}"
     }
 

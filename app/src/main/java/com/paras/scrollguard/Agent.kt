@@ -88,6 +88,7 @@ class Agent(private val service: GuardService, private val hands: Hands, private
             if (Hands.isMoney(screen.app)) return over(Hands.MONEY)
             if (screen.items.isEmpty()) { hands.rest(1200); return@repeat }
             val question = "Goal: $goal\nDone: ${done.takeLast(6).joinToString(", ").ifEmpty { "nothing" }}\nApp: $app\n" + screen.items.withIndex().joinToString("\n") { it.value.line(it.index + 1) } + "\nNext:"
+            if (hands.stopped) return false
             service.banner("Step ${n + 1}: looking")
             val answer = runBlocking { talker.quick(Config.agentSystem, question) } ?: return over("I can't think right now. Try again in a moment.")
             if (hands.stopped) return false

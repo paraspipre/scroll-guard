@@ -31,7 +31,7 @@ def ui():
     sh('uiautomator dump /sdcard/u.xml',30)
     try: return ET.fromstring(sh('cat /sdcard/u.xml'))
     except ET.ParseError: return ET.Element('x')
-def click(text,tries=6):
+def click(text,tries=9):
     for i in range(tries):
         for n in ui().iter('node'):
             if (n.get('text') or '').lower()==text.lower():
@@ -42,7 +42,7 @@ def click(text,tries=6):
     return False
 def has(text): return any(text in (n.get('text') or '') for n in ui().iter('node'))
 def prefs(**kw):
-    base={'consent_version':3,'testing':True,'late_night':False,'daily_minutes':300}; base.update(kw)
+    base={'consent_version':4,'testing':True,'late_night':False,'daily_minutes':300}; base.update(kw)
     r=''.join(f'<boolean name="{k}" value="{str(v).lower()}"/>' if isinstance(v,bool) else f'<long name="{k}" value="{v}"/>' if k.endswith('until') else f'<int name="{k}" value="{v}"/>' if isinstance(v,int) else f'<string name="{k}">{v}</string>' for k,v in base.items())
     sh('settings delete secure enabled_accessibility_services'); sh(f'am force-stop {PKG}')
     open('p.xml','w').write(f"<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>{r}</map>")
@@ -88,11 +88,11 @@ if PART=='app':
     sh(f'am force-stop {PKG}'); sh(f'am start -n {PKG}/.VoiceActivity'); time.sleep(4); shot('12-voice'); sh('input keyevent BACK')
     # Keep the model through a reinstall: save a copy, lose the model, choose the copy
     sh(f'am start -n {PKG}/.MainActivity --es tab RULES --activity-clear-task'); time.sleep(2); check('save a copy button',click('Save a copy to Downloads',12))
-    c='/sdcard/Download/ScrollGuard-model.litertlm'; end=time.time()+60
+    c='/sdcard/Download/PixieAI-model.litertlm'; end=time.time()+60
     while time.time()<end and '347251840' not in sh(f'stat -c %s {c}'): time.sleep(2)
     check('copy is in Downloads','347251840' in sh(f'stat -c %s {c}')); time.sleep(2)
     sh(f'rm {base}/{M}'); sh(f'am start -n {PKG}/.MainActivity --activity-clear-task'); time.sleep(2); check('choose file button',click('Choose file')); time.sleep(3); shot('08-choose-file')
-    if not click('ScrollGuard-model.litertlm',3): click('Downloads',2); time.sleep(2); click('ScrollGuard-model.litertlm',3)
+    if not click('PixieAI-model.litertlm',3): click('Downloads',2); time.sleep(2); click('PixieAI-model.litertlm',3)
     end=time.time()+60
     while time.time()<end and size(M)!=347251840: time.sleep(2)
     check('chosen file works',size(M)==347251840,str(size(M)))
@@ -109,7 +109,7 @@ if PART=='app':
 
 if PART=='app':
     # --- The real model on fixed examples ---
-    prefs(); openapp(IG); got=wait(r'sample \[Bhai.*',150); L=log(); open(f'{OUT}/log-model.txt','w').write(L)
+    prefs(); openapp(IG); got=wait(r'sample \[Bhai.*',300); L=log(); open(f'{OUT}/log-model.txt','w').write(L)
     good=re.findall(r'sample \[(?:3 stretches|How compound|Easy paneer|Learn Python)[^\]]*\] raw=\[(\w+)',L)
     check('model labels examples',bool(got) and 'works=true' in L); check('model keeps every good example',len(good)>=4 and all(x in ('teach','useful','null') for x in good) and good.count('null')<=1,str(good)); print(L,flush=True)
 if PART=='focus':

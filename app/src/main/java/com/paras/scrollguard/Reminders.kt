@@ -42,7 +42,7 @@ object Reminders {
         if (!manager.areNotificationsEnabled()) return
         manager.createNotificationChannel(NotificationChannel(CHANNEL, "Reminders", NotificationManager.IMPORTANCE_HIGH))
         manager.notify(id, Notification.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_mic)
+            .setSmallIcon(R.drawable.ic_pixie_small)
             .setContentTitle(title).setContentText(body).setStyle(Notification.BigTextStyle().bigText(body))
             .setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(context, id, target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE))
@@ -53,7 +53,7 @@ object Reminders {
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            "protection" -> Reminders.notify(context, 1, "Turn Play Protect back on", "If you paused it to install ScrollGuard, switch scanning on again.", Intent(context, GuideActivity::class.java))
+            "protection" -> Reminders.notify(context, 1, "Turn Play Protect back on", "If you paused it to install Pixie AI, switch scanning on again.", Intent(context, GuideActivity::class.java))
             "weekly" -> {
                 Reminders.notify(context, 2, "Your week is ready", "See what you skipped and learned.", Intent(context, RecapActivity::class.java))
                 Reminders.weekly(context)

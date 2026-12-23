@@ -32,11 +32,12 @@ jobs:
           fi
 
       - run: gradle assembleDebug
-      - run: cp app/build/outputs/apk/debug/app-debug.apk ScrollGuard.apk
+      - run: cp app/build/outputs/apk/debug/app-debug.apk PixieAI.apk && cp PixieAI.apk ScrollGuard.apk
 
       - name: Publish to the "latest" release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view latest >/dev/null 2>&1 || gh release create latest --title "ScrollGuard" --notes "Download ScrollGuard.apk and open it on your Android phone."
-          gh release upload latest ScrollGuard.apk --clobber
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "Pixie AI" --notes "Download PixieAI.apk and open it on your Android phone."
+          gh release upload latest PixieAI.apk ScrollGuard.apk --clobber
+          gh release edit latest --title "Pixie AI"

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ScrollGuard</string>
-    <string name="voice_name">Guard Voice</string>
+    <string name="app_name">Pixie AI</string>
+    <string name="voice_name">Ask Pixie</string>
     <string name="widget_description">Your goal, focus and voice buttons</string>
     <string name="service_description">Reads the current post in YouTube, Instagram and X, and the address and page in your browser. Swipes past the kinds of posts you chose to skip, goes back from adult content, and shows your limits. Pictures on screen are checked for adult content and never saved. Everything is processed on this phone.</string>
 </resources>

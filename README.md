@@ -1,11 +1,12 @@
-# ScrollGuard
+# Pixie AI
 
-An Android app that cuts doomscrolling in YouTube Shorts, Instagram Reels and X, using an AI model that runs on the phone.
+An AI assistant that lives on your Android phone. It cuts doomscrolling in YouTube Shorts, Instagram and X, and does things for you in other apps. The AI models run on the phone.
+Earlier versions were called ScrollGuard, and the repository and package still carry that name.
 Needs Android 12 or newer and a 64-bit phone.
 
 ## Install
 
-**[Download ScrollGuard.apk](https://github.com/paraspipre/scroll-guard/releases/download/latest/ScrollGuard.apk)** (Android 12 or newer)
+**[Download PixieAI.apk](https://github.com/paraspipre/scroll-guard/releases/download/latest/PixieAI.apk)** (Android 12 or newer)
 
 ![Three steps: tap Download, allow your browser to install apps, and if Android warns you tap More details and Install anyway](docs/install.svg)
 
@@ -37,7 +38,7 @@ then set `latest_version_code` and `latest_version_name` in the same file so the
 ## Folder structure
 
 ```
-ScrollGuard/
+scroll-guard/
   settings.gradle.kts
   build.gradle.kts                      <- the short one (2 plugins)
   gradle.properties
@@ -91,7 +92,7 @@ ScrollGuard/
 
 ## Try it on your phone
 
-1. Open the `ScrollGuard` folder in Android Studio and let it sync.
+1. Open the `scroll-guard` folder in Android Studio and let it sync.
 2. Connect your phone with USB debugging on and press Run.
 3. In the app: agree, turn on the guard, download the model.
 
@@ -99,7 +100,7 @@ ScrollGuard/
 
 1. Put the folder in a **public** GitHub repo, on the `main` branch.
 2. The Build APK action runs by itself and publishes the app.
-3. Share: `https://github.com/paraspipre/scroll-guard/releases/download/latest/ScrollGuard.apk`
+3. Share: `https://github.com/paraspipre/scroll-guard/releases/download/latest/PixieAI.apk`
 
 Friends open the link, allow installs from their browser, and follow the setup screen.
 Play Protect may warn them because the app is not from the Play Store.

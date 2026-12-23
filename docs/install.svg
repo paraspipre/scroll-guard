@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" width="720" role="img" aria-label="How to install ScrollGuard in three steps" font-family="system-ui,sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" width="720" role="img" aria-label="How to install Pixie AI in three steps" font-family="system-ui,sans-serif">
 <style>
 .s{opacity:0;animation:show 18s infinite}
 .f{animation:move 18s infinite ease-in-out}
@@ -12,11 +12,11 @@
 <text x="48" y="150" fill="#f7f3fc" font-size="32" font-weight="600">1. Open the link and</text>
 <text x="48" y="192" fill="#f7f3fc" font-size="32" font-weight="600">tap Download</text>
 <rect   x="440" y="90" width="200" height="56" rx="16" fill="#372f4b"/>
-<text x="458" y="124" fill="#f7f3fc" font-size="16">ScrollGuard.apk</text>
+<text x="458" y="124" fill="#f7f3fc" font-size="16">PixieAI.apk</text>
 <rect class="h" style="animation-delay:0s" x="440" y="166" width="200" height="56" rx="16" fill="#372f4b"/>
 <text x="458" y="200" fill="#f7f3fc" font-size="16">Download</text>
 <rect   x="440" y="242" width="200" height="56" rx="16" fill="#372f4b"/>
-<text x="458" y="276" fill="#f7f3fc" font-size="16">30 MB</text>
+<text x="458" y="276" fill="#f7f3fc" font-size="16">100 MB</text>
 <circle class="f" style="animation-delay:0s" cx="630" cy="196" r="15" fill="#fff" fill-opacity=".85"/></g>
 <g class="s s1" style="animation-delay:6s"><rect x="420" y="40" width="240" height="340" rx="30" fill="#251f33"/>
 <text x="48" y="150" fill="#f7f3fc" font-size="32" font-weight="600">2. Allow your</text>

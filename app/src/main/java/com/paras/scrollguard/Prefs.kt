@@ -62,7 +62,7 @@ class Prefs(private val context: Context) {
     }
 
     companion object {
-        const val CONSENT = 3
+        const val CONSENT = 4
         const val YOUTUBE = "com.google.android.youtube"
         const val INSTAGRAM = "com.instagram.android"
         const val X = "com.twitter.android"

@@ -131,18 +131,18 @@ class MainActivity : ComponentActivity() {
     // ---- First open ----
 
     private fun renderWelcome() {
-        page.addView(Ui.text(this, "Your feed should have an end.", 34f, bold = true), Ui.full(this, 28))
+        page.addView(Ui.text(this, "Hi, I'm Pixie.", 34f, bold = true), Ui.full(this, 28))
         page.addView(
-            Ui.text(this, "ScrollGuard skips junk in YouTube Shorts, Instagram and X, blocks adult content, and stops you when you've had enough.", 17f, Ui.MUTED),
+            Ui.text(this, "I live on this phone. I skip junk in YouTube Shorts, Instagram and X, block adult content, and stop you when you've had enough. And when you ask, I do things for you in other apps.", 17f, Ui.MUTED),
             Ui.full(this, 12)
         )
         val facts = card("How it uses Accessibility")
         fact(facts, "Reads", "Text on screen in YouTube, Instagram and X, and the address and text of pages in your browser. This can include other text in those apps. It gets no events from any other app.")
         fact(facts, "Looks at", "Pictures in those apps, to find adult content. They are checked on this phone, then forgotten. Chats are left out where they can be recognised. You can turn this off in Rules.")
         fact(facts, "Does", "Swipes past posts you chose to skip, goes back from adult content, and shows full-screen reminders. This may go against those apps' terms, so there could be a risk to your account.")
-        fact(facts, "When you ask ${Config.assistantName}", "Taps, scrolls and types in the app that's open, sends a WhatsApp message or makes a call. It checks with you before sending or calling, never deletes, and stays out of payment apps.")
+        fact(facts, "When you ask ${Config.assistantName}", "Reads the screen that's open, taps, scrolls and types, fills in forms, replies, sends messages, makes calls and reads your notifications. It checks with you before it sends, submits or calls, unless you switch that off. It never deletes, and stays out of payment apps.")
         fact(facts, "Keeps", "A tag and time per post, and the text of posts it saves for you. All on this phone.")
-        fact(facts, "Sends", "Nothing you view. The internet is used to download the AI model and to check GitHub for new rules.")
+        fact(facts, "Sends", "Nothing you view. The internet is used to download the AI models, to check GitHub for new rules, and to open web pages when you ask for research or prices. Those websites then see your search, as in a browser.")
         fact(facts, "Listens", "Only while the voice popup says Listening, unless you turn on \"${Config.wakeTitle}\". Without offline speech installed, your phone's speech service may process your voice online.")
         page.addView(Ui.button(this, "I understand and agree", primary = true) {
             prefs.consented = true
@@ -169,7 +169,7 @@ class MainActivity : ComponentActivity() {
         }
         page.addView(LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(Ui.text(this@MainActivity, "ScrollGuard", 22f, bold = true), Ui.share(this@MainActivity))
+            addView(Ui.text(this@MainActivity, "Pixie AI", 22f, bold = true), Ui.share(this@MainActivity))
             addView(Ui.text(this@MainActivity, state.first, 13f, state.second, bold = true).apply {
                 background = Ui.shape(this@MainActivity, Ui.CARD, 20)
                 setPadding(dp(14), dp(7), dp(14), dp(7))
@@ -209,7 +209,7 @@ class MainActivity : ComponentActivity() {
 
     private fun renderGuardSetup() {
         val card = card("Turn on the guard")
-        note(card, "Find ScrollGuard in the list and switch it on.")
+        note(card, "Find Pixie AI in the list and switch it on.")
         card.addView(Ui.button(this, "Open Accessibility", primary = true) {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }, Ui.full(this, 14))
@@ -347,8 +347,8 @@ class MainActivity : ComponentActivity() {
         if (prefs.modelFile.exists()) {
             val model = card("AI model")
             note(model, "Already on this phone. App updates keep it. Uninstalling deletes it, so save a copy first if you plan to reinstall. The copy needs as much space again.")
-            model.addView(Ui.button(this, "Save a copy to Downloads") { saveCopy(prefs.modelFile, "ScrollGuard-model.litertlm") }, Ui.full(this, 14))
-            if (TalkModel.ready(this)) model.addView(Ui.button(this, "Save the talking model too") { saveCopy(TalkModel.file(this), "ScrollGuard-talking-model.litertlm") }, Ui.full(this, 10))
+            model.addView(Ui.button(this, "Save a copy to Downloads") { saveCopy(prefs.modelFile, "PixieAI-model.litertlm") }, Ui.full(this, 14))
+            if (TalkModel.ready(this)) model.addView(Ui.button(this, "Save the talking model too") { saveCopy(TalkModel.file(this), "Pixie AI-talking-model.litertlm") }, Ui.full(this, 10))
         }
 
         val test = card("Testing")

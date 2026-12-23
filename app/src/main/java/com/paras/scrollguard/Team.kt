@@ -56,7 +56,7 @@ object Plans {
 
     /** Requests with several parts, or for something that only the team can do. */
     fun isOne(said: String): Boolean {
-        val s = Hands.squash(said).replace(Regex("^((hey|ok|okay) )?(${Regex.escape(Config.assistantName.lowercase())}|pixi|pixy) "), "").replace(Regex("^(please|can you|could you) "), "")
+        val s = Hands.squash(said).replace(Regex("^((hey|ok|okay) )?(${Regex.escape(Config.assistantName.lowercase())}|pixi|pixy) (ai )?"), "").replace(Regex("^(please|can you|could you) "), "")
         if (Regex("^(research|do some research|compare (the )?prices?|compare (the )?cost|find out|which (one )?is cheaper|what did i miss|what have i missed|did i miss anything|check (what i missed|my notifications)|(find|get)( me)? the (best|cheapest|lowest) price|price (check|compare))\\b").containsMatchIn(s)) return true
         if (Regex("^(turn|start|set|stop|pause|end)\\b.*\\b(focus|guard|goal)\\b").containsMatchIn(s)) return false
         if (Regex("\\b(and|then) (also )?(set a reminder|remind me)\\b").containsMatchIn(s)) return true

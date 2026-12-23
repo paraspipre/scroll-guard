@@ -39,7 +39,7 @@ class MissionService : Service() {
             val steps = Crew.now?.steps.orEmpty()
             val at = steps.indexOfFirst { it.state == Progress.State.WORKING }
             val text = if (at < 0) "Making a plan" else (if (steps.size > 1) "${at + 1} of ${steps.size}: " else "") + steps[at].let { it.note.ifEmpty { it.duty.line() } }
-            return Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_mic).setContentTitle(TITLE).setContentText(text).setOngoing(true).setOnlyAlertOnce(true).setProgress(0, 0, true)
+            return Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_pixie_small).setContentTitle(TITLE).setContentText(text).setOngoing(true).setOnlyAlertOnce(true).setProgress(0, 0, true)
                 .setContentIntent(PendingIntent.getActivity(context, ID, Intent(context, MissionActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE))
                 .addAction(Notification.Action.Builder(null, "Stop", PendingIntent.getService(context, ID, Intent(context, MissionService::class.java).setAction(STOP), PendingIntent.FLAG_IMMUTABLE)).build())
                 .build()

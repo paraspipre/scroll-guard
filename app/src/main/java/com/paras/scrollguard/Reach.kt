@@ -22,7 +22,7 @@ sealed interface Reach {
 
         /** Keeps capital letters, because the text of a message should stay as it was said. */
         private fun tidy(spoken: String) = spoken.trim().replace(Regex("\\s+"), " ").trimEnd('.', ' ')
-            .replace(rx("^(hey |hi |ok |okay )?(${Regex.escape(Config.assistantName)}|pixi|pixy|picsy)\\b[, ]*"), "")
+            .replace(rx("^(hey |hi |ok |okay )?(${Regex.escape(Config.assistantName)}|pixi|pixy|picsy)\\b( ai\\b)?[, ]*"), "")
             .replace(rx("^(please|can you|could you|will you)\\s+(please\\s+)?"), "").replace(rx("\\s+(please|for me)$"), "").trim()
 
         fun parse(spoken: String): Reach? {

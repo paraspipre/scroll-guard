@@ -94,7 +94,7 @@ class GuardWidget : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_state, when {
                     prefs.isFocused -> "Focus is on"
                     prefs.isPaused -> "Paused"
-                    else -> "ScrollGuard"
+                    else -> "Pixie AI"
                 })
                 views.setOnClickPendingIntent(R.id.widget_line, PendingIntent.getActivity(
                     context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE

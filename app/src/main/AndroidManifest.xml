@@ -45,7 +45,7 @@
 
     <application
         android:allowBackup="false"
-        android:icon="@drawable/ic_launcher"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:theme="@style/Guard">
 
@@ -61,12 +61,12 @@
             </intent-filter>
         </activity>
 
-        <!-- Has its own launcher icon, so "Hey Google, open Guard Voice" works hands-free. -->
+        <!-- Has its own launcher icon, so "Hey Google, open Ask Pixie" works hands-free. -->
         <activity
             android:name=".VoiceActivity"
             android:excludeFromRecents="true"
             android:exported="true"
-            android:icon="@drawable/ic_launcher"
+            android:icon="@mipmap/ic_launcher"
             android:label="@string/voice_name"
             android:launchMode="singleTask"
             android:taskAffinity=""

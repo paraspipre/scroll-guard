@@ -14,7 +14,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ScrollGuard"
+rootProject.name = "PixieAI"
 include(":app")
 
 // Stand-in feeds for automatic tests. Never part of the app people install.

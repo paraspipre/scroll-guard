@@ -309,7 +309,7 @@ class Assistant(private val context: Context) {
         fun clean(spoken: String): String {
             val name = Config.assistantName.lowercase()
             return spoken.lowercase().replace(Regex("[?!,]|\\.$"), " ").replace(Regex("\\s+"), " ").trim()
-                .replace(Regex("^(hey|hi|ok|okay)?\\s*(${Regex.escape(name)}|pixi|pixy|picsy)\\b\\s*"), "")
+                .replace(Regex("^(hey|hi|ok|okay)?\\s*(${Regex.escape(name)}|pixi|pixy|picsy)\\b( ai\\b)?\\s*"), "")
                 .replace(Regex("^(please|can you|could you|will you)\\s+(please\\s+)?"), "").replace(Regex("\\s+(please|for me)$"), "").replace(Regex("^(google|search) (karo|kar do|kardo|kijiye)\\b"), "$1").trim()
         }
 

@@ -96,6 +96,8 @@ class GuardService : AccessibilityService() {
 
     /** Shows what the agent is doing, with a Stop button. Null removes it. */
     fun banner(text: String?) {
+        // After Stop, nothing may look as if it still went on.
+        if (text != null && hands?.stopped == true) return
         if (text != null) Trace.log("banner [$text]")
         handler.post { if (::overlay.isInitialized) if (text == null) overlay.clearBanner() else overlay.banner(text, listOf("Stop" to ::halt)) }
     }
