@@ -54,6 +54,12 @@ ScrollGuard/
         Safety.kt          heat, battery, memory and crash limits
         Pages.kt           guide, recap, buddy, scam check, plans, privacy, reports
         Reminders.kt       notifications and the unknown-caller warning
+        Adult.kt           adult words and addresses
+        PictureCheck.kt    adult picture check
+        Assistant.kt       understands requests, searches, opens apps
+        Finder.kt          finds photos and files, read only
+        Wake.kt            listens for the wake phrase
+        PixieActivity.kt   assistant setup
         Prefs.kt           settings and defaults
         Commands.kt        goal, focus, pause and spoken sentences
         VoiceActivity.kt   the voice popup
@@ -92,6 +98,13 @@ Raise `versionCode` in `app/build.gradle.kts` for each update.
 - Saved posts reopen through a search, because Android does not expose the post's link.
 - Scam check reads what you type, paste or say. It can't listen to calls.
 - No payments exist. `everything_unlocked` in `remote/config.json` gives everyone Plus.
+
+- Adult content is found by address, words and a picture check. It can still miss some, and now and then flag a harmless picture. Private tabs can't be picture-checked. Apps other than browsers, YouTube, Instagram and X are not covered: use the family DNS in Rules for those.
+- The wake phrase works while the screen is on. After a restart, open the app once.
+
+## Models and libraries
+
+Qwen3 0.6B (Apache-2.0), [Marqo/nsfw-image-detection-384](https://huggingface.co/Marqo/nsfw-image-detection-384) converted to 8-bit ONNX (Apache-2.0), Vosk small English (Apache-2.0), Google ML Kit text recognition and image labeling.
 
 ## Tests
 

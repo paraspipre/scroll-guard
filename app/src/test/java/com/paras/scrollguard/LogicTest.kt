@@ -148,6 +148,47 @@ class LogicTest {
         assertTrue(PictureCheck.pieces(Rect(0, 0, 0, 0)).isEmpty())
     }
 
+    @Test fun assistantUnderstands() {
+        assertEquals("find my aadhaar card", Assistant.clean("Hey Pixie, please find my Aadhaar card."))
+        assertEquals("open whatsapp", Assistant.clean("open WhatsApp for me"))
+        val a = Assistant(context)
+        fun link(said: String) = a.handle(said).open?.data.toString()
+        assertEquals("https://www.google.com/search?q=weather%20in%20bangalore", link("search for weather in Bangalore"))
+        assertEquals("https://www.youtube.com/results?search_query=paneer%20recipe", link("search paneer recipe on YouTube"))
+        assertEquals("https://www.google.com/search?q=cheap%20flights", link("search in Chrome for cheap flights"))
+        assertEquals("You're not allowed to watch this.", a.handle("search sexy video on youtube").say)
+        listOf("delete my photos", "remove that file", "rename the file").forEach { assertTrue(it, a.handle(it).say.startsWith("I can only find")) }
+        assertTrue(a.handle("find my aadhaar card").say.startsWith("Let me look"))
+        assertTrue(a.handle("search my photos of dog").say.startsWith("Let me look"))
+        assertTrue(a.handle("focus for 30 minutes").say.startsWith("Feeds are closed")); prefs.unlockAll()
+        assertTrue(a.handle("show me more fitness").say.contains("fitness"))
+    }
+
+    @Test fun appNames() {
+        val apps = listOf("WhatsApp", "Instagram", "Google Pay", "YouTube", "YouTube Music", "Phone", "X")
+        fun app(s: String) = Assistant.bestApp(s, apps)
+        assertEquals("WhatsApp", app("whats app")); assertEquals("YouTube", app("youtube")); assertEquals("Instagram", app("instagran"))
+        assertEquals("Google Pay", app("google pay")); assertEquals("X", app("x")); assertNull(app("netflix"))
+    }
+
+    @Test fun documentsAreRecognised() {
+        assertEquals("Aadhaar card", Finder.tagOf("GOVERNMENT OF INDIA\nTest Name\nDOB: 01/01/2000\n1234 5678 9012"))
+        assertEquals("PAN card", Finder.tagOf("INCOME TAX DEPARTMENT Permanent Account Number"))
+        assertEquals("", Finder.tagOf("Dinner menu 1200 1300 1400"))
+        val words = Finder.wordsOf("Name RAVI 1234 5678 9012 ABCDE1234F call 98x7")
+        assertEquals(listOf("name", "ravi", "call"), words)
+        val day = java.time.LocalDate.of(2026, 12, 23)
+        Finder.Ask.from("my adhar card", day).let { assertEquals("Aadhaar card", it.document?.name); assertTrue(it.words.isEmpty()) }
+        Finder.Ask.from("screenshots from yesterday", day).let { assertTrue(it.screenshot); assertEquals(Kind.PHOTO, it.kind); assertEquals(86_400_000L, it.until!! - it.from!!) }
+        assertEquals(listOf("dog"), Finder.Ask.from("photo of my dog", day).words)
+    }
+
+    @Test fun wakePhrase() {
+        assertTrue(WakeEar.matches("""{"text":"hey pixie","result":[{"word":"hey","conf":0.95},{"word":"pixie","conf":1.0}]}"""))
+        assertFalse(WakeEar.matches("""{"text":"hey pixie","result":[{"word":"hey","conf":0.4},{"word":"pixie","conf":1.0}]}"""))
+        assertFalse(WakeEar.matches("""{"text":"[unk]"}""")); assertFalse(WakeEar.matches("""{"text":""}"""))
+    }
+
     private fun item(text: String, ad: Boolean = false) = FeedItem("k", text, ad, Rect())
 
     @Test fun rules() {

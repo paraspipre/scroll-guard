@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [app, focus, instagram, youtube, x, quiz, adult]
+        part: [app, focus, instagram, youtube, x, quiz, adult, pixie]
     env:
       PART: ${{ matrix.part }}
     steps:
@@ -42,6 +42,18 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Record test speech
+        if: matrix.part == 'pixie'
+        run: |
+          sudo apt-get install -y -q espeak-ng ffmpeg fonts-dejavu-core >/dev/null; pip install -q gtts pillow
+          python3 - <<'P'
+          from gtts import gTTS
+          import subprocess
+          talk = "They know what to do about the money. Hey bro, where are you going tonight. Can you pass me the salt please. He may go to the market."
+          for name, text in (("talk", talk), ("call", "The movie was really good yesterday. Hey Pixie.")):
+              gTTS(text, lang="en", tld="co.in").save(name + ".mp3")
+              subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", name + ".mp3", "-af", "adelay=1000,apad=pad_dur=3", "-ar", "16000", "-ac", "1", "-f", "s16le", name + ".pcm"], check=True)
+          P
       - uses: reactivecircus/android-emulator-runner@v2
         timeout-minutes: 28
         continue-on-error: true

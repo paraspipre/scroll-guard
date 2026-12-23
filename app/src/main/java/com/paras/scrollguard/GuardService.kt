@@ -53,6 +53,12 @@ private class Session(val app: String, val earlierSeconds: Int) {
 }
 
 class GuardService : AccessibilityService() {
+    companion object {
+        /** Set while the guard is on. */
+        @Volatile var current: GuardService? = null
+            private set
+    }
+
     private lateinit var prefs: Prefs
     private lateinit var store: Store
     private lateinit var overlay: Overlay
@@ -79,6 +85,7 @@ class GuardService : AccessibilityService() {
     }
 
     override fun onServiceConnected() {
+        current = this
         prefs = Prefs(this)
         store = Store(this)
         overlay = Overlay(this)
@@ -102,6 +109,7 @@ class GuardService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
+        current = null
         handler.removeCallbacksAndMessages(null)
         if (::overlay.isInitialized) overlay.hideAll()
         if (::model.isInitialized) CoroutineScope(Dispatchers.Default).launch { model.unload() }

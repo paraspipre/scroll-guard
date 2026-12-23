@@ -58,7 +58,10 @@ class ReminderReceiver : BroadcastReceiver() {
                 Reminders.notify(context, 2, "Your week is ready", "See what you skipped and learned.", Intent(context, RecapActivity::class.java))
                 Reminders.weekly(context)
             }
-            Intent.ACTION_BOOT_COMPLETED -> Reminders.weekly(context)
+            Intent.ACTION_BOOT_COMPLETED -> {
+                Reminders.weekly(context)
+                if (Prefs(context).sp.getBoolean(WakeService.KEY, false)) WakeService.askToOpen(context)
+            }
         }
     }
 }

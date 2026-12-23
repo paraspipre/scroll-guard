@@ -43,6 +43,11 @@ object Config {
             for (i in 0 until words.length()) require(words.getString(i).trim().length >= 3)
         }
         require(adult.getDouble("picture_limit") in 0.5..1.0)
+        val wake = json.getJSONObject("wake")
+        require(URL(wake.getString("url")).let { it.protocol == "https" && it.host in setOf("huggingface.co", "github.com") })
+        require(Regex("[A-Za-z0-9._-]+").matches(wake.getString("folder")) && wake.getString("sha256").length == 64)
+        val documents = json.getJSONArray("documents")
+        for (i in 0 until documents.length()) Regex(documents.getJSONObject(i).optString("pattern"))
         val model = json.getJSONObject("model")
         require(URL(model.getString("url")).let { it.protocol == "https" && it.host in setOf("huggingface.co", "github.com") })
         require(Regex("[A-Za-z0-9._-]+").matches(model.getString("file")))
@@ -66,9 +71,15 @@ object Config {
                 connection.readTimeout = 10_000
                 val text = try {
                     connection.inputStream.use { input ->
-                        val bytes = input.readNBytes(300_000)
-                        require(bytes.size < 300_000)
-                        String(bytes)
+                        val out = java.io.ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        while (true) {
+                            val n = input.read(buffer)
+                            if (n < 0) break
+                            out.write(buffer, 0, n)
+                            require(out.size() < 300_000)
+                        }
+                        out.toString("UTF-8")
                     }
                 } finally { connection.disconnect() }
                 val fresh = JSONObject(text)
@@ -110,6 +121,22 @@ object Config {
     val browsers: Map<String, List<String>>
         get() = adult.optJSONObject("browsers")?.let { b -> b.keys().asSequence().associateWith { strings(b.optJSONArray(it)) } }.orEmpty()
     val pictureLimit: Float get() = adult.optDouble("picture_limit", 0.85).toFloat()
+
+    private val wake: JSONObject get() = data.optJSONObject("wake") ?: JSONObject()
+    val wakePhrase: String get() = wake.optString("phrase", "hey pixie")
+    val assistantName: String get() = wakePhrase.substringAfterLast(' ').replaceFirstChar { it.uppercase() }
+    val wakeConfidence: Double get() = wake.optDouble("confidence", 0.8)
+    val wakeFolder: String get() = wake.optString("folder")
+    val wakeUrl: String get() = wake.optString("url")
+    val wakeHash: String get() = wake.optString("sha256")
+
+    class Document(val name: String, val say: List<String>, val text: List<String>, val pattern: Regex?, val with: List<String>)
+    val documents: List<Document>
+        get() = data.optJSONArray("documents")?.let { a ->
+            (0 until a.length()).map { a.getJSONObject(it).let { d ->
+                Document(d.getString("name"), strings(d.getJSONArray("say")), strings(d.getJSONArray("text")), d.optString("pattern").takeIf { p -> p.isNotEmpty() }?.let(::Regex), strings(d.optJSONArray("with")))
+            } }
+        }.orEmpty()
 
     private val prompt: JSONObject get() = data.optJSONObject("prompt") ?: JSONObject()
     val promptSystem: String get() = prompt.optString("system")

@@ -1,7 +1,7 @@
 {
-  "revision": 2,
-  "latest_version_code": 8,
-  "latest_version_name": "2.1",
+  "revision": 3,
+  "latest_version_code": 9,
+  "latest_version_name": "2.2",
   "apk_url": "https://github.com/paraspipre/scroll-guard/releases/download/latest/ScrollGuard.apk",
   "message": "",
   "disabled_apps": [],
@@ -91,6 +91,26 @@
     "chat_id_parts": ["direct_thread", "thread_message", "message_list", "row_thread", "message_composer", "dm_"],
     "picture_limit": 0.88
   },
+  "wake": {
+    "phrase": "hey pixie",
+    "confidence": 0.8,
+    "folder": "vosk-model-small-en-us-0.15",
+    "url": "https://huggingface.co/rhasspy/vosk-models/resolve/main/en/vosk-model-small-en-us-0.15.zip",
+    "bytes": 41205931,
+    "sha256": "30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498"
+  },
+  "documents": [
+    {"name": "Aadhaar card", "say": ["aadhaar", "aadhar", "adhaar", "adhar", "aadhaar card", "adar card", "aadar card", "other card"], "text": ["aadhaar", "aadhar", "uidai", "unique identification authority"], "pattern": "\\b\\d{4} \\d{4} \\d{4}\\b", "with": ["government of india", "dob", "male", "female", "year of birth"]},
+    {"name": "PAN card", "say": ["pan card", "pancard", "pan"], "text": ["income tax department", "permanent account number"]},
+    {"name": "Passport", "say": ["passport"], "text": ["republic of india passport", "passport no", "place of issue"]},
+    {"name": "Driving licence", "say": ["driving licence", "driving license", "licence", "license", "dl"], "text": ["driving licence", "driving license", "transport department", "union of india driving"]},
+    {"name": "Voter ID", "say": ["voter id", "voter card", "election card"], "text": ["election commission of india", "elector photo identity"]},
+    {"name": "Marksheet", "say": ["marksheet", "mark sheet", "marks card", "grade card", "report card"], "text": ["statement of marks", "marks obtained", "grade card", "marksheet"]},
+    {"name": "Ticket", "say": ["ticket", "boarding pass"], "text": ["boarding pass", "pnr", "e-ticket", "seat no"]},
+    {"name": "Bill", "say": ["bill", "invoice", "receipt"], "text": ["invoice", "tax invoice", "receipt", "amount due", "grand total"]},
+    {"name": "Resume", "say": ["resume", "cv"], "text": ["work experience", "curriculum vitae"]},
+    {"name": "Insurance", "say": ["insurance", "policy"], "text": ["policy number", "sum insured", "insurance company"]}
+  ],
   "scam": [
     {"name": "Fake police or digital arrest", "words": ["digital arrest", "cbi", "customs", "narcotics", "money laundering", "arrest warrant", "stay on the call", "do not tell anyone", "police station se"], "advice": "Police never arrest anyone on a call. Hang up."},
     {"name": "Fake KYC or bank call", "words": ["kyc", "account will be blocked", "account block", "card block", "update your pan", "reward points expire", "khata band"], "advice": "Hang up and call the number printed on your bank card."},

@@ -22,6 +22,7 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
     private lateinit var heard: TextView
     private lateinit var reply: TextView
     private lateinit var again: TextView
+    private lateinit var list: LinearLayout
     private var recognizer: SpeechRecognizer? = null
     private var onDevice = false
     private var speech: TextToSpeech? = null
@@ -39,6 +40,7 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
         val pad = Ui.dp(this, 24)
         heard = Ui.text(this, "", 26f, bold = true)
         reply = Ui.text(this, "", 17f, Ui.MUTED)
+        list = Ui.column(this)
         again = Ui.button(this, "Talk again", primary = true) { start() }
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -47,12 +49,13 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
             setPadding(pad, pad, pad, pad)
             addView(heard, Ui.full(this@VoiceActivity))
             addView(reply, Ui.full(this@VoiceActivity, 10))
+            addView(list, Ui.full(this@VoiceActivity))
             addView(again, Ui.full(this@VoiceActivity, 22))
         })
         speech = TextToSpeech(this) { status -> speechReady = status == TextToSpeech.SUCCESS }
         speech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) { handler.removeCallbacks(close) }
-            override fun onDone(utteranceId: String?) { handler.postDelayed(close, 1200) }
+            override fun onDone(utteranceId: String?) { if (utteranceId == "reply") handler.postDelayed(close, 1200) }
             @Deprecated("Required by Android")
             override fun onError(utteranceId: String?) { handler.postDelayed(close, 3000) }
         })
@@ -61,12 +64,22 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
             finish()
             return
         }
-        start()
+        WakeService.pause()
+        // Automatic tests have no voice. This works only while testing is switched on.
+        val typed = intent.getStringExtra("say")
+        if (Trace.on && typed != null) answer(typed) else start()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val typed = intent.getStringExtra("say")
+        if (Trace.on && typed != null) answer(typed) else start()
     }
 
     private fun start() {
         handler.removeCallbacks(close)
         speech?.stop()
+        list.removeAllViews()
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             onDevice = SpeechRecognizer.isOnDeviceRecognitionAvailable(this)
             listen()
@@ -84,7 +97,7 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
             return
         }
         heard.text = "Listening..."
-        reply.text = "Try: focus for 30 minutes"
+        reply.text = "Try: find my Aadhaar card, or open WhatsApp"
         recognizer = (if (onDevice) SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
         else SpeechRecognizer.createSpeechRecognizer(this)).apply {
             setRecognitionListener(this@VoiceActivity)
@@ -107,12 +120,49 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
     override fun onResults(results: Bundle?) {
         val said = words(results)
         if (said.isEmpty()) { onError(SpeechRecognizer.ERROR_NO_MATCH); return }
+        answer(said)
+    }
+
+    /** Looking through files can take a moment, so it happens off the main thread. */
+    private fun answer(said: String) {
         heard.text = said
-        val answer = Commands(this).run(said)
+        reply.text = "One moment..."
+        list.removeAllViews()
+        Thread {
+            val result = runCatching { Assistant(this).handle(said) }.getOrElse { Trace.log("assistant failed ${it.javaClass.simpleName} ${it.message?.take(80)}"); Reply("Something went wrong. Try again.") }
+            runOnUiThread { if (!isDestroyed) show(result) }
+        }.start()
+    }
+
+    private fun show(result: Reply) {
+        Trace.log("reply [${result.say}] open=${result.open?.data ?: result.open?.component?.packageName} choices=${result.choices.size}")
         GuardWidget.refresh(this)
-        reply.text = answer
-        handler.postDelayed(close, 6000)
-        if (speechReady) speech?.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "reply")
+        reply.text = result.say
+        result.choices.forEach { found -> list.addView(choice(found), Ui.full(this, 10)) }
+        // A list waits for a tap.
+        if (result.choices.isEmpty()) handler.postDelayed(close, if (result.open != null) 2500 else 6000)
+        if (speechReady) speech?.speak(result.say, TextToSpeech.QUEUE_FLUSH, null, if (result.choices.isEmpty()) "reply" else "list")
+        result.open?.let(::go)
+    }
+
+    private fun go(open: Intent) {
+        runCatching { startActivity(open) }.onFailure { reply.text = "No app on this phone can open that." }
+    }
+
+    private fun choice(found: Found) = LinearLayout(this).apply {
+        gravity = android.view.Gravity.CENTER_VERTICAL
+        background = Ui.pressable(this@VoiceActivity, Ui.RAISED, 14)
+        val pad = Ui.dp(this@VoiceActivity, 10)
+        setPadding(pad, pad, pad, pad)
+        isClickable = true
+        isFocusable = true
+        val size = Ui.dp(this@VoiceActivity, 52)
+        val picture = android.widget.ImageView(this@VoiceActivity).apply { scaleType = android.widget.ImageView.ScaleType.CENTER_CROP }
+        addView(picture, LinearLayout.LayoutParams(size, size).apply { marginEnd = pad })
+        val day = java.text.DateFormat.getDateInstance().format(java.util.Date(found.date))
+        addView(Ui.text(this@VoiceActivity, "${found.tag.ifEmpty { found.name }}\n$day", 14f).apply { maxLines = 3 }, Ui.share(this@VoiceActivity))
+        setOnClickListener { go(Finder.view(found)); handler.postDelayed(close, 500) }
+        Thread { runCatching { contentResolver.loadThumbnail(found.uri, android.util.Size(size, size), null) }.onSuccess { runOnUiThread { picture.setImageBitmap(it) } } }.start()
     }
 
     override fun onError(error: Int) {
@@ -138,6 +188,7 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
         handler.removeCallbacksAndMessages(null)
         recognizer?.destroy()
         speech?.shutdown()
+        WakeService.resume()
         super.onDestroy()
     }
 }
