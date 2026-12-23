@@ -66,6 +66,8 @@ open class Download(private val url: () -> String, private val bytes: () -> Long
                     return "The file arrived damaged, so I deleted it. Tap Download to try again."
                 }
                 return if (part.renameTo(model)) "" else "The model downloaded but could not be saved. Check your free space."
+            } catch (e: WrongFile) {
+                return "The file on the server has changed, so I didn't download it. Check for new rules in More, then try again."
             } catch (e: ServerRefused) {
                 return "The server refused the download (code ${e.code}). Try the browser instead."
             } catch (e: IOException) {
@@ -93,6 +95,7 @@ open class Download(private val url: () -> String, private val bytes: () -> Long
         return digest.digest().joinToString("") { "%02x".format(it) } == expected
     }
 
+    private class WrongFile : Exception()
     private class ServerRefused(val code: Int) : Exception()
 
     private fun fetch(part: File) {
@@ -111,6 +114,8 @@ open class Download(private val url: () -> String, private val bytes: () -> Long
             Trace.log("download code=$code from=${if (resumed) have else 0L}")
             done = if (resumed) have else 0L
             total = connection.contentLengthLong.let { if (it > 0) it + done else 0L }
+            // A different size means a different file. Better to know now than after the whole download.
+            if (testUrl == null && total > 0 && total != bytes()) { Trace.log("download size $total, expected ${bytes()}"); throw WrongFile() }
             connection.inputStream.use { input ->
                 FileOutputStream(part, resumed).use { output ->
                     val buffer = ByteArray(64 * 1024)
