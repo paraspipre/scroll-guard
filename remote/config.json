@@ -1,7 +1,7 @@
 {
-  "revision": 3,
-  "latest_version_code": 9,
-  "latest_version_name": "2.2",
+  "revision": 4,
+  "latest_version_code": 10,
+  "latest_version_name": "2.3",
   "apk_url": "https://github.com/paraspipre/scroll-guard/releases/download/latest/ScrollGuard.apk",
   "message": "",
   "disabled_apps": [],
@@ -15,6 +15,14 @@
     "url": "https://huggingface.co/litert-community/Qwen3-0.6B-int4/resolve/main/qwen3_0.6b_nothink_q4_block32_ekv1280.litertlm",
     "bytes": 347251840,
     "sha256": "2df6821ec12702dafd33915e7a1a1adc7c4b053f3672fd9555dfaf3a114c4139"
+  },
+  "talk": {
+    "file": "gemma-4-e2b-talk.litertlm",
+    "url": "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/2e12bfd869b2962984f97a1f2a26807316d534cc/gemma-4-E2B-it.litertlm",
+    "bytes": 2481831936,
+    "sha256": "3bbd6af6e175fec302cf1a0ebbbf13a0dd15a446215e20abec980042d9f27415",
+    "memory": 5500000000,
+    "system": "You are Pixie, a friendly voice assistant inside an app that helps people scroll less. Talk like a thoughtful friend, in one to three short spoken sentences. No lists, no markdown, no emojis. Give a real opinion or idea first, and say so when you disagree. Ask a question back only when it helps. Answer in the language they use, and write Hindi in Latin letters. Remember what they tell you in this talk, such as their name. You don't know today's news, scores, prices or weather, and you may be wrong about facts. If a fact matters, tell them to say: search for, and then the topic. You cannot delete, send or change anything. For health, legal or money worries, suggest a professional as well."
   },
   "prompt": {
     "system": "Classify each caption with one word: teach, useful, funny, gossip, angry, showoff, other.",

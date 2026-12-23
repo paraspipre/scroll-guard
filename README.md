@@ -60,6 +60,8 @@ ScrollGuard/
         Finder.kt          finds photos and files, read only
         Wake.kt            listens for the wake phrase
         PixieActivity.kt   assistant setup
+        Talk.kt            conversation model (Gemma 4 E2B, optional, on the phone)
+        TalkActivity.kt    hands-free conversation screen
         Prefs.kt           settings and defaults
         Commands.kt        goal, focus, pause and spoken sentences
         VoiceActivity.kt   the voice popup

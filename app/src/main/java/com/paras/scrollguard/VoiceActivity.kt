@@ -29,6 +29,7 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
     private var speechReady = false
     private val handler = Handler(Looper.getMainLooper())
     private val close = Runnable { finish() }
+    private val starts = Regex("(let's |lets |let us |i want to |can we )?(talk|chat|discuss|have a (talk|chat|conversation|discussion))( to me| with me| with you| to you)?")
 
     private val askForMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) listen() else reply.text = "I need the microphone to hear you. You can allow it in App info."
@@ -131,6 +132,14 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
         reply.text = "One moment..."
         list.removeAllViews()
         Thread {
+            val talk = TalkActivity.ready(this)
+            // Anything that is not a request becomes a conversation.
+            if (talk && (starts.matches(Assistant.clean(said)) || runCatching { Assistant(this).action(said, talking = true) }.getOrNull()?.also { r -> runOnUiThread { if (!isDestroyed) show(r) } } == null)) {
+                runOnUiThread { if (!isDestroyed) { startActivity(TalkActivity.open(this, said.takeUnless { starts.matches(Assistant.clean(it)) })); finish() } }
+                return@Thread
+            }
+            if (talk) return@Thread
+            if (starts.matches(Assistant.clean(said))) { runOnUiThread { if (!isDestroyed) show(Reply("To talk with me, turn on talking first.", Intent(this, PixieActivity::class.java))) }; return@Thread }
             val result = runCatching { Assistant(this).handle(said) }.getOrElse { Trace.log("assistant failed ${it.javaClass.simpleName} ${it.message?.take(80)}"); Reply("Something went wrong. Try again.") }
             runOnUiThread { if (!isDestroyed) show(result) }
         }.start()
@@ -140,31 +149,15 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
         Trace.log("reply [${result.say}] open=${result.open?.data ?: result.open?.component?.packageName} choices=${result.choices.size}")
         GuardWidget.refresh(this)
         reply.text = result.say
-        result.choices.forEach { found -> list.addView(choice(found), Ui.full(this, 10)) }
+        result.choices.forEach { found -> list.addView(FoundRow.of(this, found) { go(Finder.view(found)); handler.postDelayed(close, 500) }, Ui.full(this, 10)) }
         // A list waits for a tap.
-        if (result.choices.isEmpty()) handler.postDelayed(close, if (result.open != null) 2500 else 6000)
-        if (speechReady) speech?.speak(result.say, TextToSpeech.QUEUE_FLUSH, null, if (result.choices.isEmpty()) "reply" else "list")
+        if (result.choices.isEmpty() && !result.stay) handler.postDelayed(close, if (result.open != null) 2500 else 6000)
+        if (speechReady) speech?.speak(result.say, TextToSpeech.QUEUE_FLUSH, null, if (result.choices.isEmpty() && !result.stay) "reply" else "list")
         result.open?.let(::go)
     }
 
     private fun go(open: Intent) {
         runCatching { startActivity(open) }.onFailure { reply.text = "No app on this phone can open that." }
-    }
-
-    private fun choice(found: Found) = LinearLayout(this).apply {
-        gravity = android.view.Gravity.CENTER_VERTICAL
-        background = Ui.pressable(this@VoiceActivity, Ui.RAISED, 14)
-        val pad = Ui.dp(this@VoiceActivity, 10)
-        setPadding(pad, pad, pad, pad)
-        isClickable = true
-        isFocusable = true
-        val size = Ui.dp(this@VoiceActivity, 52)
-        val picture = android.widget.ImageView(this@VoiceActivity).apply { scaleType = android.widget.ImageView.ScaleType.CENTER_CROP }
-        addView(picture, LinearLayout.LayoutParams(size, size).apply { marginEnd = pad })
-        val day = java.text.DateFormat.getDateInstance().format(java.util.Date(found.date))
-        addView(Ui.text(this@VoiceActivity, "${found.tag.ifEmpty { found.name }}\n$day", 14f).apply { maxLines = 3 }, Ui.share(this@VoiceActivity))
-        setOnClickListener { go(Finder.view(found)); handler.postDelayed(close, 500) }
-        Thread { runCatching { contentResolver.loadThumbnail(found.uri, android.util.Size(size, size), null) }.onSuccess { runOnUiThread { picture.setImageBitmap(it) } } }.start()
     }
 
     override fun onError(error: Int) {
@@ -190,7 +183,7 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
         handler.removeCallbacksAndMessages(null)
         recognizer?.destroy()
         speech?.shutdown()
-        WakeService.resume()
+        if (!TalkActivity.active) WakeService.resume()
         super.onDestroy()
     }
 }

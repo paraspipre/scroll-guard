@@ -5,16 +5,23 @@ import android.content.Intent
 import android.net.Uri
 
 /** What to say, what to open, and files to choose from. */
-class Reply(val say: String, val open: Intent? = null, val choices: List<Found> = emptyList())
+class Reply(val say: String, val open: Intent? = null, val choices: List<Found> = emptyList(), val stay: Boolean = false)
 
 /** Finds and opens things. It has no way to delete, send, buy or change anything outside this app. */
 class Assistant(private val context: Context) {
 
-    fun handle(spoken: String): Reply {
+    fun handle(spoken: String): Reply = if (Talker.inDanger(spoken)) Reply(Talker.HELP, stay = true) else action(spoken) ?: Reply(Commands(context).run(clean(spoken)))
+
+    /**
+     * Does what was asked, or returns null if nothing was. While [talking], only clear requests count,
+     * so that "find me a reason to get up early" stays part of the conversation.
+     */
+    fun action(spoken: String, talking: Boolean = false): Reply? {
+        if (Talker.inDanger(spoken)) return null
         val t = clean(spoken)
         fun has(p: String) = Regex("\\b($p)\\b").containsMatchIn(t)
         if (t.isEmpty()) return Reply("Yes? Try: find my Aadhaar card.")
-        if (has("delete|erase|remove|trash|rename|move|edit") && !has("goal")) return Reply("I can only find and open things. I never delete or change your files.")
+        if (has("delete|erase|remove|trash|rename|move|edit") && !has("goal") && (!talking || has("photos?|files?|videos?|pictures?|images?|documents?|folder|screenshots?|card"))) return Reply("I can only find and open things. I never delete or change your files.")
         if (Regex("^show me more\\b").containsMatchIn(t)) return Reply(Commands(context).run(t))
 
         if (has("search|google|browse|find|show|open|look|play|watch") && Adult.text(t)) return Reply("You're not allowed to watch this.")
@@ -24,13 +31,19 @@ class Assistant(private val context: Context) {
             // "Start again" and "start focus" belong to the guard.
             val file = Finder.Ask.from(what).let { it.document != null || it.kind != null }
             if (!file) app(what)?.let { return it }
-            if (m.groupValues[1] == "open") return find(what)
+            if (m.groupValues[1] == "open" && (!talking || file)) return find(what)
         }
-        Regex("^(find|show me|show|search|get|where is|where are|look for|i need|give me)\\s+(.+)").find(t)?.let { return find(it.groupValues[2]) }
+        Regex("^(find|show me|show|search|get|where is|where are|look for|i need|give me)\\s+(.+)").find(t)?.let { if (!talking || onPhone(it.groupValues[2])) return find(it.groupValues[2]) }
         val ask = Finder.Ask.from(t)
         if (ask.document != null && t.split(' ').size <= 4) return find(t)
-        return Reply(Commands(context).run(t))
+        if (talking && guard.containsMatchIn(t)) return Reply(Commands(context).run(t))
+        return null
     }
+
+    private val guard = Regex("^(focus|pause|resume|unpause|unlock|block|lock|close|stop focus|end focus|my goal|set (a |my )?(goal|limit)|turn (on|off)|switch (on|off)|spoilers? for)\\b|^i did \\d+|^how (much|long) .*scroll")
+
+    private fun onPhone(what: String) = Finder.Ask.from(what).let { it.document != null || it.kind != null } ||
+        Regex("\\b(photos?|pictures?|images?|videos?|files?|pdfs?|documents?|screenshots?|gallery|folder)\\b").containsMatchIn(what)
 
     /** "Search for X", "search X on YouTube", "google X". */
     private fun web(t: String): Reply? {

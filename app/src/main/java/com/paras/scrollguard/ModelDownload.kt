@@ -11,7 +11,12 @@ import java.security.MessageDigest
  * Downloads the AI model on any network. One download at a time, however often it is started.
  * A partly downloaded file is kept, so the next attempt continues from there.
  */
-object ModelDownload {
+object ModelDownload : Download({ Config.modelUrl }, { Config.modelBytes }, { Config.modelHash })
+
+/** The optional model for conversations. */
+object TalkDownload : Download({ Config.talkUrl }, { Config.talkBytes }, { Config.talkHash })
+
+open class Download(private val url: () -> String, private val bytes: () -> Long, private val hash: () -> String) {
     internal var testUrl: String? = null
     @Volatile var running = false
         private set
@@ -27,7 +32,7 @@ object ModelDownload {
     @Synchronized
     fun start(part: File, model: File) {
         if (running || model.exists()) return
-        val needed = Config.modelBytes - part.length() + Safety.SPARE_BYTES
+        val needed = bytes() - part.length() + Safety.SPARE_BYTES
         if (testUrl == null && part.parentFile!!.usableSpace < needed) {
             note = "Free up some space first. The download needs ${needed / 1_000_000} MB free, including a safety margin."
             return
@@ -65,7 +70,7 @@ object ModelDownload {
                 return "The server refused the download (code ${e.code}). Try the browser instead."
             } catch (e: IOException) {
                 if (cancelled) return ""
-                if (part.parentFile!!.usableSpace < 20_000_000L) return "Not enough free space. The model needs about 343 MB."
+                if (part.parentFile!!.usableSpace < 20_000_000L) return "Not enough free space. The model needs about ${bytes() / 1_000_000} MB."
                 // Give up only after several attempts in a row that brought nothing new.
                 failures = if (part.length() > before) 0 else failures + 1
                 if (failures >= 6) return "The download stopped: ${e.message ?: "no connection"}. Tap Download to continue."
@@ -78,7 +83,7 @@ object ModelDownload {
 
     /** Compares the file's fingerprint with the one published on GitHub. */
     private fun genuine(file: File): Boolean {
-        val expected = Config.modelHash
+        val expected = hash()
         if (expected.isEmpty()) return true
         val digest = MessageDigest.getInstance("SHA-256")
         file.inputStream().use { input ->
@@ -92,7 +97,7 @@ object ModelDownload {
 
     private fun fetch(part: File) {
         val have = part.length()
-        val connection = URL(testUrl ?: Config.modelUrl).openConnection() as HttpURLConnection
+        val connection = URL(testUrl ?: url()).openConnection() as HttpURLConnection
         connection.connectTimeout = 20_000
         connection.readTimeout = 30_000
         connection.setRequestProperty("Accept-Encoding", "identity")

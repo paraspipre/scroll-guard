@@ -237,4 +237,24 @@ class LogicTest {
         ModelDownload.start(part, model)
         assertFalse("must not download again", ModelDownload.running)
     }
+
+    @Test fun talkingKeepsOrdinarySentencesInTheConversation() {
+        val a = Assistant(context)
+        listOf("Find me a reason to wake up early", "Should I move to Mumbai", "How is machine learning used in shops", "What do you think about buying a bike",
+            "Show me how to stay calm", "I need to edit my habits", "Give me more ideas", "I want to start a business").forEach { assertNull(it, a.action(it, talking = true)) }
+        assertEquals("https://www.google.com/search?q=bike%20prices", a.action("search for bike prices", talking = true)?.open?.data.toString())
+        assertTrue(a.action("Delete my photos", talking = true)!!.say.contains("never delete"))
+        assertTrue(a.action("focus for 30 minutes", talking = true)!!.say.startsWith("Feeds are closed"))
+        assertEquals("You're not allowed to watch this.", a.action("search for porn videos", talking = true)?.say)
+    }
+
+    @Test fun speechIsCutIntoSentences() {
+        val (done, rest) = Talker.sentences("That sounds hard. Do you want to talk about it? I think")
+        assertEquals(listOf("That sounds hard.", "Do you want to talk about it?"), done); assertEquals("I think", rest)
+        assertEquals(emptyList<String>(), Talker.sentences("It costs 3.5 lakh").first)
+        assertEquals("Hello there", Talker.speakable("**Hello** there \uD83D\uDE0A"))
+        assertTrue(Talker.goodbye("Okay bye Pixie")); assertTrue(Talker.goodbye("That's all.")); assertFalse(Talker.goodbye("Goodbye is a sad word"))
+        assertTrue(Talker.inDanger("I want to kill myself")); assertFalse(Talker.inDanger("This traffic is killing me"))
+        assertTrue(Assistant(context).handle("I want to die").say.contains("14416")); assertEquals("", prefs.goal)
+    }
 }

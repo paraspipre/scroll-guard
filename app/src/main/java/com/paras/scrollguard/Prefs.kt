@@ -30,7 +30,7 @@ class Prefs(private val context: Context) {
 
     /** After GitHub points to a better model, the old one is removed once the new one is ready. */
     fun removeOldModels() {
-        context.getExternalFilesDir(null)?.listFiles()?.filter { ".litertlm" in it.name && it != modelFile && it != partFile }?.forEach { it.delete() }
+        context.getExternalFilesDir(null)?.listFiles()?.filter { ".litertlm" in it.name && it != modelFile && it != partFile && !it.name.startsWith(Config.talkFile.ifEmpty { "-" }) }?.forEach { it.delete() }
     }
 
     fun lockUntil(learning: Boolean): Long = sp.getLong(if (learning) "lock_learn" else "lock_feed", 0L)

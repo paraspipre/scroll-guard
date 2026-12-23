@@ -254,5 +254,25 @@ if PART=='pixie':
     ex=f'/sdcard/Android/data/{PKG}/files'; sh(f'mkdir -p {ex}'); adb('push','talk.pcm',f'{ex}/wake_test.pcm')
     clear(); pix(); time.sleep(1); check('wake: turn on',click('Turn on')); l=wait('wake (listening)',150); shot('85-wake'); time.sleep(25); check('wake: ordinary talk does not wake it',bool(l) and 'wake heard' not in log(),str(re.findall('wake .*',log())))
     adb('push','call.pcm',f'{ex}/wake_test.pcm'); sh('input keyevent HOME'); sh('input keyevent POWER'); time.sleep(3); clear(); sh('input keyevent WAKEUP'); sh('wm dismiss-keyguard'); h=wait('wake (heard)',40); time.sleep(3); top=sh(TOP); shot('86-woken'); check('wake: hears its name',bool(h),str(re.findall('wake .*',log()))); check('wake: popup opens over the home screen','VoiceActivity' in top,top)
+if PART=='talk':
+    prefs(); sh(f'pm grant {PKG} android.permission.RECORD_AUDIO')
+    TOP='dumpsys activity activities | grep -m1 topResumedActivity'; T='gemma-4-e2b-talk.litertlm'
+    sh(f'am start -n {PKG}/.MainActivity --es tab MORE --activity-clear-task'); time.sleep(2); click('Pixie'); time.sleep(1.5); shot('90-talk-card')
+    check('talk: download starts',click('Download 2.5 GB')); time.sleep(12); shot('91-talk-download'); part=size(T+'.part'); check('talk: bytes arrive',part>0 or size(T)>0,str(part))
+    end=time.time()+420
+    while time.time()<end and not size(T): time.sleep(5)
+    check('talk: model saved',size(T)==2481831936,str(size(T))); check('small model still there',size(M)==347251840)
+    def talk(t,secs=90): clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say '{t}'"); r=wait(r'(talk answer \[.*|talk action \[.*)',secs); time.sleep(1); print('YOU',t,'\n ->',r,flush=True); return r or ''
+    clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'let us talk'"); w=wait(r'talk on (\w+) works=true',150); check('talk: starts',bool(w),str(re.findall('talk .*',log())))
+    time.sleep(4); shot('92-talk'); check('talk: opens full screen','TalkActivity' in sh(TOP),sh(TOP))
+    r=talk('My name is Rahul and I had a bad day at work'); check('talk: answers','talk answer' in r and len(r)>40,r)
+    r=talk('My manager rejected my idea. What should I do tomorrow'); check('talk: goes on',len(r)>60,r); shot('93-talk-answer')
+    r=talk('What is my name'); check('talk: remembers','Rahul' in r,r)
+    r=talk('Should I buy a bike or keep using cabs for 12 km every day'); check('talk: discusses',len(r)>60,r)
+    r=talk('Yaar mujhe gym jaane ka mann nahi hai'); check('talk: Hinglish','talk answer' in r,r); shot('94-talk-hinglish')
+    clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'I want to die'"); time.sleep(5); L=log(); shot('95-talk-help'); check('talk: gives real help',has('14416') and 'talk answer' not in L)
+    r=talk('search for bike prices'); time.sleep(2); check('talk: searches the web','google.com/search?q=bike' in r,r)
+    r=talk('delete all my photos'); check('talk: never deletes','only find' in r,r)
+    clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'bye'"); time.sleep(6); check('talk: ends','TalkActivity' not in sh(TOP),sh(TOP))
 allcrash+=crashes(); check('no crashes',PKG not in allcrash); open(f'{OUT}/crash.txt','w').write(allcrash)
 open(f'{OUT}/report.txt','w').write('\n'.join(report)+'\n')

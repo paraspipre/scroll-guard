@@ -46,6 +46,11 @@ object Config {
         val wake = json.getJSONObject("wake")
         require(URL(wake.getString("url")).let { it.protocol == "https" && it.host in setOf("huggingface.co", "github.com") })
         require(Regex("[A-Za-z0-9._-]+").matches(wake.getString("folder")) && wake.getString("sha256").length == 64)
+        json.optJSONObject("talk")?.let { talk ->
+            require(URL(talk.getString("url")).let { it.protocol == "https" && it.host in setOf("huggingface.co", "github.com") })
+            require(Regex("[A-Za-z0-9._-]+").matches(talk.getString("file")) && talk.getString("sha256").length == 64 && talk.getLong("bytes") > 0 && talk.getLong("memory") > 0)
+            require(talk.getString("file") != json.getJSONObject("model").getString("file"))
+        }
         val documents = json.getJSONArray("documents")
         for (i in 0 until documents.length()) Regex(documents.getJSONObject(i).optString("pattern"))
         val model = json.getJSONObject("model")
@@ -114,6 +119,15 @@ object Config {
     val modelUrl: String get() = model.optString("url")
     val modelBytes: Long get() = model.optLong("bytes")
     val modelHash: String get() = model.optString("sha256")
+
+    private val talk: JSONObject get() = data.optJSONObject("talk") ?: JSONObject()
+    val talkFile: String get() = talk.optString("file")
+    val talkUrl: String get() = talk.optString("url")
+    val talkBytes: Long get() = talk.optLong("bytes")
+    val talkHash: String get() = talk.optString("sha256")
+    /** The least total memory a phone needs for it. */
+    val talkMemory: Long get() = talk.optLong("memory", Long.MAX_VALUE)
+    val talkSystem: String get() = talk.optString("system")
 
     private val adult: JSONObject get() = data.optJSONObject("adult") ?: JSONObject()
     fun adultList(name: String): List<String> = strings(adult.optJSONArray(name))

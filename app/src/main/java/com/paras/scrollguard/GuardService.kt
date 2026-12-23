@@ -76,6 +76,9 @@ class GuardService : AccessibilityService() {
     private var classifying: Job? = null
 
     private val check = Runnable { checkQueued = false; safely { if (!guardAdult()) evaluate() } }
+    /** Frees memory for a conversation. The next feed loads the small model again. */
+    fun restModel() { if (::model.isInitialized) scope.launch { model.unload() } }
+
     private val unloadModel = Runnable { scope.launch { model.unload() } }
     private val tick = object : Runnable {
         override fun run() {

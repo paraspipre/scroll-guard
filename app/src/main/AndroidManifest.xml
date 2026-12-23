@@ -84,6 +84,11 @@
         </receiver>
 
         <activity android:name=".PixieActivity" android:exported="false" />
+        <activity
+            android:name=".TalkActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="false"
+            android:launchMode="singleTask" />
         <service
             android:name=".WakeService"
             android:exported="false"
