@@ -43,21 +43,25 @@ class LabActivity : android.app.Activity() {
         try {
             Engine(EngineConfig(modelPath = path, backend = Backend.CPU(), maxNumTokens = 1024, cacheDir = cacheDir.path)).use { e ->
                 e.initialize()
-                for (v in variants) {
-                    var hit = 0; var none = 0; var keepOk = 0; var skipOk = 0; var goodLost = 0; var ms = 0L; val rows = mutableListOf<String>()
-                    for (row in data) {
+                val shots = variants.first { it.name == "shots-chat" }
+                for (every in listOf(1, 4, 8, 14)) {
+                    var hit = 0; var keep = 0; var skip = 0; var lost = 0; val times = mutableListOf<Long>(); val rows = mutableListOf<String>()
+                    var chat: Conversation? = null; var used = 0
+                    for (row in data.sortedBy { it.hashCode() }) {
                         val (want, text) = row.split("|", limit = 2); val t = System.currentTimeMillis()
-                        val raw = runCatching { e.createConversation(v.config()).use { it.sendMessage(v.prompt(text)).toString() } }.getOrElse { "ERR ${it.message?.take(80)}" }
-                        ms += System.currentTimeMillis() - t
-                        val got = v.read(raw.replace(Regex("<think>.*?(</think>|$)", RegexOption.DOT_MATCHES_ALL), ""))
-                        if (got == null) none++
-                        if (got == want || (v.name.startsWith("worth") && want == "N" && got == "B")) hit++
-                        if (want == "L" && got == "L") keepOk++
-                        if (want == "B" && got == "B") skipOk++
-                        if (want == "L" && got == "B") goodLost++
-                        rows += "   $want->${got ?: "?"} [${raw.take(28).replace("\n", " ")}] ${text.take(40)}"
+                        if (chat == null || used >= every) { chat?.close(); chat = e.createConversation(shots.config()); used = 0 }
+                        used++
+                        val raw = runCatching { chat!!.sendMessage(shots.prompt(text)).toString() }.getOrElse { "ERR ${it.message?.take(60)}" }
+                        times += System.currentTimeMillis() - t
+                        val got = shots.read(raw)
+                        if (got == want) hit++
+                        if (want == "L" && got == "L") keep++
+                        if (want == "B" && got == "B") skip++
+                        if (want == "L" && got == "B") lost++
+                        rows += "   $want->${got ?: "?"} [${raw.take(20)}] ${text.take(40)}"
                     }
-                    say("${v.name}: right $hit/${data.size}, no answer $none, good kept $keepOk/${data.count { it[0] == 'L' }}, junk caught $skipOk/${data.count { it[0] == 'B' }}, good skipped $goodLost, ${ms / data.size} ms each"); rows.forEach { say(it) }
+                    chat?.close()
+                    say("reuse $every: right $hit/28, good kept $keep/11, junk caught $skip/13, good skipped $lost, median ${times.sorted()[14]} ms, slowest ${times.max()} ms"); rows.forEach { say(it) }
                 }
             }
         } catch (x: Throwable) { say("FAILED ${x.message?.take(300)}") }
