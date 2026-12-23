@@ -1,0 +1,56 @@
+name: Test on a virtual phone
+
+on:
+  push:
+    branches: [testing]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - name: Logic tests
+        run: |
+          mkdir -p results
+          gradle -Pemulator=1 :app:testDebugUnitTest 2>&1 | tee results/unit.txt | tail -60 || true
+      - run: gradle -Pemulator=1 :app:assembleDebug :fakefeed:assembleDebug
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 6144M
+          disk-size: 8G
+          disable-animations: false
+          script: |
+            adb uninstall com.google.android.youtube || true
+            adb shell pm uninstall --user 0 com.google.android.youtube || true
+            adb install app/build/outputs/apk/debug/app-debug.apk
+            for f in testing/fakefeed/build/outputs/apk/*/debug/*.apk; do adb install "$f" || true; done
+            timeout 2400 python3 testing/drive.py || true
+      - name: Keep the results
+        if: always()
+        run: |
+          mkdir -p /tmp/r && cp -r results/. /tmp/r/ || true
+          git config user.name "test" && git config user.email "test@users.noreply.github.com"
+          git checkout --orphan test-results && git rm -rfq --cached . && rm -rf ./* .github .gitignore
+          cp -r /tmp/r/. . && git add -A && git commit -qm "Test results" && git push -f origin test-results

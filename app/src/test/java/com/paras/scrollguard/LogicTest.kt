@@ -1,0 +1,120 @@
+package com.paras.scrollguard
+
+import android.content.Context
+import android.graphics.Rect
+import androidx.test.core.app.ApplicationProvider
+import com.sun.net.httpserver.HttpServer
+import java.io.File
+import java.net.InetSocketAddress
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class LogicTest {
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val prefs = Prefs(context)
+    private val commands = Commands(context)
+
+    @Before fun clean() { prefs.sp.edit().clear().commit() }
+
+    private fun goal(said: String, name: String, minutes: Int) {
+        commands.run(said)
+        assertEquals(said, name, prefs.goal)
+        assertEquals(said, minutes, prefs.goalMinutes)
+    }
+
+    @Test fun goals() {
+        goal("My goal is to learn Python for 30 minutes a day", "Learn python", 30)
+        goal("Set goal for Python 30 minutes", "Python", 30)
+        goal("set a goal to read books for half an hour daily", "Read books", 30)
+        goal("My goal is exercise for one hour every day", "Exercise", 60)
+        goal("Set my goal as learning guitar", "Learning guitar", 20)
+        goal("I want to learn Spanish for 45 minutes a day", "Learn spanish", 45)
+        goal("my goal is to study maths for 1 hour and 30 minutes", "Study maths", 90)
+        goal("Change my goal to 40 minutes", "Study maths", 40)
+        commands.run("remove my goal")
+        assertEquals("", prefs.goal)
+    }
+
+    private fun left(until: Long) = Math.round((until - System.currentTimeMillis()) / 60_000.0).toInt()
+
+    @Test fun focusAndPause() {
+        commands.run("Focus for 1 hour"); assertEquals(60, left(prefs.focusUntil))
+        commands.run("focus for ten minutes"); assertEquals(60, left(prefs.focusUntil))
+        commands.run("pause for 10 minutes"); assertFalse(prefs.isPaused)
+        commands.run("stop focus"); assertTrue(prefs.isFocused)
+        prefs.unlockAll(); assertFalse(prefs.isFocused)
+        commands.run("pause for 5 minutes"); assertEquals(5, left(prefs.pausedUntil))
+        commands.run("resume"); assertFalse(prefs.isPaused)
+        commands.run("block my feed for half an hour"); assertEquals(30, left(prefs.focusUntil))
+    }
+
+    @Test fun limitsAndSwitches() {
+        commands.run("Stop after 10 reels"); assertEquals(10, prefs.number(Prefs.FEED_LIMIT))
+        commands.run("set my daily limit to 25 minutes"); assertEquals(25, prefs.number(Prefs.DAILY_MINUTES))
+        commands.run("turn off the quiz"); assertFalse(prefs.on(Prefs.QUIZ))
+        commands.run("turn on the quiz"); assertTrue(prefs.on(Prefs.QUIZ))
+        commands.run("show me more fitness"); assertEquals(listOf("fitness"), prefs.topics)
+        commands.run("hide spoilers for Mirzapur"); assertEquals(listOf("mirzapur"), prefs.spoilers)
+        assertTrue(commands.run("how much did I scroll today").startsWith("You scrolled"))
+        assertTrue(commands.run("banana").startsWith("I didn't get that"))
+        assertTrue(commands.run("").startsWith("I didn't get that"))
+    }
+
+    @Test fun loggedMinutes() {
+        commands.run("my goal is yoga for 30 minutes")
+        assertEquals("Added. 20 of 30 minutes.", commands.run("I did 20 minutes"))
+        assertTrue(commands.run("I did 10 minutes").startsWith("Goal done"))
+    }
+
+    private fun item(text: String, ad: Boolean = false) = FeedItem("k", text, ad, Rect())
+
+    @Test fun rules() {
+        assertEquals(Verdict.AD, Rules.classify(item("anything", true), emptyList(), emptyList()))
+        assertEquals(Verdict.SPOILER, Rules.classify(item("Mirzapur finale scene"), emptyList(), listOf("mirzapur")))
+        assertEquals(Verdict.JUNK, Rules.classify(item("prank gone wrong"), emptyList(), emptyList()))
+        assertEquals(Verdict.LEARNING, Rules.classify(item("python tutorial"), emptyList(), emptyList()))
+        assertEquals(Verdict.USEFUL, Rules.classify(item("#fitness day one"), listOf("fitness"), emptyList()))
+        assertNull(Rules.classify(item("sunset at the beach"), emptyList(), emptyList()))
+        assertEquals(Verdict.NEUTRAL, Rules.fallback(item("sunset at the beach")))
+        prefs.goal = "Learn python"
+        assertTrue(prefs.matchesGoal("Python tips")); assertFalse(prefs.matchesGoal("learn cooking"))
+    }
+
+    /** The server drops the connection half way. The download must continue, not restart. Extra taps must do nothing. */
+    @Test fun downloadResumesAndIgnoresExtraTaps() {
+        val data = ByteArray(3_000_000) { (it % 251).toByte() }
+        val ranges = mutableListOf<String?>()
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/model") { x ->
+            val range = x.requestHeaders.getFirst("Range")
+            synchronized(ranges) { ranges += range }
+            val from = range?.removePrefix("bytes=")?.removeSuffix("-")?.toInt() ?: 0
+            x.sendResponseHeaders(if (range == null) 200 else 206, (data.size - from).toLong())
+            val end = if (range == null) 1_000_000 else data.size
+            runCatching { x.responseBody.write(data, from, end - from); x.responseBody.flush() }
+            x.close()
+        }
+        server.start()
+        val folder = File(context.cacheDir, "dl").apply { deleteRecursively(); mkdirs() }
+        val part = File(folder, "p"); val model = File(folder, "m")
+        ModelDownload.url = "http://127.0.0.1:${server.address.port}/model"
+        repeat(5) { ModelDownload.start(part, model) }
+        val limit = System.currentTimeMillis() + 30_000
+        while (ModelDownload.running && System.currentTimeMillis() < limit) Thread.sleep(50)
+        server.stop(0)
+        assertTrue("note: ${ModelDownload.note} ranges: $ranges", model.exists())
+        assertTrue(model.readBytes().contentEquals(data))
+        assertEquals(1, ranges.count { it == null })
+        ModelDownload.start(part, model)
+        assertFalse("must not download again", ModelDownload.running)
+    }
+}

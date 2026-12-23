@@ -2,12 +2,14 @@ package com.paras.scrollguard
 
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.ContentValues
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.MediaStore
 import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
@@ -301,10 +303,17 @@ class MainActivity : ComponentActivity() {
         toggle(extras, Prefs.QUIZ)
         toggle(extras, Prefs.SAVE_GOOD)
 
+        if (prefs.modelFile.exists()) {
+            val model = card("AI model")
+            note(model, "Already on this phone. App updates keep it. Uninstalling deletes it, so save a copy first if you plan to reinstall. The copy uses another 343 MB.")
+            model.addView(Ui.button(this, "Save a copy to Downloads") { saveCopy() }, Ui.full(this, 14))
+        }
+
         val test = card("Testing")
         note(test, "Turn this on if the guard does nothing in Reels, Shorts or X. Open that feed for a few seconds, come back and share the report. It lists view names, never what you were watching.")
         test.addView(Ui.button(this, if (prefs.testing) "Turn testing off" else "Turn testing on") {
             prefs.testing = !prefs.testing
+            Trace.on = prefs.testing
             render()
         }, Ui.full(this, 14))
         if (prefs.report.isNotEmpty()) {
@@ -433,7 +442,7 @@ class MainActivity : ComponentActivity() {
         if (prefs.partFile.length() > 0) note(card, "${prefs.partFile.length() / 1_000_000} MB is already on this phone.")
         note(card, "One download of about 343 MB, on Wi-Fi or mobile data. Until then, the guard uses simple keyword rules.")
         card.addView(Ui.button(this, "Download", primary = true) { startDownload() }, Ui.full(this, 14))
-        note(card, "Not working? Download it in your browser, then choose the file.")
+        note(card, "Already have the file on this phone, or the download is not working? Choose the file, or get it with your browser.")
         card.addView(LinearLayout(this).apply {
             addView(Ui.button(this@MainActivity, "Use browser") {
                 runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(LocalModel.URL))) }
@@ -468,6 +477,25 @@ class MainActivity : ComponentActivity() {
             else -> "Connecting..."
         }
         return true
+    }
+
+    private fun saveCopy() {
+        Toast.makeText(this, "Saving a copy...", Toast.LENGTH_SHORT).show()
+        Thread {
+            var target: Uri? = null
+            val message = try {
+                target = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, "ScrollGuard-model.litertlm")
+                    put(MediaStore.Downloads.MIME_TYPE, "application/octet-stream")
+                })!!
+                contentResolver.openOutputStream(target)!!.use { to -> prefs.modelFile.inputStream().use { it.copyTo(to) } }
+                "Saved in Downloads. After reinstalling, tap Choose file."
+            } catch (e: Exception) {
+                target?.let { runCatching { contentResolver.delete(it, null, null) } }
+                "The copy could not be saved. Check your free space."
+            }
+            runOnUiThread { Toast.makeText(this, message, Toast.LENGTH_LONG).show() }
+        }.start()
     }
 
     private fun importModel(uri: Uri) {

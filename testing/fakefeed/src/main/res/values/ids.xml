@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="clips_viewer_view_pager" type="id" />
+    <item name="reel_recycler" type="id" />
+    <item name="row" type="id" />
+    <item name="clips_tab" type="id" />
+    <item name="search_tab" type="id" />
+    <item name="direct_tab" type="id" />
+</resources>

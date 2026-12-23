@@ -35,6 +35,7 @@ private class Session(val app: String, val earlierSeconds: Int) {
     var scrollSeconds = 0
     var secondsSinceBreak = 0
     var skipStreak = 0
+    var ended = false
     var extraPosts = 0
     var watching: Watching? = null
     var lastKey: String? = null
@@ -72,6 +73,8 @@ class GuardService : AccessibilityService() {
         store = Store(this)
         overlay = Overlay(this)
         model = LocalModel(this)
+        Trace.on = prefs.testing
+        Trace.log("service on")
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -151,7 +154,7 @@ class GuardService : AccessibilityService() {
     private fun evaluate() {
         val (app, root) = openApp() ?: return
         lastSeen = SystemClock.elapsedRealtime()
-        val s = session?.takeIf { it.app == app && it.startedAt > prefs.resetAt } ?: startSession(app)
+        val s = session?.takeIf { it.app == app && it.startedAt > prefs.resetAt && !(it.ended && lockIsOver()) } ?: startSession(app)
         if (prefs.isPaused) { overlay.hideAll(); finishWatching(s); inFeed = false; return }
         if (overlay.showing) return
 
@@ -184,6 +187,9 @@ class GuardService : AccessibilityService() {
         begin(s, item)
     }
 
+    /** Once a closed feed opens again, counting starts from zero. */
+    private fun lockIsOver() = System.currentTimeMillis() >= maxOf(prefs.lockUntil(false), prefs.lockUntil(true))
+
     private fun begin(s: Session, item: FeedItem) {
         val w = Watching(item)
         showCount(s)
@@ -198,13 +204,17 @@ class GuardService : AccessibilityService() {
             ?: if (prefs.matchesGoal(item.text)) Verdict.LEARNING else null
         if (quick != null) { decide(s, w, quick); return }
         classifying = scope.launch {
-            val verdict = model.classify(item.text, topics) ?: Rules.fallback(item)
+            val began = SystemClock.elapsedRealtime()
+            val answer = model.classify(item.text, topics)
+            Trace.log("model answer=$answer ms=${SystemClock.elapsedRealtime() - began}")
+            val verdict = answer ?: Rules.fallback(item)
             if (session === s && s.watching === w && inFeed) decide(s, w, verdict)
         }
     }
 
     private fun decide(s: Session, w: Watching, verdict: Verdict) {
         w.verdict = verdict
+        Trace.log("verdict $verdict")
         if (shouldSkip(s, verdict)) { skip(s, w); return }
         s.skipStreak = 0
         count(s, w)
@@ -352,6 +362,7 @@ class GuardService : AccessibilityService() {
             val (app, root) = openApp() ?: return@postDelayed
             if (app != s.app) return@postDelayed
             val opened = ScreenReader.open(app, purpose, root)
+            Trace.log("open $purpose worked=$opened")
             overlay.hint(when (purpose) {
                 Purpose.REPLY -> if (opened) "Here are your messages" else "Go to your messages. I'll watch the feed."
                 Purpose.LOOKUP -> if (opened) "Search for what you need" else "Tap search. I'll watch the feed."
@@ -404,6 +415,7 @@ class GuardService : AccessibilityService() {
     }
 
     private fun endFeed(s: Session, learning: Boolean) {
+        s.ended = true
         prefs.setLock(learning, System.currentTimeMillis() + 30 * 60_000L)
         showFeedEnded(s, learning)
     }
@@ -414,7 +426,7 @@ class GuardService : AccessibilityService() {
         buttons += exits(s)
         val justEnded = s.scrollCount > 0 && s.extraPosts == 0
         if (!learning && justEnded) {
-            buttons += "5 more, then stop" to { s.extraPosts = 5; prefs.setLock(false, 0L) }
+            buttons += "5 more, then stop" to { s.ended = false; s.extraPosts = 5; prefs.setLock(false, 0L) }
         }
         overlay.show(
             "You're all caught up",

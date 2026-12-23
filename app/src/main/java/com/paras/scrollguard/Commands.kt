@@ -93,11 +93,12 @@ class Commands(private val context: Context) {
     private fun setGoal(text: String): String {
         val time = minutes(text)
         val name = text
-            .replace(Regex("^.*?\\bgoal\\b( for today| today)?\\s*(is|to|of|as)?\\s*"), "")
+            .replace(Regex("^.*?\\bgoal\\b( for today| today)?\\s*(is|to|of|as|for)?\\s*"), "")
             .replace(Regex("^(i want to|i need to|i will|help me to|help me|remind me to|to)\\s+"), "")
             .replace(Regex("\\b(for |of )?(\\d+)\\s*($HOUR|$MINUTE)\\b( and )?"), " ")
             .replace(Regex("\\b(a day|per day|every day|everyday|daily|each day|today|roz)\\b"), " ")
             .replace(Regex("\\s+"), " ").trim()
+            .replace(Regex("^(to|for|of|is) "), "").replace(Regex(" (for|of|to|and)$"), "").trim()
         if (name.length < 3) {
             if (time != null && prefs.goal.isNotEmpty()) {
                 prefs.goalMinutes = time

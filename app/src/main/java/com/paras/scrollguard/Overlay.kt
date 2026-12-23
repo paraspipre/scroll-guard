@@ -29,7 +29,7 @@ class Overlay(private val service: AccessibilityService) {
     fun hint(text: String, millis: Long) {
         hintUntil = SystemClock.elapsedRealtime() + millis
         draw(text)
-        handler.postDelayed({ if (pill?.text == text) removePill() }, millis)
+        handler.postDelayed({ if (pill?.text?.toString() == text) removePill() }, millis)
     }
 
     /** Removes the counter when leaving a feed, but lets a hint finish. */
@@ -38,6 +38,7 @@ class Overlay(private val service: AccessibilityService) {
     }
 
     private fun draw(text: String) {
+        if (pill?.text?.toString() != text) Trace.log("label [$text]")
         pill?.let { it.text = text; return }
         val label = Ui.text(service, text, 14f, Ui.GOLD, bold = true).apply {
             background = Ui.shape(service, Ui.BACKGROUND, 20)
@@ -94,7 +95,18 @@ class Overlay(private val service: AccessibilityService) {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.OPAQUE
         )
-        runCatching { windows.addView(card, params) }.onSuccess { view = card }
+        runCatching { windows.addView(card, params) }.onSuccess {
+            view = card
+            Trace.log("card [$title]")
+            if (Trace.on) card.post {
+                for (i in 0 until card.childCount) {
+                    val child = card.getChildAt(i)
+                    if (!child.isClickable) continue
+                    val at = IntArray(2).also { child.getLocationOnScreen(it) }
+                    Trace.log("button [${(child as TextView).text}] ${at[0] + child.width / 2} ${at[1] + child.height / 2}")
+                }
+            }
+        }
     }
 
     /** A short pause that closes by itself. */

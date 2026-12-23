@@ -13,11 +13,16 @@ android {
         applicationId = "com.paras.scrollguard"
         minSdk = 31
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.4"
+        versionCode = 6
+        versionName = "1.5"
         // Real phones only. Keeps the APK much smaller for sharing.
-        ndk { abiFilters += "arm64-v8a" }
+        ndk {
+            abiFilters += "arm64-v8a"
+            if (project.hasProperty("emulator")) abiFilters += "x86_64"
+        }
     }
+
+    testOptions { unitTests.isIncludeAndroidResources = true }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -34,4 +39,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     // 0.17+ needs Kotlin 2.3 or newer. 0.16.1 works with Kotlin 2.2.
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.16.1")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core:1.6.1")
 }

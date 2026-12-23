@@ -11,6 +11,7 @@ import java.net.URL
  * A partly downloaded file is kept, so the next attempt continues from there.
  */
 object ModelDownload {
+    internal var url = LocalModel.URL
     @Volatile var running = false
         private set
     @Volatile var done = 0L
@@ -69,7 +70,7 @@ object ModelDownload {
 
     private fun fetch(part: File) {
         val have = part.length()
-        val connection = URL(LocalModel.URL).openConnection() as HttpURLConnection
+        val connection = URL(url).openConnection() as HttpURLConnection
         connection.connectTimeout = 20_000
         connection.readTimeout = 30_000
         connection.setRequestProperty("Accept-Encoding", "identity")
@@ -80,6 +81,7 @@ object ModelDownload {
             if (code in 400..499 && code != 408 && code != 429) throw ServerRefused(code)
             if (code != 200 && code != 206) throw IOException("server code $code")
             val resumed = code == 206
+            Trace.log("download code=$code from=${if (resumed) have else 0L}")
             done = if (resumed) have else 0L
             total = connection.contentLengthLong.let { if (it > 0) it + done else 0L }
             connection.inputStream.use { input ->

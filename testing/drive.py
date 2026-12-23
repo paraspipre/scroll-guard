@@ -1,0 +1,150 @@
+"""Drives the real app on an emulator. The feeds are stand-ins, so this checks the guard, not Instagram, YouTube or X."""
+import os, re, subprocess, time, xml.etree.ElementTree as ET
+PKG='com.paras.scrollguard'; SVC=f'{PKG}/{PKG}.GuardService'; OUT='results'; os.makedirs(OUT,exist_ok=True)
+IG,YT,X='com.instagram.android','com.google.android.youtube','com.twitter.android'
+report=[]
+def adb(*a,timeout=60):
+    try: return subprocess.run(['adb',*a],capture_output=True,text=True,timeout=timeout,errors='replace').stdout
+    except subprocess.TimeoutExpired: return ''
+def sh(c,timeout=60): return adb('shell',c,timeout=timeout)
+def check(name,ok,extra=''):
+    line=f"{'PASS' if ok else 'FAIL'}  {name}  {extra}"; print(line,flush=True); report.append(line); return ok
+def shot(n):
+    with open(f'{OUT}/{n}.png','wb') as f: subprocess.run(['adb','exec-out','screencap','-p'],stdout=f)
+def log(): return adb('logcat','-d','-v','raw','-s','GuardTrace:I','FakeFeed:I')
+def clear(): adb('logcat','-c')
+def wait(rx,secs=15):
+    end=time.time()+secs
+    while time.time()<end:
+        m=re.findall(rx,log())
+        if m: return m[-1]
+        time.sleep(.5)
+    return None
+def tap(x,y): sh(f'input tap {x} {y}')
+def press(label,secs=8):
+    m=wait(r'button \['+re.escape(label)+r'\] (\d+) (\d+)',secs)
+    if m: time.sleep(.4); tap(*m)
+    return bool(m)
+def swipe(): sh('input swipe 540 1500 540 600 120')
+def ui():
+    sh('uiautomator dump /sdcard/u.xml',30)
+    try: return ET.fromstring(sh('cat /sdcard/u.xml'))
+    except ET.ParseError: return ET.Element('x')
+def click(text,tries=6):
+    for i in range(tries):
+        for n in ui().iter('node'):
+            if n.get('text')==text:
+                a=list(map(int,re.findall(r'\d+',n.get('bounds')))); 
+                if a[3]-a[1]>20: tap((a[0]+a[2])//2,(a[1]+a[3])//2); return True
+        if i>0: sh('input swipe 540 1500 540 900 300')
+        time.sleep(1)
+    return False
+def has(text): return any(text in (n.get('text') or '') for n in ui().iter('node'))
+def prefs(**kw):
+    base={'consented':True,'testing':True}; base.update(kw)
+    r=''.join(f'<boolean name="{k}" value="{str(v).lower()}"/>' if isinstance(v,bool) else f'<long name="{k}" value="{v}"/>' if k.endswith('until') else f'<int name="{k}" value="{v}"/>' if isinstance(v,int) else f'<string name="{k}">{v}</string>' for k,v in base.items())
+    sh('settings delete secure enabled_accessibility_services'); sh(f'am force-stop {PKG}')
+    open('p.xml','w').write(f"<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>{r}</map>")
+    adb('push','p.xml','/data/local/tmp/p.xml'); sh('chmod 644 /data/local/tmp/p.xml')
+    sh(f'run-as {PKG} sh -c "mkdir -p shared_prefs; cat /data/local/tmp/p.xml > shared_prefs/scrollguard.xml"')
+    for a in (IG,YT,X): sh(f'am force-stop {a}')
+    sh('input keyevent HOME'); clear()
+    sh(f'settings put secure enabled_accessibility_services {SVC}'); sh('settings put secure accessibility_enabled 1')
+    return wait('service on',20)
+def openapp(a): sh(f'am start -n {a}/fakefeed.FeedActivity')
+def crashes(): return adb('logcat','-d','-b','crash')
+allcrash=''
+
+# --- App screens and the real model download ---
+sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(3); shot('01-welcome')
+check('agree button',click('I understand and agree')); time.sleep(1.5); shot('02-today')
+sh('settings put secure x 1')
+adb('logcat','-c')
+base=f'/sdcard/Android/data/{PKG}/files'
+def size(n):
+    v=sh(f'stat -c %s {base}/{n} 2>/dev/null').strip(); return int(v) if v.isdigit() else 0
+check('download button',click('Download')); time.sleep(6); shot('03-downloading')
+a=size('model.part') or size('model.litertlm'); time.sleep(3); b=size('model.part') or size('model.litertlm')
+check('bytes arrive',b>a or size('model.litertlm')>0,f'{a} then {b}')
+if not size('model.litertlm'):
+    sh(f'am force-stop {PKG}'); kept=size('model.part'); sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(2); shot('04-after-kill')
+    click('Download'); time.sleep(2); check('resume after app killed',size('model.part')>=kept>0 or size('model.litertlm')>0,f'kept {kept}')
+end=time.time()+420
+while time.time()<end and not size('model.litertlm'): time.sleep(5)
+check('model saved',size('model.litertlm')>3e8,str(size('model.litertlm')))
+sh(f'am force-stop {PKG}'); sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(2)
+check('model not asked for again',not has('Get the AI model')); shot('05-today-ready')
+click('Rules'); time.sleep(1); shot('06-rules')
+for i in range(3): sh('input swipe 540 1700 540 500 300'); time.sleep(.8); shot(f'07-rules-{i}')
+click('Saved',2); time.sleep(1); shot('08-saved')
+click('Today',2); click('Add widget to home screen'); time.sleep(3); shot('09-widget-dialog')
+if not (click('Add to home screen',2) or click('Add automatically',1)): click('Add',1)
+time.sleep(3); sh('input keyevent HOME'); time.sleep(3); shot('10-widget')
+sh(f'am start -n {PKG}/.VoiceActivity'); time.sleep(3); shot('11-voice-permission'); sh('input keyevent BACK'); sh(f'pm grant {PKG} android.permission.RECORD_AUDIO')
+sh(f'am force-stop {PKG}'); sh(f'am start -n {PKG}/.VoiceActivity'); time.sleep(4); shot('12-voice'); sh('input keyevent BACK')
+allcrash+=crashes()
+
+# --- Purpose buttons ---
+for app,label,expect in [(IG,'Learn something','tab Reels'),(IG,'Reply to someone','tab Message'),(IG,'Look something up','tab Search'),
+                         (YT,'Learn something','tab Shorts'),(YT,'Look something up','tab Search'),(X,'Reply to someone','tab Direct'),(X,'Look something up','tab Search')]:
+    n=app.split('.')[-1] if app!=IG else 'instagram'
+    if n=='android': n='x'
+    on=prefs(); openapp(app)
+    card=wait(r'card \[What are you here for\?\]'); time.sleep(.6)
+    if label=='Learn something': shot(f'20-{n}-purpose')
+    ok=press(label); r=wait(expect,8); time.sleep(.5); shot(f'21-{n}-{label.split()[0].lower()}')
+    check(f'{n}: {label}',bool(on and card and ok and r),str(re.findall(r'open .*',log())[-1:]))
+prefs(); openapp(IG); wait('card'); press('Nothing, take me out'); time.sleep(2)
+check('take me out',IG not in sh('dumpsys activity activities | grep -m1 topResumedActivity'))
+
+# --- Watching, skipping, limits ---
+for app,n,tab in [(IG,'instagram','Reels'),(YT,'youtube','Shorts'),(X,'x',None)]:
+    prefs(feed_limit=5,friction=False,quiz=False); openapp(app); wait('card')
+    press('Just scroll a little'); hint=wait(r'label \[(.*will end after.*)\]',8)
+    if tab:
+        w=sh('wm size'); W,H=map(int,re.findall(r'(\d+)x(\d+)',w)[-1])
+        i={'instagram':2,'youtube':2}[n]; cnt={'instagram':4,'youtube':3}[n]
+        nav=int((re.findall(r'navigationBars.*?frame=\[0,(\d+)\]',sh('dumpsys window | grep -m3 navigationBars')) or [H-130])[0])
+        time.sleep(4); tap(int(W*(i+.5)/cnt),nav-70)
+    time.sleep(4); shot(f'30-{n}-feed')
+    ended=None; end=time.time()+150
+    while time.time()<end and not ended:
+        swipe(); time.sleep(2.2); ended=re.search(r"card \[(You're all caught up)\]",log())
+    L=log(); shot(f'31-{n}-end')
+    check(f'{n}: says what happens',bool(hint),str(hint)); check(f'{n}: counts posts','label [Post' in L)
+    check(f'{n}: skips junk','Skipped: junk' in L); check(f'{n}: skips ads','Skipped: ad' in L)
+    ms=[int(x) for x in re.findall(r'model answer=(?!null)\w+ ms=(\d+)',L)]
+    check(f'{n}: model answers',bool(ms),f"answers={re.findall(r'model answer=(\\w+)',L)[:8]} ms={ms[:8]}")
+    check(f'{n}: feed ends',bool(ended)); open(f'{OUT}/log-{n}.txt','w').write(L)
+    clear(); press_ok=False
+    if ended:
+        m=re.findall(r'button \[5 more, then stop\] (\d+) (\d+)',L)
+        if m:
+            tap(*m[-1]); time.sleep(1); again=None; end=time.time()+120
+            while time.time()<end and not again: swipe(); time.sleep(2.2); again=re.search(r"card \[You're all caught up\]",log())
+            check(f'{n}: 5 more, then stops again',bool(again) and '5 more' not in log())
+allcrash+=crashes()
+
+# --- Focus stays closed, with useful exits ---
+now=int(sh('date +%s'))*1000
+for app,n in [(IG,'instagram'),(YT,'youtube'),(X,'x')]:
+    prefs(focus_until=now+3600000,intent_check=False,goal='Python'); openapp(app); time.sleep(3)
+    if app!=X:
+        w=sh('wm size'); W,H=map(int,re.findall(r'(\d+)x(\d+)',w)[-1]); cnt=4 if app==IG else 3
+        tap(int(W*2.5/cnt),H-130-70)
+    c=wait(r'card \[Focus is on\]',10); time.sleep(.7); shot(f'40-{n}-focus'); check(f'{n}: focus closes feed',bool(c))
+    if app==X:
+        check('x: focus opens messages',press('Open messages') and bool(wait('tab Direct',6)))
+        time.sleep(2); clear(); sh('input tap 100 2200'); check('x: focus closes feed again',bool(wait(r'card \[Focus is on\]',10)))
+prefs(paused_until=now+3600000); openapp(IG); time.sleep(5); check('pause: no card','card [' not in log())
+# --- Leaving by Home must not leave a card on the launcher ---
+prefs(); openapp(IG); wait('card'); sh('input keyevent HOME'); time.sleep(4); shot('50-home-after-card')
+# --- Quiz ---
+prefs(intent_check=False,friction=False,finite_feed=False); openapp(YT); time.sleep(3)
+W,H=map(int,re.findall(r'(\d+)x(\d+)',sh('wm size'))[-1]); tap(int(W*2.5/3),H-200); q=None; end=time.time()+240
+while time.time()<end and not q:
+    time.sleep(9.5 if 'verdict LEARNING' in log()[-60:] else 2); swipe(); q=re.search(r'card \[One quick question',log())
+time.sleep(25); shot('60-quiz'); L=log(); open(f'{OUT}/log-quiz.txt','w').write(L)
+check('quiz appears',bool(q),str(re.findall(r'(?:card|button) \[.*?\]',L)[-6:]))
+allcrash+=crashes(); check('no crashes',PKG not in allcrash); open(f'{OUT}/crash.txt','w').write(allcrash)
+open(f'{OUT}/report.txt','w').write('\n'.join(report)+'\n')
