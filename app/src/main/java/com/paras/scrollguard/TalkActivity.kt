@@ -360,6 +360,8 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
         @Volatile var active = false
             private set
         fun open(context: Context, said: String? = null) = Intent(context, TalkActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).apply { if (said != null) putExtra(SAID, said) }
+        /** The conversation if it can run here, otherwise the quick popup for commands. */
+        fun best(context: Context): Intent = if (ready(context)) open(context) else Intent(context, VoiceActivity::class.java)
         fun ready(context: Context) = TalkModel.ready(context) && TalkModel.fits(context) && !TalkModel.isBroken(context)
     }
 }

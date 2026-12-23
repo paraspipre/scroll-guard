@@ -163,6 +163,9 @@ class Commands(private val context: Context) {
     }
 
     companion object {
+        /** Whether a sentence sounds like one of the commands above. Changes nothing. */
+        fun knows(spoken: String): Boolean = Regex("\\b(goal|focus|pause|resume|unpause|unlock|unblock|block|lock|close|snooze|take a break|limit|max|maximum|spoilers?|more|turn (on|off)|switch (on|off)|enable|disable|stop|start|skip|status|recap|kitna|kitni|how (much|long|many)|how am i|i did|i have done|i finished|i completed|add|log|only|not more than|i want to|i need to|i will|help me|remind me to)\\b").containsMatchIn(normalize(spoken))
+
         private const val HOUR = "hours?|hrs?|ghanta|ghante"
         private const val MINUTE = "minutes?|mins?|minat"
 

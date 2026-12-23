@@ -40,13 +40,22 @@ class MainActivity : ComponentActivity() {
     private var modelBar: ProgressBar? = null
     private var modelNote = ""
     private var importing = false
+    private var talkStatus: TextView? = null
+    private var talkBar: ProgressBar? = null
+    private var talkNote = ""
+    private var talkImporting = false
     private val pickModel = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) importModel(uri)
+        if (uri != null) importModel(uri, talking = false)
+    }
+    private val pickTalk = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) importModel(uri, talking = true)
     }
     private val handler = Handler(Looper.getMainLooper())
     private val poll = object : Runnable {
         override fun run() {
-            if (checkDownload()) handler.postDelayed(this, 1000)
+            val feed = checkDownload()
+            val talk = checkTalk()
+            if (feed || talk) handler.postDelayed(this, 1000)
         }
     }
 
@@ -91,6 +100,8 @@ class MainActivity : ComponentActivity() {
         tabs.removeAllViews()
         modelStatus = null
         modelBar = null
+        talkStatus = null
+        talkBar = null
         if (!prefs.consented) { renderWelcome(); return }
         when (tab) {
             Tab.TODAY -> renderToday()
@@ -166,7 +177,7 @@ class MainActivity : ComponentActivity() {
         val installed = packageManager.getPackageInfo(packageName, 0).longVersionCode
         if (Config.latestCode > installed) {
             val card = card("Update ready: ${Config.latestName}")
-            note(card, "Install it over this one. Your settings and the AI model stay.")
+            note(card, "If your phone says it can't be installed, go to Rules, save copies of the AI models to Downloads, uninstall this version, and then install the new one.")
             card.addView(Ui.button(this, "Get the update", primary = true) {
                 runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Config.apkUrl))) }
             }, Ui.full(this, 14))
@@ -174,6 +185,7 @@ class MainActivity : ComponentActivity() {
         if (Config.message.isNotEmpty()) note(card("News"), Config.message)
         if (!guardOn) renderGuardSetup()
         if (!prefs.modelFile.exists()) renderModel()
+        renderTalk()
         renderDay(recap)
         renderGoal(recap)
         renderFocus()
@@ -252,7 +264,7 @@ class MainActivity : ComponentActivity() {
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(10)).apply { topMargin = dp(12) })
         }
         card.addView(Ui.button(this, "Talk", primary = true) {
-            startActivity(Intent(this, VoiceActivity::class.java))
+            startActivity(TalkActivity.best(this))
         }, Ui.full(this, 16))
         note(card, "Also try: focus for 1 hour, stop after 10 reels, show me more fitness, I did 20 minutes.")
         val manager = getSystemService(AppWidgetManager::class.java)
@@ -333,7 +345,8 @@ class MainActivity : ComponentActivity() {
         if (prefs.modelFile.exists()) {
             val model = card("AI model")
             note(model, "Already on this phone. App updates keep it. Uninstalling deletes it, so save a copy first if you plan to reinstall. The copy needs as much space again.")
-            model.addView(Ui.button(this, "Save a copy to Downloads") { saveCopy() }, Ui.full(this, 14))
+            model.addView(Ui.button(this, "Save a copy to Downloads") { saveCopy(prefs.modelFile, "ScrollGuard-model.litertlm") }, Ui.full(this, 14))
+            if (TalkModel.ready(this)) model.addView(Ui.button(this, "Save the talking model too") { saveCopy(TalkModel.file(this), "ScrollGuard-talking-model.litertlm") }, Ui.full(this, 10))
         }
 
         val test = card("Testing")
@@ -481,11 +494,11 @@ class MainActivity : ComponentActivity() {
 
     private fun renderModel() {
         if (importing) {
-            note(card("Copying the AI model"), "Keep this screen open.")
+            note(card("Copying the AI model for your feed"), "Keep this screen open.")
             return
         }
         if (ModelDownload.running) {
-            val card = card("Downloading the AI model")
+            val card = card("Downloading the AI model for your feed")
             modelBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
                 max = 100
                 isIndeterminate = true
@@ -499,10 +512,10 @@ class MainActivity : ComponentActivity() {
             card.addView(Ui.button(this, "Stop") { ModelDownload.stop() }, Ui.full(this, 14))
             return
         }
-        val card = card("Get the AI model")
+        val card = card("Get the AI model for your feed")
         if (modelNote.isNotEmpty()) card.addView(Ui.text(this, modelNote, 15f, Ui.ALERT, bold = true), Ui.full(this, 8))
         if (prefs.partFile.length() > 0) note(card, "${prefs.partFile.length() / 1_000_000} MB is already on this phone.")
-        note(card, "One download of about ${Config.modelBytes / 1_000_000} MB, on Wi-Fi or mobile data. Until then, the guard uses simple keyword rules.")
+        note(card, "One download of about ${Config.modelBytes / 1_000_000} MB, on Wi-Fi or mobile data. It judges posts. Until then, the guard uses simple keyword rules.")
         card.addView(Ui.button(this, "Download", primary = true) { startDownload() }, Ui.full(this, 14))
         note(card, "Already have the file on this phone, or the download is not working? Choose the file, or get it with your browser.")
         card.addView(LinearLayout(this).apply {
@@ -511,6 +524,69 @@ class MainActivity : ComponentActivity() {
             }, Ui.share(this@MainActivity))
             addView(Ui.button(this@MainActivity, "Choose file") { pickModel.launch(arrayOf("*/*")) }, Ui.share(this@MainActivity, 10))
         }, Ui.full(this, 12))
+    }
+
+    /** On the first page, because without this file the assistant can follow commands but can't hold a conversation. */
+    private fun renderTalk() {
+        if (Config.talkFile.isEmpty() || !TalkModel.fits(this)) return
+        val name = Config.assistantName
+        if (TalkModel.ready(this)) {
+            val card = card("Talk with $name")
+            note(card, if (TalkModel.isBroken(this)) "The talking model couldn't start last time. You can try again." else "Discuss anything, or ask for a file, a web search or an app.")
+            card.addView(Ui.button(this, "Start talking", primary = true) { startActivity(TalkActivity.open(this)) }, Ui.full(this, 14))
+            return
+        }
+        if (talkImporting) { note(card("Copying the talking model"), "Keep this screen open. It's a big file, so this can take a few minutes."); return }
+        if (TalkDownload.running) {
+            val card = card("Downloading the talking model")
+            talkBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                max = 100
+                isIndeterminate = true
+                progressTintList = ColorStateList.valueOf(Ui.ACCENT)
+                indeterminateTintList = ColorStateList.valueOf(Ui.ACCENT)
+            }
+            card.addView(talkBar, Ui.full(this, 12))
+            talkStatus = Ui.text(this, "Starting...", 16f, bold = true)
+            card.addView(talkStatus, Ui.full(this, 6))
+            note(card, "Keep the app open if you can. If it stops, it continues from the same place.")
+            card.addView(Ui.button(this, "Stop") { TalkDownload.stop() }, Ui.full(this, 14))
+            return
+        }
+        val size = "%.1f GB".format(Config.talkBytes / 1e9)
+        val card = card("Get the talking model")
+        if (talkNote.isNotEmpty()) card.addView(Ui.text(this, talkNote, 15f, Ui.ALERT, bold = true), Ui.full(this, 8))
+        val part = TalkModel.part(this).length()
+        if (part > 0) note(card, "${part / 1_000_000} MB is already on this phone.")
+        note(card, "$name needs this second model to have a conversation with you. Without it, $name can still find files, search the web and open apps. It's a $size download, so use Wi-Fi if your data is limited.")
+        card.addView(Ui.button(this, if (part > 0) "Continue download" else "Download $size", primary = true) {
+            talkNote = ""
+            TalkDownload.start(TalkModel.part(this), TalkModel.file(this))
+            render()
+            startPolling()
+        }, Ui.full(this, 14))
+        card.addView(Ui.button(this, "Choose talking file") { pickTalk.launch(arrayOf("*/*")) }, Ui.full(this, 10))
+    }
+
+    /** Updates the talking model's progress. Returns true while it is still downloading. */
+    private fun checkTalk(): Boolean {
+        if (talkBar == null) return false
+        if (!TalkDownload.running) {
+            talkNote = TalkDownload.note
+            if (TalkModel.ready(this)) Toast.makeText(this, "${Config.assistantName} is ready to talk", Toast.LENGTH_LONG).show()
+            render()
+            return false
+        }
+        val done = TalkDownload.done
+        val total = TalkDownload.total
+        talkBar?.isIndeterminate = total <= 0 || done >= total
+        if (total > 0) talkBar?.progress = (done * 100 / total).toInt()
+        talkStatus?.text = when {
+            TalkDownload.note.isNotEmpty() -> TalkDownload.note
+            total in 1..done -> "Checking the file..."
+            total > 0 -> "${done * 100 / total}%, ${done / 1_000_000} of ${total / 1_000_000} MB"
+            else -> "Connecting..."
+        }
+        return true
     }
 
     private fun startDownload() {
@@ -542,16 +618,16 @@ class MainActivity : ComponentActivity() {
         return true
     }
 
-    private fun saveCopy() {
-        Toast.makeText(this, "Saving a copy...", Toast.LENGTH_SHORT).show()
+    private fun saveCopy(file: java.io.File, name: String) {
+        Toast.makeText(this, "Saving a copy. Wait for the message that it's saved.", Toast.LENGTH_LONG).show()
         Thread {
             var target: Uri? = null
             val message = try {
                 target = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, ContentValues().apply {
-                    put(MediaStore.Downloads.DISPLAY_NAME, "ScrollGuard-model.litertlm")
+                    put(MediaStore.Downloads.DISPLAY_NAME, name)
                     put(MediaStore.Downloads.MIME_TYPE, "application/octet-stream")
                 })!!
-                contentResolver.openOutputStream(target)!!.use { to -> prefs.modelFile.inputStream().use { it.copyTo(to) } }
+                contentResolver.openOutputStream(target)!!.use { to -> file.inputStream().use { it.copyTo(to, 1 shl 20) } }
                 "Saved in Downloads. After reinstalling, tap Choose file."
             } catch (e: Exception) {
                 target?.let { runCatching { contentResolver.delete(it, null, null) } }
@@ -561,24 +637,34 @@ class MainActivity : ComponentActivity() {
         }.start()
     }
 
-    private fun importModel(uri: Uri) {
-        if (ModelDownload.running) return
-        importing = true
-        modelNote = ""
-        render()
+    private fun importModel(uri: Uri, talking: Boolean) {
+        val part = if (talking) TalkModel.part(this) else prefs.partFile
+        val model = if (talking) TalkModel.file(this) else prefs.modelFile
+        val size = if (talking) Config.talkBytes else Config.modelBytes
+        if ((if (talking) TalkDownload.running else ModelDownload.running) || importing || talkImporting) return
+        fun state(busy: Boolean, note: String) {
+            if (talking) { talkImporting = busy; talkNote = note } else { importing = busy; modelNote = note }
+            render()
+        }
+        state(true, "")
         Thread {
             val note = try {
-                contentResolver.openInputStream(uri)!!.use { from -> prefs.partFile.outputStream().use { from.copyTo(it) } }
-                when {
-                    prefs.partFile.length() < 100_000_000L -> "That file is too small to be the model. Choose the .litertlm file."
-                    prefs.partFile.renameTo(prefs.modelFile) -> ""
-                    else -> "The file could not be saved. Try again."
+                // Only the exact file works, so a wrong one is noticed before anything is copied.
+                val found = contentResolver.openFileDescriptor(uri, "r")!!.use { it.statSize }
+                if (found > 0 && found != size) "That's a different file. This one should be about ${size / 1_000_000} MB, but it's ${found / 1_000_000} MB."
+                else if (part.parentFile!!.usableSpace + part.length() < size + 200_000_000L) "Free up some space first. This needs ${(size + 200_000_000L) / 1_000_000} MB."
+                else {
+                    contentResolver.openInputStream(uri)!!.use { from -> part.outputStream().use { from.copyTo(it, 1 shl 20) } }
+                    when {
+                        part.length() != size -> { part.delete(); "The file is incomplete. Download it instead." }
+                        part.renameTo(model) -> ""
+                        else -> { part.delete(); "The file could not be saved. Try again." }
+                    }
                 }
             } catch (e: Exception) {
                 "The file could not be copied: ${e.message}"
             }
-            if (note.isNotEmpty()) prefs.partFile.delete()
-            runOnUiThread { importing = false; modelNote = note; render() }
+            runOnUiThread { state(false, note) }
         }.start()
     }
 

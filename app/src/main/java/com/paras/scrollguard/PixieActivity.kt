@@ -12,7 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 /** Sets up the assistant. Everything here is off until it is switched on. */
 class PixieActivity : PageActivity() {
     private val handler = Handler(Looper.getMainLooper())
-    private val again = object : Runnable { override fun run() { refresh(); if (Finder.busy || WakeModel.running || TalkDownload.running) handler.postDelayed(this, 1500) } }
+    private val again = object : Runnable { override fun run() { refresh(); if (Finder.busy || WakeModel.running) handler.postDelayed(this, 1500) } }
 
     private val photos = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         if (Finder.allowed(this)) read() else say("Without this I can't find photos. You can allow it in App info.")
@@ -42,7 +42,7 @@ class PixieActivity : PageActivity() {
         watch()
     }
 
-    override fun onResume() { super.onResume(); WakeService.startIfOn(this); if (Finder.busy || WakeModel.running || TalkDownload.running) watch() }
+    override fun onResume() { super.onResume(); WakeService.startIfOn(this); if (Finder.busy || WakeModel.running) watch() }
     override fun onPause() { handler.removeCallbacks(again); super.onPause() }
 
     override fun build() {
@@ -50,7 +50,7 @@ class PixieActivity : PageActivity() {
         heading(name, "Ask for a photo, a file, a web search or an app. I can only look and open. I can't delete or change your files.")
         card("Try saying").apply {
             listOf("Find my Aadhaar card", "Show screenshots from yesterday", "Search paneer recipe on YouTube", "Open WhatsApp", "Focus for 30 minutes").forEach { note(it, Ui.TEXT) }
-            action("Talk to $name", true) { open(Intent(this@PixieActivity, VoiceActivity::class.java)) }
+            action("Talk to $name", true) { open(TalkActivity.best(this@PixieActivity)) }
         }
 
         card("Talk with $name").apply {
@@ -64,19 +64,9 @@ class PixieActivity : PageActivity() {
                     action("Start talking", true) { open(TalkActivity.open(this@PixieActivity)) }
                     action("Remove the talking model ($size)") { TalkModel.file(this@PixieActivity).delete(); refresh() }
                 }
-                TalkDownload.running -> {
-                    val all = maxOf(TalkDownload.total, Config.talkBytes)
-                    note("${TalkDownload.done / 1_000_000} of ${all / 1_000_000} MB${if (TalkDownload.done >= all) ". Checking the file..." else ""}", Ui.ACCENT)
-                    if (TalkDownload.note.isNotEmpty()) note(TalkDownload.note)
-                    note("Keep the app open if you can. If it stops, it continues from the same place.")
-                    action("Stop") { TalkDownload.stop(); watch() }
-                }
                 else -> {
-                    note("This needs a second AI model, a $size download. Use Wi-Fi if your data is limited.")
-                    if (TalkDownload.note.isNotEmpty()) note(TalkDownload.note, Ui.ACCENT)
-                    action(if (TalkModel.part(this@PixieActivity).exists()) "Continue download" else "Download $size", true) {
-                        TalkDownload.start(TalkModel.part(this@PixieActivity), TalkModel.file(this@PixieActivity)); refresh(); watch()
-                    }
+                    note("This needs a second AI model, a $size download. You'll find it on the first page.")
+                    action(if (TalkDownload.running) "See the download" else "Get the talking model", true) { open(Intent(this@PixieActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) }
                 }
             }
         }

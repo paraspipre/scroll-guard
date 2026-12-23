@@ -1,7 +1,7 @@
 {
-  "revision": 4,
-  "latest_version_code": 10,
-  "latest_version_name": "2.3",
+  "revision": 5,
+  "latest_version_code": 11,
+  "latest_version_name": "2.4",
   "apk_url": "https://github.com/paraspipre/scroll-guard/releases/download/latest/ScrollGuard.apk",
   "message": "",
   "disabled_apps": [],

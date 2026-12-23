@@ -29,6 +29,7 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
     private var speechReady = false
     private val handler = Handler(Looper.getMainLooper())
     private val close = Runnable { finish() }
+    private val question = Regex("^(what|why|who|when|where|which|should|could|would|is|are|am|do|does|tell me|explain|hi|hello|good morning|good evening)\\b")
     private val starts = Regex("(let's |lets |let us |i want to |can we )?(talk|chat|discuss|have a (talk|chat|conversation|discussion))( to me| with me| with you| to you)?")
 
     private val askForMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -139,10 +140,25 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
                 return@Thread
             }
             if (talk) return@Thread
-            if (starts.matches(Assistant.clean(said))) { runOnUiThread { if (!isDestroyed) show(Reply("To talk with me, turn on talking first.", Intent(this, PixieActivity::class.java))) }; return@Thread }
+            // Say what is missing instead of "I didn't get that".
+            val clean = Assistant.clean(said)
+            val chatty = !Talker.inDanger(said) && runCatching { Assistant(this).action(said, talking = true) }.getOrNull() == null
+            if (starts.matches(clean) || (chatty && (question.containsMatchIn(clean) || !Commands.knows(clean)))) { runOnUiThread { if (!isDestroyed) offerTalk() }; return@Thread }
             val result = runCatching { Assistant(this).handle(said) }.getOrElse { Trace.log("assistant failed ${it.javaClass.simpleName} ${it.message?.take(80)}"); Reply("Something went wrong. Try again.") }
             runOnUiThread { if (!isDestroyed) show(result) }
         }.start()
+    }
+
+    private fun offerTalk() {
+        if (Config.talkFile.isEmpty() || !TalkModel.fits(this)) {
+            show(Reply("This phone doesn't have enough memory for conversations. I can still find files, search the web and open apps.", stay = true))
+            return
+        }
+        show(Reply(if (TalkModel.ready(this)) "My talking model couldn't start last time. You can try again on the first page." else "I need my talking model for that. You can download it on the first page.", stay = true))
+        list.addView(Ui.button(this, "Go to the first page") {
+            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            finish()
+        }, Ui.full(this, 14))
     }
 
     private fun show(result: Reply) {
