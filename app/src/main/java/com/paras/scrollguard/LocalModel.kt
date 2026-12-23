@@ -1,12 +1,14 @@
 package com.paras.scrollguard
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
+import com.google.ai.edge.litertlm.Message
 import com.google.ai.edge.litertlm.SamplerConfig
 import com.google.ai.edge.litertlm.ThinkingConfig
 import java.io.File
@@ -21,12 +23,21 @@ class LocalModel(private val context: Context) {
     private val thread = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
     private var engine: Engine? = null
 
+    private val safety = Safety(context)
+    @Volatile private var lastLoadTry = 0L
+
+    /** Starts the model unless the phone is hot, low on power or memory, or a start crashed before. */
     suspend fun load(file: File) = withContext(thread) {
         if (engine != null || !file.exists()) return@withContext
+        lastLoadTry = SystemClock.elapsedRealtime()
+        safety.restReason(loading = true)?.let { Trace.log("model rests: $it"); return@withContext }
         // Some phones start the model on the graphics chip but get nonsense from it. Keep it only if it can label an easy post.
-        for (backend in listOf(Backend.GPU(), Backend.CPU())) {
-            engine = start(file, backend) ?: continue
-            val works = label("Learn Python lists in this free coding lesson", emptyList(), trace = true) != null
+        for (backend in listOf(Backend.GPU(), Backend.CPU(threadCount = 4))) {
+            if (safety.crashedBefore(backend.name)) { Trace.log("model skips ${backend.name}, it crashed before"); continue }
+            safety.beforeStart(backend.name)
+            engine = start(file, backend)
+            val works = engine != null && label("Learn Python lists in this free coding lesson", emptyList(), trace = true) == Verdict.LEARNING
+            safety.afterStart(backend.name)
             Trace.log("model on ${backend.name} works=$works")
             if (works) break
             runCatching { engine?.close() }
@@ -61,28 +72,28 @@ class LocalModel(private val context: Context) {
     }
 
     /** Returns null when the model is missing, still loading, or gave no usable answer. */
-    suspend fun classify(text: String, topics: List<String>): Verdict? = withContext(thread) { label(text, topics) }
+    suspend fun classify(text: String, topics: List<String>): Verdict? = withContext(thread) {
+        val reason = safety.restReason(loading = false)
+        when {
+            reason != null -> {
+                Trace.log("model rests: $reason")
+                if (engine != null) { runCatching { engine?.close() }; engine = null }
+                null
+            }
+            // It rested earlier. Try again now and then, once the phone has recovered.
+            engine == null && SystemClock.elapsedRealtime() - lastLoadTry > 120_000 -> { load(Prefs(context).modelFile); label(text, topics) }
+            else -> label(text, topics)
+        }
+    }
 
     /** With [trace], logs the raw answer. Used only for the fixed examples, never for real posts. */
     private fun label(text: String, topics: List<String>, trace: Boolean = false): Verdict? {
-        val began = System.currentTimeMillis()
-        val interests = if (topics.isEmpty()) "" else " The user also counts these topics as USEFUL: ${topics.joinToString()}."
-        val raw = ask(
-            system = "You label social media posts. Reply with exactly one word from this list. " +
-                "LEARNING: teaches a skill or explains something. " +
-                "USEFUL: practical information, news, health, cooking or money tips. " +
-                "JUNK: pranks, memes, gossip, clickbait, mindless entertainment. " +
-                "RAGE: written to make people angry. " +
-                "COMPARE: showing off wealth, bodies or lifestyle. " +
-                "NEUTRAL: anything else.$interests",
-            prompt = "Post: \"${text.take(500)}\"\nLabel: /no_think",
-            maxTokens = 12,
-        )
-        if (trace) Trace.log("sample [${text.take(30)}] raw=[${raw?.take(60)?.replace("\n", " ")}] ms=${System.currentTimeMillis() - began}")
-        val answer = raw?.uppercase() ?: return null
-        return listOf(Verdict.LEARNING, Verdict.USEFUL, Verdict.JUNK, Verdict.RAGE, Verdict.COMPARE, Verdict.NEUTRAL)
-            .filter { answer.contains(it.name) }
-            .minByOrNull { answer.indexOf(it.name) }
+        val began = SystemClock.elapsedRealtime()
+        val examples = topics.take(3).map { "About $it" to "useful" } + Config.promptExamples
+        val raw = ask(Config.promptSystem, "Caption: ${text.take(300)}", 8, examples.map { "Caption: ${it.first}" to it.second })
+        if (trace) Trace.log("sample [${text.take(30)}] raw=[${raw?.take(40)?.replace("\n", " ")}] ms=${SystemClock.elapsedRealtime() - began}")
+        val answer = raw?.lowercase() ?: return null
+        return Config.promptAnswers.filterKeys { it in answer }.minByOrNull { answer.indexOf(it.key) }?.value
     }
 
     suspend fun quiz(captions: List<String>): Quiz? = withContext(thread) {
@@ -105,12 +116,13 @@ class LocalModel(private val context: Context) {
         Quiz(question, options, letter - 'A')
     }
 
-    private fun ask(system: String, prompt: String, maxTokens: Int): String? {
+    private fun ask(system: String, prompt: String, maxTokens: Int, examples: List<Pair<String, String>> = emptyList()): String? {
         val current = engine ?: return null
         return try {
             current.createConversation(
                 ConversationConfig(
                     systemInstruction = Contents.of(system),
+                    initialMessages = examples.flatMap { listOf(Message.user(it.first), Message.model(it.second)) },
                     samplerConfig = SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0),
                     maxOutputToken = maxTokens,
                     thinkingConfig = ThinkingConfig(enableThinking = false),
@@ -134,7 +146,5 @@ class LocalModel(private val context: Context) {
             "How compound interest works, explained in 60 seconds", "Evening walk by the lake with my old friends",
             "Easy paneer recipe in 10 minutes", "Bhai ne to had kar di, comedy reel",
         )
-        // Open Apache-2.0 model, so friends need no Hugging Face account. About 343 MB.
-        const val URL = "https://huggingface.co/litert-community/Qwen3-0.6B/resolve/main/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm"
     }
 }

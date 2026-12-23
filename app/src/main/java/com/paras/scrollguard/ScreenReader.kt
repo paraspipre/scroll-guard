@@ -8,18 +8,10 @@ data class FeedItem(val key: String, val text: String, val isAd: Boolean, val bo
 
 /**
  * Finds the current post in each app.
- * The IDs below belong to YouTube, Instagram and X. They can change in any app update:
- * if one app stops being detected, this is the file to fix.
+ * The view names come from "screens" in remote/config.json. They can change in any app update.
+ * If one app stops being detected, fix that file on GitHub and raise its revision.
  */
 object ScreenReader {
-    private val videoFeedIds = mapOf(
-        Prefs.YOUTUBE to listOf("reel_recycler", "reel_player_page_container"),
-        Prefs.INSTAGRAM to listOf("clips_viewer_view_pager"),
-    )
-    private val xPostIds = listOf("row", "outer_layout_row_view_tweet")
-    private val xActions = Regex("\\b(repost|reposts|likes?|replies|reply|views)\\b", RegexOption.IGNORE_CASE)
-
-    private val adLabels = setOf("ad", "ads", "sponsored", "promoted", "paid partnership")
     private val counters = Regex("^[\\d.,:/\\s]+[kmb]?$", RegexOption.IGNORE_CASE)
     private val controls = Regex(
         "^(like|dislike|comment|comments|share|remix|follow|following|subscribe|subscribed|audio|more|" +
@@ -32,7 +24,7 @@ object ScreenReader {
         if (app == Prefs.X) readX(root) else readVideo(app, root)
 
     private fun readVideo(app: String, root: AccessibilityNodeInfo): FeedItem? {
-        val feed = videoFeedIds[app].orEmpty().firstNotNullOfOrNull { id ->
+        val feed = Config.screen(app, "feed_ids").firstNotNullOfOrNull { id ->
             root.findAccessibilityNodeInfosByViewId("$app:id/$id").firstOrNull { it.isVisibleToUser }
         } ?: findVideoFeed(app, root) ?: return null
         val area = bounds(feed)
@@ -42,7 +34,7 @@ object ScreenReader {
 
     /** Backup for when an app renames its feed: one video-sized view with a name that belongs to Reels or Shorts. */
     private fun findVideoFeed(app: String, root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
-        val marks = if (app == Prefs.INSTAGRAM) listOf("clips_") else listOf("reel_", "shorts_")
+        val marks = Config.screen(app, "feed_prefixes")
         val tall = bounds(root).height() * 0.7f
         var found: AccessibilityNodeInfo? = null
         walk(root) { node ->
@@ -54,19 +46,9 @@ object ScreenReader {
         return found
     }
 
-    private val tabs = mapOf(
-        (Prefs.INSTAGRAM to Purpose.REPLY) to (listOf("direct_tab", "action_bar_inbox_button") to listOf("messages", "message", "direct", "messenger")),
-        (Prefs.INSTAGRAM to Purpose.LOOKUP) to (listOf("search_tab") to listOf("search and explore", "search")),
-        (Prefs.INSTAGRAM to Purpose.LEARN) to (listOf("clips_tab") to listOf("reels")),
-        (Prefs.YOUTUBE to Purpose.LOOKUP) to (listOf("menu_item_search") to listOf("search")),
-        (Prefs.YOUTUBE to Purpose.LEARN) to (emptyList<String>() to listOf("shorts")),
-        (Prefs.X to Purpose.REPLY) to (listOf("dms") to listOf("direct messages", "messages", "chat")),
-        (Prefs.X to Purpose.LOOKUP) to (emptyList<String>() to listOf("search and explore", "explore", "search")),
-    )
-
     /** Taps the app's own messages, search or video button. Returns false if it is not on this screen. */
     fun open(app: String, purpose: Purpose, root: AccessibilityNodeInfo): Boolean {
-        val (ids, labels) = tabs[app to purpose] ?: return false
+        val (ids, labels) = Config.tab(app, purpose) ?: return false
         val byId = mutableListOf<AccessibilityNodeInfo>()
         val byLabel = mutableListOf<AccessibilityNodeInfo>()
         walk(root) { node ->
@@ -103,14 +85,19 @@ object ScreenReader {
     private fun readX(root: AccessibilityNodeInfo): FeedItem? {
         val screen = bounds(root)
         val readingLine = screen.top + (screen.height() * 0.4f).toInt()
-        val byId = xPostIds.flatMap { root.findAccessibilityNodeInfosByViewId("${Prefs.X}:id/$it") }
+        val byId = Config.screen(Prefs.X, "feed_ids").flatMap { root.findAccessibilityNodeInfosByViewId("${Prefs.X}:id/$it") }
         return nearestPost(byId, readingLine, screen)
             ?: timeline(root)?.let { list -> nearestPost((0 until list.childCount).mapNotNull { list.getChild(it) }, readingLine, screen) }
     }
 
+    private fun isPostText(text: String): Boolean {
+        val words = text.lowercase().split(Regex("[^\\p{L}]+"))
+        return Config.screen(Prefs.X, "post_words").any { it in words }
+    }
+
     /** The post at the reading line, or the closest one. Between two posts there is still a current post. */
     private fun nearestPost(nodes: List<AccessibilityNodeInfo>, line: Int, screen: Rect): FeedItem? = nodes
-        .filter { it.isVisibleToUser && texts(it, screen).any { t -> xActions.containsMatchIn(t) } }
+        .filter { it.isVisibleToUser && texts(it, screen).any { t -> isPostText(t) } }
         .sortedBy { val b = bounds(it); if (line in b.top..b.bottom) 0 else minOf(kotlin.math.abs(b.top - line), kotlin.math.abs(b.bottom - line)) }
         .firstNotNullOfOrNull { val area = bounds(it); toItem(texts(it, area), area) }
 
@@ -128,7 +115,8 @@ object ScreenReader {
     }
 
     private fun toItem(all: List<String>, area: Rect): FeedItem? {
-        val isAd = all.any { it.trim().lowercase() in adLabels } ||
+        val ads = Config.words("ad_labels")
+        val isAd = all.any { it.trim().lowercase() in ads } ||
             all.any { it.trim().endsWith("Promoted") || it.trim().endsWith(" Ad.") }
         val useful = all.map { it.trim() }
             .filter { it.length > 2 && !counters.matches(it) && !controls.matches(it) && !progress.matches(it) }

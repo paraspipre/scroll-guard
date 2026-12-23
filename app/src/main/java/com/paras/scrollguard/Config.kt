@@ -1,0 +1,120 @@
+package com.paras.scrollguard
+
+import android.content.Context
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Rules the app reads from remote/config.json on GitHub, so many fixes need no new install.
+ * It holds data only, never code. A copy ships inside the app, so everything works offline.
+ */
+object Config {
+    private const val URL_CONFIG = "https://raw.githubusercontent.com/paraspipre/scroll-guard/main/remote/config.json"
+    private const val SIX_HOURS = 6 * 60 * 60_000L
+    @Volatile private var data = JSONObject()
+    @Volatile private var ready = false
+
+    @Synchronized
+    fun init(context: Context) {
+        if (ready) return
+        val shipped = JSONObject(context.assets.open("config.json").bufferedReader().use { it.readText() })
+        val saved = runCatching { JSONObject(file(context).readText()) }.getOrNull()?.takeIf { valid(it) }
+        data = if (saved != null && saved.optInt("revision") > shipped.optInt("revision")) saved else shipped
+        ready = true
+    }
+
+    private fun file(context: Context) = File(context.filesDir, "config.json")
+
+    /** A broken file on GitHub must never break the app, so anything incomplete is ignored. */
+    internal fun valid(json: JSONObject): Boolean = runCatching {
+        require(json.getInt("revision") > 0)
+        Prefs.APPS.keys.forEach { require(json.getJSONObject("screens").getJSONObject(it).getJSONArray("feed_ids").length() > 0) }
+        listOf("junk", "rage", "compare", "learning", "useful", "ad_labels").forEach {
+            val words = json.getJSONObject("words").getJSONArray(it)
+            // An empty or one-letter word would match every post.
+            for (i in 0 until words.length()) require(words.getString(i).trim().length >= 2)
+        }
+        val model = json.getJSONObject("model")
+        require(URL(model.getString("url")).let { it.protocol == "https" && it.host in setOf("huggingface.co", "github.com") })
+        require(Regex("[A-Za-z0-9._-]+").matches(model.getString("file")))
+        require(json.getString("apk_url").startsWith("https://github.com/paraspipre/scroll-guard/"))
+        val answers = json.getJSONObject("prompt").getJSONObject("answers")
+        answers.keys().forEach { key -> Verdict.valueOf(answers.getString(key)) }
+        true
+    }.getOrDefault(false)
+
+    /** Checks GitHub at most every six hours unless [force]. Calls [done] with a sentence, off the main thread. */
+    fun refresh(context: Context, force: Boolean = false, done: (String) -> Unit = {}) {
+        val app = context.applicationContext
+        init(app)
+        val sp = Prefs(app).sp
+        if (!force && System.currentTimeMillis() - sp.getLong("config_checked", 0L) < SIX_HOURS) return
+        sp.edit().putLong("config_checked", System.currentTimeMillis()).apply()
+        Thread {
+            done(runCatching {
+                val connection = URL(URL_CONFIG).openConnection() as HttpURLConnection
+                connection.connectTimeout = 10_000
+                connection.readTimeout = 10_000
+                val text = try {
+                    connection.inputStream.use { input ->
+                        val bytes = input.readNBytes(300_000)
+                        require(bytes.size < 300_000)
+                        String(bytes)
+                    }
+                } finally { connection.disconnect() }
+                val fresh = JSONObject(text)
+                when {
+                    !valid(fresh) -> "The rules on GitHub have a mistake, so I kept the current ones."
+                    fresh.getInt("revision") <= data.optInt("revision") -> "You have the latest rules."
+                    else -> { file(app).writeText(text); data = fresh; "New rules installed." }
+                }
+            }.getOrElse { "Could not reach GitHub. Try again later." })
+        }.start()
+    }
+
+    private fun strings(array: JSONArray?): List<String> =
+        if (array == null) emptyList() else (0 until array.length()).map { array.getString(it) }
+
+    val revision: Int get() = data.optInt("revision")
+    val message: String get() = data.optString("message")
+    val apkUrl: String get() = data.optString("apk_url")
+    val latestName: String get() = data.optString("latest_version_name")
+    val latestCode: Int get() = data.optInt("latest_version_code")
+
+    fun words(name: String): List<String> = strings(data.optJSONObject("words")?.optJSONArray(name))
+    fun screen(app: String, name: String): List<String> =
+        strings(data.optJSONObject("screens")?.optJSONObject(app)?.optJSONArray(name))
+    fun tab(app: String, purpose: Purpose): Pair<List<String>, List<String>>? =
+        data.optJSONObject("screens")?.optJSONObject(app)?.optJSONObject(purpose.name)
+            ?.let { strings(it.optJSONArray("ids")) to strings(it.optJSONArray("labels")) }
+    fun appDisabled(app: String): Boolean = app in strings(data.optJSONArray("disabled_apps"))
+
+    private val model: JSONObject get() = data.optJSONObject("model") ?: JSONObject()
+    val modelFile: String get() = model.optString("file", "model.litertlm")
+    val modelUrl: String get() = model.optString("url")
+    val modelBytes: Long get() = model.optLong("bytes")
+    val modelHash: String get() = model.optString("sha256")
+
+    private val prompt: JSONObject get() = data.optJSONObject("prompt") ?: JSONObject()
+    val promptSystem: String get() = prompt.optString("system")
+    val promptExamples: List<Pair<String, String>>
+        get() = prompt.optJSONArray("examples")?.let { a -> (0 until a.length()).map { a.getJSONArray(it).let { e -> e.getString(0) to e.getString(1) } } }.orEmpty()
+    val promptAnswers: Map<String, Verdict>
+        get() = prompt.optJSONObject("answers")?.let { a -> a.keys().asSequence().associateWith { Verdict.valueOf(a.getString(it)) } }.orEmpty()
+
+    private val plans: JSONObject get() = data.optJSONObject("plans") ?: JSONObject()
+    val price: String get() = plans.optString("price")
+    val plusFeatures: List<String> get() = strings(plans.optJSONArray("plus"))
+    val everythingUnlocked: Boolean get() = plans.optBoolean("everything_unlocked", true)
+    /** Payments do not exist yet, so nobody can buy Plus. Everyone has it while everything_unlocked is true. */
+    fun unlocked(feature: String): Boolean = everythingUnlocked || feature !in plusFeatures
+
+    class Scam(val name: String, val words: List<String>, val advice: String)
+    val scams: List<Scam>
+        get() = data.optJSONArray("scam")?.let { a ->
+            (0 until a.length()).map { a.getJSONObject(it).let { s -> Scam(s.getString("name"), strings(s.getJSONArray("words")), s.getString("advice")) } }
+        }.orEmpty()
+}

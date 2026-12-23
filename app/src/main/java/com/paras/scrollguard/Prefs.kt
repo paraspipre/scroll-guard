@@ -6,6 +6,8 @@ import java.io.File
 import java.util.Calendar
 
 class Prefs(private val context: Context) {
+    init { Config.init(context) }
+
     val sp: SharedPreferences = context.getSharedPreferences("scrollguard", Context.MODE_PRIVATE)
 
     fun on(key: String): Boolean = sp.getBoolean(key, true)
@@ -22,8 +24,13 @@ class Prefs(private val context: Context) {
         set(value) = sp.edit().putBoolean("consented", value).apply()
 
     /** The model lives in the app's own folder and goes away when the app is uninstalled. */
-    val modelFile: File get() = File(context.getExternalFilesDir(null), "model.litertlm")
-    val partFile: File get() = File(context.getExternalFilesDir(null), "model.part")
+    val modelFile: File get() = File(context.getExternalFilesDir(null), Config.modelFile)
+    val partFile: File get() = File(context.getExternalFilesDir(null), Config.modelFile + ".part")
+
+    /** After GitHub points to a better model, the old one is removed once the new one is ready. */
+    fun removeOldModels() {
+        context.getExternalFilesDir(null)?.listFiles()?.filter { ".litertlm" in it.name && it != modelFile && it != partFile }?.forEach { it.delete() }
+    }
 
     fun lockUntil(learning: Boolean): Long = sp.getLong(if (learning) "lock_learn" else "lock_feed", 0L)
     fun setLock(learning: Boolean, until: Long) =
@@ -39,6 +46,10 @@ class Prefs(private val context: Context) {
     var testing: Boolean
         get() = sp.getBoolean("testing", false)
         set(value) = sp.edit().putBoolean("testing", value).apply()
+
+    var lastError: String
+        get() = sp.getString("last_error", "").orEmpty()
+        set(value) = sp.edit().putString("last_error", value).apply()
 
     val report: String get() = sp.getString("report", "").orEmpty()
     fun saveReport(value: String) { if (value != report) sp.edit().putString("report", value).apply() }

@@ -4,28 +4,11 @@ enum class Verdict { LEARNING, USEFUL, NEUTRAL, JUNK, RAGE, COMPARE, SPOILER, AD
 
 /** Instant checks. Returns null when the text needs the AI model. */
 object Rules {
-    private val junk = listOf(
-        "prank", "gone wrong", "wait for it", "wait till the end", "try not to laugh", "part 2 in bio",
-        "satisfying", "brainrot", "sigma", "meme", "memes", "roast", "thug life", "comedy", "funny",
-        "fyp", "foryou", "viral dance", "aura", "link in bio", "comment karo", "follow for more"
-    )
-    private val rage = listOf(
-        "exposed", "destroyed", "boycott", "shameful", "disgusting", "traitor", "anti-national",
-        "wake up people", "they don't want you to know", "sharam karo", "gaddar", "outrage"
-    )
-    private val compare = listOf(
-        "luxury lifestyle", "rich life", "supercar", "body goals", "dream body", "glow up", "flex",
-        "net worth", "my daily income", "millionaire lifestyle", "couple goals"
-    )
-    private val learning = listOf(
-        "tutorial", "explained", "how to", "learn", "lesson", "course", "coding", "python", "javascript",
-        "machine learning", "data science", "maths", "physics", "history of", "grammar", "vocabulary",
-        "interview question", "exam", "upsc", "sikhe", "samjhiye"
-    )
-    private val useful = listOf(
-        "recipe", "workout", "exercise", "budget", "investing", "tax", "repair", "life hack", "tips",
-        "review", "travel guide", "news"
-    )
+    private val junk get() = Config.words("junk")
+    private val rage get() = Config.words("rage")
+    private val compare get() = Config.words("compare")
+    private val learning get() = Config.words("learning")
+    private val useful get() = Config.words("useful")
 
     private fun hits(text: String, words: List<String>) =
         words.count { Regex("(?<![\\p{L}\\p{N}])" + Regex.escape(it) + "(?![\\p{L}\\p{N}])").containsMatchIn(text) }

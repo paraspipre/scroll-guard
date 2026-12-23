@@ -18,15 +18,15 @@ import android.widget.TextView
 
 /** The look of the whole app in one place. */
 object Ui {
-    val BACKGROUND = Color.rgb(13, 29, 24)
-    val CARD = Color.rgb(23, 47, 39)
-    val RAISED = Color.rgb(36, 66, 56)
-    val TEXT = Color.rgb(239, 246, 241)
-    val MUTED = Color.rgb(163, 187, 176)
-    val GOLD = Color.rgb(244, 201, 93)
-    val MINT = Color.rgb(116, 211, 165)
-    val SKY = Color.rgb(125, 190, 230)
-    val CORAL = Color.rgb(247, 141, 112)
+    val BACKGROUND = Color.rgb(24, 20, 33)
+    val CARD = Color.rgb(37, 31, 51)
+    val RAISED = Color.rgb(55, 47, 75)
+    val TEXT = Color.rgb(247, 243, 252)
+    val MUTED = Color.rgb(184, 174, 204)
+    val ACCENT = Color.rgb(255, 170, 133)
+    val LEARN = Color.rgb(137, 207, 255)
+    val USEFUL = Color.rgb(196, 170, 255)
+    val ALERT = Color.rgb(255, 122, 150)
 
     fun dp(context: Context, value: Int): Int = (value * context.resources.displayMetrics.density).toInt()
 
@@ -53,7 +53,7 @@ object Ui {
             gravity = Gravity.CENTER
             minHeight = dp(context, 50)
             setPadding(dp(context, 14), dp(context, 8), dp(context, 14), dp(context, 8))
-            background = pressable(context, if (primary) GOLD else RAISED, 16)
+            background = pressable(context, if (primary) ACCENT else RAISED, 16)
             isClickable = true
             isFocusable = true
             accessibilityDelegate = object : View.AccessibilityDelegate() {

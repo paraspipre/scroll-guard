@@ -74,6 +74,49 @@ class LogicTest {
         assertTrue(commands.run("I did 10 minutes").startsWith("Goal done"))
     }
 
+    @Test fun configFromGitHub() {
+        val good = context.assets.open("config.json").bufferedReader().readText()
+        assertTrue(Config.valid(org.json.JSONObject(good)))
+        assertFalse("empty word", Config.valid(org.json.JSONObject(good).apply { getJSONObject("words").getJSONArray("junk").put("") }))
+        assertFalse("strange host", Config.valid(org.json.JSONObject(good).apply { getJSONObject("model").put("url", "https://evil.example/m") }))
+        assertFalse("path trick", Config.valid(org.json.JSONObject(good).apply { getJSONObject("model").put("file", "../x") }))
+        assertFalse("nothing", Config.valid(org.json.JSONObject()))
+        assertTrue(Config.promptAnswers.values.containsAll(listOf(Verdict.LEARNING, Verdict.JUNK)))
+    }
+
+    @Test fun crashedStartIsNotRepeated() {
+        val safety = Safety(context)
+        safety.beforeStart("GPU"); assertTrue(Safety(context).crashedBefore("GPU")); assertFalse(safety.crashedBefore("CPU"))
+        safety.afterStart("GPU"); assertFalse(safety.crashedBefore("GPU"))
+    }
+
+    @Test fun scams() {
+        fun names(t: String) = ScamCheck.check(t).map { it.name }
+        assertTrue("Fake police or digital arrest" in names("You are under digital arrest, stay on the call"))
+        assertTrue(names("Your KYC expired. Share the OTP").size == 2)
+        assertTrue("Risky link" in names("Install http://bit.ly/abc now"))
+        assertTrue(names("Hi, dinner at eight? Bring your photocopy").isEmpty())
+    }
+
+    @Test fun buddyCodes() {
+        val week = BuddyWeek("Paras", "2026-12-23", 120, 45, 300)
+        assertEquals(week, BuddyWeek.read("My week: ${week.code()} thanks"))
+        assertNull(BuddyWeek.read("hello")); assertNull(BuddyWeek.read("SG1-abcd"))
+    }
+
+    @Test fun sundayReminder() {
+        val sunday = java.time.LocalDateTime.of(2026, 12, 27, 18, 0)
+        assertEquals(sunday.withHour(19), Reminders.nextSunday(sunday))
+        assertEquals(java.time.LocalDateTime.of(2027, 1, 3, 19, 0), Reminders.nextSunday(sunday.withHour(20)))
+    }
+
+    @Test fun weekAndDelete() {
+        val store = Store(context)
+        store.clear(); store.log("a", Verdict.LEARNING, 120, false); store.log("a", Verdict.JUNK, 0, true)
+        assertEquals(120, store.recap(7).seconds(Verdict.LEARNING)); assertEquals(1, store.recap(7).skipped)
+        store.clear(); assertEquals(0, store.recap(7).total); store.close()
+    }
+
     private fun item(text: String, ad: Boolean = false) = FeedItem("k", text, ad, Rect())
 
     @Test fun rules() {
@@ -111,7 +154,7 @@ class LogicTest {
         }.start()
         val folder = File(context.cacheDir, "dl").apply { deleteRecursively(); mkdirs() }
         val part = File(folder, "p"); val model = File(folder, "m")
-        ModelDownload.url = "http://127.0.0.1:${server.localPort}/model"
+        ModelDownload.testUrl = "http://127.0.0.1:${server.localPort}/model"
         repeat(5) { ModelDownload.start(part, model) }
         val limit = System.currentTimeMillis() + 30_000
         while (ModelDownload.running && System.currentTimeMillis() < limit) Thread.sleep(50)

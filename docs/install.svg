@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" width="720" role="img" aria-label="How to install ScrollGuard in three steps" font-family="system-ui,sans-serif">
+<style>
+.s{opacity:0;animation:show 18s infinite}
+.f{animation:move 18s infinite ease-in-out}
+.h{animation:hit 18s infinite}
+@keyframes show{0%{opacity:0}2%,32.3%{opacity:1}33.3%,100%{opacity:0}}
+@keyframes move{0%{transform:translate(-90px,120px)}18.3%,100%{transform:none}}
+@keyframes hit{0%,19.3%{fill:#372f4b}20.7%,100%{fill:#ffaa85}}
+@media (prefers-reduced-motion:reduce){.s,.f,.h{animation:none}.s0{opacity:1}}
+</style><rect width="720" height="420" rx="28" fill="#181421"/>
+<g class="s s0" style="animation-delay:0s"><rect x="420" y="40" width="240" height="420" rx="30" fill="#251f33"/>
+<text x="48" y="150" fill="#f7f3fc" font-size="32" font-weight="600">1. Open the link and</text>
+<text x="48" y="192" fill="#f7f3fc" font-size="32" font-weight="600">tap Download</text>
+<rect   x="440" y="90" width="200" height="56" rx="16" fill="#372f4b"/>
+<text x="458" y="124" fill="#f7f3fc" font-size="16">ScrollGuard.apk</text>
+<rect class="h" style="animation-delay:0s" x="440" y="166" width="200" height="56" rx="16" fill="#372f4b"/>
+<text x="458" y="200" fill="#f7f3fc" font-size="16">Download</text>
+<rect   x="440" y="242" width="200" height="56" rx="16" fill="#372f4b"/>
+<text x="458" y="276" fill="#f7f3fc" font-size="16">30 MB</text>
+<circle class="f" style="animation-delay:0s" cx="612" cy="196" r="15" fill="#fff" fill-opacity=".85"/></g>
+<g class="s s1" style="animation-delay:6s"><rect x="420" y="40" width="240" height="420" rx="30" fill="#251f33"/>
+<text x="48" y="150" fill="#f7f3fc" font-size="32" font-weight="600">2. Allow your</text>
+<text x="48" y="192" fill="#f7f3fc" font-size="32" font-weight="600">browser to install</text>
+<text x="48" y="234" fill="#f7f3fc" font-size="32" font-weight="600">apps</text>
+<rect   x="440" y="90" width="200" height="56" rx="16" fill="#372f4b"/>
+<text x="458" y="124" fill="#f7f3fc" font-size="16">Install unknown apps</text>
+<rect class="h" style="animation-delay:6s" x="440" y="166" width="200" height="56" rx="16" fill="#372f4b"/>
+<text x="458" y="200" fill="#f7f3fc" font-size="16">Allow from this source</text>
+<rect   x="440" y="242" width="200" height="56" rx="16" fill="#372f4b"/>
+<text x="458" y="276" fill="#f7f3fc" font-size="16">Back</text>
+<circle class="f" style="animation-delay:6s" cx="612" cy="196" r="15" fill="#fff" fill-opacity=".85"/></g>
+<g class="s s2" style="animation-delay:12s"><rect x="420" y="40" width="240" height="420" rx="30" fill="#251f33"/>
+<text x="48" y="150" fill="#f7f3fc" font-size="32" font-weight="600">3. If Android warns</text>
+<text x="48" y="192" fill="#f7f3fc" font-size="32" font-weight="600">you, tap More</text>
+<text x="48" y="234" fill="#f7f3fc" font-size="32" font-weight="600">details, then</text>
+<text x="48" y="276" fill="#f7f3fc" font-size="32" font-weight="600">Install anyway</text>
+<rect   x="440" y="90" width="200" height="56" rx="16" fill="#372f4b"/>
+<text x="458" y="124" fill="#f7f3fc" font-size="16">App not recognised</text>
+<rect   x="440" y="166" width="200" height="56" rx="16" fill="#372f4b"/>
+<text x="458" y="200" fill="#f7f3fc" font-size="16">More details</text>
+<rect class="h" style="animation-delay:12s" x="440" y="242" width="200" height="56" rx="16" fill="#372f4b"/>
+<text x="458" y="276" fill="#f7f3fc" font-size="16">Install anyway</text>
+<circle class="f" style="animation-delay:12s" cx="612" cy="272" r="15" fill="#fff" fill-opacity=".85"/></g>
+<rect x="400" y="392" width="300" height="28" fill="#181421"/></svg>

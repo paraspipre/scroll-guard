@@ -41,11 +41,12 @@ class Store(context: Context) : SQLiteOpenHelper(context, "scrollguard.db", null
         writableDatabase.execSQL("UPDATE log SET verdict='NEUTRAL' WHERE id IN (${ids.joinToString(",")})")
     }
 
-    fun recap(): Recap {
+    /** The last [days] days, today included. */
+    fun recap(days: Int = 1): Recap {
         val seconds = mutableMapOf<Verdict, Int>()
         var skipped = 0
         readableDatabase.rawQuery(
-            "SELECT verdict, SUM(seconds), SUM(skipped) FROM log WHERE day=? GROUP BY verdict", arrayOf(today())
+            "SELECT verdict, SUM(seconds), SUM(skipped) FROM log WHERE day>=? GROUP BY verdict", arrayOf(LocalDate.now().minusDays(days - 1L).toString())
         ).use { c ->
             while (c.moveToNext()) {
                 val verdict = Verdict.entries.firstOrNull { it.name == c.getString(0) } ?: Verdict.NEUTRAL
@@ -69,6 +70,11 @@ class Store(context: Context) : SQLiteOpenHelper(context, "scrollguard.db", null
             while (c.moveToNext()) out += SavedPost(c.getLong(0), c.getString(1), c.getString(2))
         }
         return out
+    }
+
+    fun clear() {
+        writableDatabase.delete("log", null, null)
+        writableDatabase.delete("saved", null, null)
     }
 
     fun deleteSaved(id: Long) {

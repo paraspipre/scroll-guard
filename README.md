@@ -3,6 +3,26 @@
 An Android app that cuts doomscrolling in YouTube Shorts, Instagram Reels and X, using an AI model that runs on the phone.
 Needs Android 12 or newer and a 64-bit phone.
 
+## Install
+
+**[Download ScrollGuard.apk](https://github.com/paraspipre/scroll-guard/releases/download/latest/ScrollGuard.apk)** (Android 12 or newer)
+
+![Three steps: tap Download, allow your browser to install apps, and if Android warns you tap More details and Install anyway](docs/install.svg)
+
+- Install it only if you trust the person who sent you this link. Android warns because the app is not from the Play Store.
+- If you had to pause Play Protect, turn it back on right after installing. The app can remind you.
+- With Android's Advanced Protection on, this app can't be installed.
+- Then open the app. Its setup guide shows the remaining steps.
+
+## Fix things without a new install
+
+Edit [`remote/config.json`](remote/config.json) on GitHub, raise `revision` by one, and commit to `main`.
+Phones check it every few hours, or at once with **More > Check now**. A broken file is ignored.
+
+You can change: the view names used to find each feed, skip words, the AI model and its prompt, scam patterns, plans, a news message,
+and `disabled_apps` to switch the guard off in one app. Changes to the Kotlin code still need a new APK: raise `versionCode`,
+then set `latest_version_code` and `latest_version_name` in the same file so the app offers the update.
+
 ## Folder structure
 
 ```
@@ -30,6 +50,10 @@ ScrollGuard/
         Overlay.kt         full-screen cards
         Ui.kt              colours, buttons and bars
         Store.kt           history and saved posts
+        Config.kt          rules read from GitHub
+        Safety.kt          heat, battery, memory and crash limits
+        Pages.kt           guide, recap, buddy, scam check, plans, privacy, reports
+        Reminders.kt       notifications and the unknown-caller warning
         Prefs.kt           settings and defaults
         Commands.kt        goal, focus, pause and spoken sentences
         VoiceActivity.kt   the voice popup
@@ -63,6 +87,12 @@ Raise `versionCode` in `app/build.gradle.kts` for each update.
 
 - It reads captions, hashtags and on-screen labels, not the video itself. A reel with no caption is hard to judge.
 - On Instagram it covers Reels, not the home feed. On YouTube it covers Shorts, not normal videos.
-- App updates can break detection. Fix the IDs at the top of `ScreenReader.kt`.
+- App updates can break detection. Fix `screens` in `remote/config.json`.
 - Quiz questions come from captions, so some will be weak.
 - Saved posts reopen through a search, because Android does not expose the post's link.
+- Scam check reads what you type, paste or say. It can't listen to calls.
+- No payments exist. `everything_unlocked` in `remote/config.json` gives everyone Plus.
+
+## Tests
+
+Push to the `testing` branch to run the app on a virtual phone with stand-in feeds (`testing/`). Results land in the `test-results` branch.

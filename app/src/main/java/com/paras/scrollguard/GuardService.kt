@@ -59,11 +59,11 @@ class GuardService : AccessibilityService() {
     private var checkQueued = false
     private var classifying: Job? = null
 
-    private val check = Runnable { checkQueued = false; evaluate() }
+    private val check = Runnable { checkQueued = false; safely { evaluate() } }
     private val unloadModel = Runnable { scope.launch { model.unload() } }
     private val tick = object : Runnable {
         override fun run() {
-            onSecond()
+            safely { onSecond() }
             if (session != null) handler.postDelayed(this, 1000)
         }
     }
@@ -75,6 +75,7 @@ class GuardService : AccessibilityService() {
         model = LocalModel(this)
         Trace.on = prefs.testing
         Trace.log("service on")
+        Config.refresh(this)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -94,6 +95,40 @@ class GuardService : AccessibilityService() {
         super.onDestroy()
     }
 
+    // ---- Protecting the phone ----
+
+    private var errors = 0
+    private val swipes = ArrayDeque<Long>()
+
+    /** An error must never freeze or crash the phone. After several in a row the guard steps aside for ten minutes. */
+    private fun safely(work: () -> Unit) {
+        try {
+            work()
+            if (errors > 0) errors--
+        } catch (e: Exception) {
+            errors += 3
+            Trace.log("error ${e.javaClass.simpleName} ${e.stackTrace.firstOrNull()}")
+            prefs.lastError = "${e.javaClass.simpleName} at ${e.stackTrace.take(4).joinToString { "${it.fileName}:${it.lineNumber}" }}"
+            overlay.hideAll()
+            if (errors >= 15) { errors = 0; prefs.pausedUntil = System.currentTimeMillis() + 10 * 60_000L }
+        }
+    }
+
+    /** At most 25 automatic swipes a minute, so it can never run away on its own. */
+    private fun maySwipe(): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        while (swipes.isNotEmpty() && now - swipes.first() > 60_000) swipes.removeFirst()
+        if (swipes.size >= 25) return false
+        swipes.addLast(now)
+        return true
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // Another app needs memory. Give back what the model uses. Levels 5 and up while running mean pressure.
+        if (level == TRIM_MEMORY_RUNNING_CRITICAL || level >= TRIM_MEMORY_BACKGROUND) scope.launch { model.unload() }
+    }
+
     // ---- Which app is open ----
 
     private fun openApp(): Pair<String, AccessibilityNodeInfo>? {
@@ -102,7 +137,7 @@ class GuardService : AccessibilityService() {
             .maxByOrNull { it.layer }
         val root = window?.root ?: return null
         val app = root.packageName?.toString() ?: return null
-        return if (app in Prefs.APPS && prefs.on(app)) app to root else null
+        return if (app in Prefs.APPS && prefs.on(app) && !Config.appDisabled(app)) app to root else null
     }
 
     private fun onSecond() {
@@ -127,6 +162,7 @@ class GuardService : AccessibilityService() {
 
     private fun startSession(app: String): Session {
         endSession()
+        Config.refresh(this)
         val r = store.recap()
         val s = Session(app, r.total - r.seconds(Verdict.LEARNING))
         if (!prefs.on(Prefs.INTENT_CHECK)) s.purpose = Purpose.BROWSE
@@ -201,7 +237,7 @@ class GuardService : AccessibilityService() {
         s.lastKey = item.key
         classifying?.cancel()
         val topics = prefs.topics
-        val spoilers = if (prefs.on(Prefs.SKIP_SPOILERS)) prefs.spoilers else emptyList()
+        val spoilers = if (prefs.on(Prefs.SKIP_SPOILERS) && Config.unlocked("skip_spoilers")) prefs.spoilers else emptyList()
         val quick = Rules.classify(item, topics, spoilers)
             ?: if (prefs.matchesGoal(item.text)) Verdict.LEARNING else null
         if (quick != null) { decide(s, w, quick); return }
@@ -284,7 +320,7 @@ class GuardService : AccessibilityService() {
         if (watched && (verdict == Verdict.LEARNING || verdict == Verdict.USEFUL) && prefs.on(Prefs.SAVE_GOOD)) {
             store.save(s.app, w.item.text)
         }
-        if (watched && verdict == Verdict.LEARNING && prefs.on(Prefs.QUIZ)) {
+        if (watched && verdict == Verdict.LEARNING && prefs.on(Prefs.QUIZ) && Config.unlocked("quiz")) {
             s.learned += id to w.item.text
             if (s.learned.size >= 5) { s.pendingQuiz = s.learned.toList(); s.learned.clear() }
         }
@@ -317,6 +353,7 @@ class GuardService : AccessibilityService() {
     }
 
     private fun swipePast(s: Session, w: Watching) {
+        if (!maySwipe()) { overlay.hint("Resting for a moment", 2000); return }
         val screen = resources.displayMetrics
         val height = screen.heightPixels.toFloat()
         val startY = height * 0.75f

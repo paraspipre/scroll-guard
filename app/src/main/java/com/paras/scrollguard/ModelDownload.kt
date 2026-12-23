@@ -5,13 +5,14 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 
 /**
  * Downloads the AI model on any network. One download at a time, however often it is started.
  * A partly downloaded file is kept, so the next attempt continues from there.
  */
 object ModelDownload {
-    internal var url = LocalModel.URL
+    internal var testUrl: String? = null
     @Volatile var running = false
         private set
     @Volatile var done = 0L
@@ -26,6 +27,11 @@ object ModelDownload {
     @Synchronized
     fun start(part: File, model: File) {
         if (running || model.exists()) return
+        val needed = Config.modelBytes - part.length() + Safety.SPARE_BYTES
+        if (testUrl == null && part.parentFile!!.usableSpace < needed) {
+            note = "Free up some space first. The download needs ${needed / 1_000_000} MB free, including a safety margin."
+            return
+        }
         running = true
         cancelled = false
         note = ""
@@ -50,6 +56,10 @@ object ModelDownload {
             try {
                 fetch(part)
                 if (cancelled) return ""
+                if (testUrl == null && !genuine(part)) {
+                    part.delete()
+                    return "The file arrived damaged, so I deleted it. Tap Download to try again."
+                }
                 return if (part.renameTo(model)) "" else "The model downloaded but could not be saved. Check your free space."
             } catch (e: ServerRefused) {
                 return "The server refused the download (code ${e.code}). Try the browser instead."
@@ -66,11 +76,23 @@ object ModelDownload {
         }
     }
 
+    /** Compares the file's fingerprint with the one published on GitHub. */
+    private fun genuine(file: File): Boolean {
+        val expected = Config.modelHash
+        if (expected.isEmpty()) return true
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(1 shl 20)
+            while (true) { val n = input.read(buffer); if (n < 0) break; digest.update(buffer, 0, n) }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) } == expected
+    }
+
     private class ServerRefused(val code: Int) : Exception()
 
     private fun fetch(part: File) {
         val have = part.length()
-        val connection = URL(url).openConnection() as HttpURLConnection
+        val connection = URL(testUrl ?: Config.modelUrl).openConnection() as HttpURLConnection
         connection.connectTimeout = 20_000
         connection.readTimeout = 30_000
         connection.setRequestProperty("Accept-Encoding", "identity")

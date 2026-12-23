@@ -54,6 +54,7 @@ def prefs(**kw):
 def openapp(a): sh(f'am start -n {a}/fakefeed.FeedActivity')
 def crashes(): return adb('logcat','-d','-b','crash')
 allcrash=''
+T0=time.time()
 
 # --- App screens and the real model download ---
 sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(3); shot('01-welcome')
@@ -82,6 +83,14 @@ if not (click('Add to home screen',2) or click('Add automatically',1)): click('A
 time.sleep(3); sh('input keyevent HOME'); time.sleep(3); shot('10-widget')
 sh(f'am start -n {PKG}/.VoiceActivity'); time.sleep(3); shot('11-voice-permission'); sh('input keyevent BACK'); sh(f'pm grant {PKG} android.permission.RECORD_AUDIO')
 sh(f'am force-stop {PKG}'); sh(f'am start -n {PKG}/.VoiceActivity'); time.sleep(4); shot('12-voice'); sh('input keyevent BACK')
+for name in ('Guide','Recap','Buddy','Scam','Plans','Privacy','Report'):
+    sh(f'am start -n {PKG}/.{name}Activity'); time.sleep(2.5); shot(f'13-{name.lower()}')
+    check(f'{name} opens',f'{name}Activity' in sh('dumpsys activity activities | grep -m1 topResumedActivity'))
+sh('am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "KYC\ expired\ share\ OTP" -n '+PKG+'/.ScamActivity --activity-clear-task'); time.sleep(2.5); shot('14-scam-found'); check('scam: shared message flagged',has('Fake KYC'))
+sh(f'pm grant {PKG} android.permission.POST_NOTIFICATIONS'); sh(f'cmd role add-role-holder android.app.role.CALL_SCREENING {PKG}'); sh('input keyevent HOME')
+adb('emu','gsm','call','5551234567'); time.sleep(5); shot('15-call'); adb('emu','gsm','cancel','5551234567')
+check('unknown caller warning','Unknown caller' in sh('dumpsys notification --noredact | grep -i "unknown caller" | head -3'))
+sh(f'am start -n {PKG}/.MainActivity --es tab MORE --activity-clear-task'); time.sleep(2.5); shot('16-more')
 allcrash+=crashes()
 
 # --- The real model on fixed examples ---

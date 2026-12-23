@@ -1,0 +1,41 @@
+package com.paras.scrollguard
+
+import android.app.ActivityManager
+import android.content.Context
+import android.os.BatteryManager
+import android.os.PowerManager
+
+/** Protects the phone. When any limit is reached the AI model rests and simple keyword rules take over. */
+class Safety(private val context: Context) {
+    private val prefs = Prefs(context)
+    private val power = context.getSystemService(PowerManager::class.java)
+    private val battery = context.getSystemService(BatteryManager::class.java)
+    private val activity = context.getSystemService(ActivityManager::class.java)
+
+    /** Why the model should not run now, or null if it may. */
+    fun restReason(loading: Boolean): String? {
+        if (power.currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE) return "The phone is warm"
+        if (power.isPowerSaveMode) return "Battery saver is on"
+        val level = battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        if (level in 1..14 && !battery.isCharging) return "Battery is below 15%"
+        val memory = ActivityManager.MemoryInfo().also { activity.getMemoryInfo(it) }
+        if (memory.lowMemory) return "Memory is low"
+        if (loading && memory.availMem < Config.modelBytes * 2 + memory.threshold) return "Not enough free memory"
+        return null
+    }
+
+    // A crash inside the model library would end the whole app. So a note is saved before each start and
+    // removed after it. A note still there next time means that this way of starting crashed, and it is not used again.
+    private fun key(backend: String) = "crashed_${Config.modelFile}_$backend"
+    fun crashedBefore(backend: String): Boolean = prefs.sp.getBoolean(key(backend), false)
+    fun beforeStart(backend: String) { prefs.sp.edit().putBoolean(key(backend), true).commit() }
+    fun afterStart(backend: String) { prefs.sp.edit().remove(key(backend)).commit() }
+    fun forgetCrashes() {
+        prefs.sp.edit().apply { prefs.sp.all.keys.filter { it.startsWith("crashed_") }.forEach { remove(it) } }.apply()
+    }
+
+    companion object {
+        /** Kept free after the model download, so the phone never fills up. */
+        const val SPARE_BYTES = 500_000_000L
+    }
+}

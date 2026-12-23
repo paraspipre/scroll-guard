@@ -13,14 +13,17 @@ android {
         applicationId = "com.paras.scrollguard"
         minSdk = 31
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.5"
+        versionCode = 7
+        versionName = "2.0"
         // Real phones only. Keeps the APK much smaller for sharing.
         ndk {
             abiFilters += "arm64-v8a"
             if (project.hasProperty("emulator")) abiFilters += "x86_64"
         }
     }
+
+    // The same file the app reads from GitHub also ships inside it.
+    sourceSets["main"].assets.srcDir("../remote")
 
     testOptions { unitTests.isIncludeAndroidResources = true }
 

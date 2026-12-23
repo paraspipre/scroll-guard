@@ -1,0 +1,76 @@
+{
+  "revision": 1,
+  "latest_version_code": 7,
+  "latest_version_name": "2.0",
+  "apk_url": "https://github.com/paraspipre/scroll-guard/releases/download/latest/ScrollGuard.apk",
+  "message": "",
+  "disabled_apps": [],
+  "plans": {
+    "everything_unlocked": true,
+    "price": "₹99 a month",
+    "plus": ["quiz", "skip_spoilers", "recap_card", "buddy", "scam_check"]
+  },
+  "model": {
+    "file": "model.litertlm",
+    "url": "https://huggingface.co/litert-community/Qwen3-0.6B/resolve/main/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm",
+    "bytes": 343490560,
+    "sha256": ""
+  },
+  "prompt": {
+    "system": "Classify each caption with one word: teach, useful, funny, gossip, angry, showoff, other.",
+    "examples": [
+      ["Learn guitar chords in 5 minutes", "teach"],
+      ["Prank on my brother 😂", "funny"],
+      ["Cheap healthy breakfast ideas", "useful"],
+      ["Actor caught with new girlfriend", "gossip"],
+      ["Shame on them, make this viral!", "angry"],
+      ["My luxury villa and cars", "showoff"],
+      ["Rainy day in Mumbai", "other"],
+      ["Python loops explained", "teach"],
+      ["Meme compilation", "funny"],
+      ["Best time to book train tickets", "useful"],
+      ["Holi with family", "other"]
+    ],
+    "answers": {
+      "teach": "LEARNING", "useful": "USEFUL", "funny": "JUNK", "gossip": "JUNK",
+      "angry": "RAGE", "showoff": "COMPARE", "other": "NEUTRAL"
+    }
+  },
+  "words": {
+    "junk": ["prank", "gone wrong", "wait for it", "wait till the end", "try not to laugh", "part 2 in bio", "satisfying", "brainrot", "sigma", "meme", "memes", "roast", "thug life", "comedy", "funny", "fyp", "foryou", "viral dance", "aura", "link in bio", "comment karo", "follow for more"],
+    "rage": ["exposed", "destroyed", "boycott", "shameful", "disgusting", "traitor", "anti-national", "wake up people", "they don't want you to know", "sharam karo", "gaddar", "outrage"],
+    "compare": ["luxury lifestyle", "rich life", "supercar", "body goals", "dream body", "glow up", "flex", "net worth", "my daily income", "millionaire lifestyle", "couple goals"],
+    "learning": ["tutorial", "explained", "how to", "learn", "lesson", "course", "coding", "python", "javascript", "machine learning", "data science", "maths", "physics", "history of", "grammar", "vocabulary", "interview question", "exam", "upsc", "sikhe", "samjhiye"],
+    "useful": ["recipe", "workout", "exercise", "budget", "investing", "tax", "repair", "life hack", "tips", "review", "travel guide", "news"],
+    "ad_labels": ["ad", "ads", "sponsored", "promoted", "paid partnership"]
+  },
+  "screens": {
+    "com.google.android.youtube": {
+      "feed_ids": ["reel_recycler", "reel_player_page_container"],
+      "feed_prefixes": ["reel_", "shorts_"],
+      "LOOKUP": {"ids": ["menu_item_search"], "labels": ["search"]},
+      "LEARN": {"ids": [], "labels": ["shorts"]}
+    },
+    "com.instagram.android": {
+      "feed_ids": ["clips_viewer_view_pager"],
+      "feed_prefixes": ["clips_"],
+      "REPLY": {"ids": ["direct_tab", "action_bar_inbox_button"], "labels": ["messages", "message", "direct", "messenger"]},
+      "LOOKUP": {"ids": ["search_tab"], "labels": ["search and explore", "search"]},
+      "LEARN": {"ids": ["clips_tab"], "labels": ["reels"]}
+    },
+    "com.twitter.android": {
+      "feed_ids": ["row", "outer_layout_row_view_tweet"],
+      "post_words": ["repost", "reposts", "like", "likes", "reply", "replies", "views"],
+      "REPLY": {"ids": ["dms"], "labels": ["direct messages", "messages", "chat"]},
+      "LOOKUP": {"ids": [], "labels": ["search and explore", "explore", "search"]}
+    }
+  },
+  "scam": [
+    {"name": "Fake police or digital arrest", "words": ["digital arrest", "cbi", "customs", "narcotics", "money laundering", "arrest warrant", "stay on the call", "do not tell anyone", "police station se"], "advice": "Police never arrest anyone on a call. Hang up."},
+    {"name": "Fake KYC or bank call", "words": ["kyc", "account will be blocked", "account block", "card block", "update your pan", "reward points expire", "khata band"], "advice": "Hang up and call the number printed on your bank card."},
+    {"name": "Asking for a code or PIN", "words": ["otp", "one time password", "cvv", "upi pin", "atm pin", "share the code"], "advice": "Never share a code or PIN. No bank or company needs it."},
+    {"name": "Trick to pay or give access", "words": ["anydesk", "teamviewer", "quicksupport", "screen share", "scan the qr", "collect request", "refund", "processing fee", "send one rupee", "install this app"], "advice": "You never need to scan, enter a PIN or install anything to receive money."},
+    {"name": "Parcel, job or prize offer", "words": ["parcel", "courier", "lottery", "you have won", "work from home", "part time job", "like videos and earn", "registration fee"], "advice": "Do not pay anything first. Check on the company's official site."},
+    {"name": "Family emergency", "words": ["accident", "your son", "your daughter", "in trouble", "need money urgently", "hospital urgently", "new number"], "advice": "Voices can be faked. Call your family member on their usual number."}
+  ]
+}

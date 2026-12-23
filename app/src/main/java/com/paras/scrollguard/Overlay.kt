@@ -40,7 +40,7 @@ class Overlay(private val service: AccessibilityService) {
     private fun draw(text: String) {
         if (pill?.text?.toString() != text) Trace.log("label [$text]")
         pill?.let { it.text = text; return }
-        val label = Ui.text(service, text, 14f, Ui.GOLD, bold = true).apply {
+        val label = Ui.text(service, text, 14f, Ui.ACCENT, bold = true).apply {
             background = Ui.shape(service, Ui.BACKGROUND, 20)
             setPadding(Ui.dp(service, 16), Ui.dp(service, 8), Ui.dp(service, 16), Ui.dp(service, 8))
         }
