@@ -103,11 +103,17 @@ class GuardService : AccessibilityService() {
     /** Ends whatever Pixie is doing on screen and gives the phone back. */
     fun halt() {
         Trace.log("hands stopped by the person")
+        letGo()
+        Crew.stop()
+        overlay.hint("Stopped. It's all yours.", 2500)
+    }
+
+    /** Takes the hands off the screen, without a word about it. */
+    fun letGo() {
         hands?.stopped = true
         Talker.shared(this).stopQuick()
         answer?.complete(false)
-        overlay.clearBanner()
-        overlay.hint("Stopped. It's all yours.", 2500)
+        handler.post { if (::overlay.isInitialized) overlay.clearBanner() }
     }
 
     @Volatile private var answer: java.util.concurrent.CompletableFuture<Boolean>? = null
@@ -327,7 +333,7 @@ class GuardService : AccessibilityService() {
         if (android.os.SystemClock.elapsedRealtime() < askedUntil) s.purpose = Purpose.LOOKUP
         session = s
         handler.removeCallbacks(unloadModel)
-        scope.launch { model.load(prefs.modelFile); model.prepare(prefs.topics) }
+        if (!Crew.busy) scope.launch { model.load(prefs.modelFile); model.prepare(prefs.topics) }
         handler.removeCallbacks(tick)
         handler.postDelayed(tick, 1000)
         return s
@@ -569,7 +575,7 @@ class GuardService : AccessibilityService() {
         if (quick != null) { decide(s, w, quick); return }
         classifying = scope.launch {
             val began = SystemClock.elapsedRealtime()
-            val answer = model.classify(item.text, topics)
+            val answer = if (Crew.busy) null else model.classify(item.text, topics)
             Trace.log("model answer=$answer ms=${SystemClock.elapsedRealtime() - began}")
             val verdict = answer?.let { Rules.confirm(it, item) } ?: Rules.fallback(item)
             if (session === s && s.watching === w && inFeed) decide(s, w, verdict)

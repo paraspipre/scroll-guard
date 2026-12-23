@@ -38,6 +38,7 @@ import kotlinx.coroutines.launch
 
 /** Small experiments with the models on this phone, to find out which ideas are worth building into a product. */
 enum class Trial(val title: String, val pitch: String, val needsModel: Boolean = true) {
+    TEAM("Missions", "A team of agents for bigger jobs: research a question, compare prices, sort your notifications, and pass the answer on."),
     PHOTO("Ask about a photo", "Take or pick a picture and ask anything about it."),
     HEAR("Speak any language", "Say something in Hindi, Kannada or English. See what was said, in English."),
     SCREEN("Explain my screen", "Say \"Hey Pixie, explain this screen\" in any app."),
@@ -95,6 +96,7 @@ class TrialActivity : PageActivity() {
             Trial.PLAN -> plan()
             Trial.QUIZ -> { photoCard("Read notes from a photo"); write("Paste your notes", "Make a quiz" to QUIZ) }
             Trial.TEACH -> teach()
+            Trial.TEAM -> { startActivity(Intent(this, MissionActivity::class.java)); finish() }
         }
         if (trial != Trial.TEACH) { verdict(); made = (0 until page.childCount).map(page::getChildAt) }
         intent.getStringExtra("text")?.let { if (trial == Trial.SCREEN) explain(it) }

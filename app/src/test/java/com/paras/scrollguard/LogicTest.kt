@@ -371,4 +371,48 @@ class LogicTest {
         assertEquals(3, Routines.asked("do swiggy order 3 times", r)!!.times); assertNull(Routines.asked("swiggy orders are late", r))
         assertEquals(Shown.JUDGE, Shown.from(r[0].steps[1].json()).ai)
     }
+
+    @Test fun plansAreCorrected() {
+        fun plan(answer: String, said: String) = Plans.parse(answer.replace(" / ", "\n"), said).map { "${it.role.word}|${it.what}|${it.text}".lowercase().trimEnd('|') }
+        assertEquals(listOf("prices|sony wh-ch520 headphones", "message|paras|result"), plan("prices|sony wh-ch520 headphones / result / research|best sony wh-ch520 headphones / message|paras|RESULT", "compare prices of Sony WH-CH520 headphones and send the best one to Paras on WhatsApp"))
+        assertEquals(listOf("open|spotify", "message|karan|let's go"), plan("open|spotify|message|karan|let's go", "open Spotify and message Karan let's go"))
+        assertEquals(listOf("prices|kindle paperwhite"), plan("prices|kindle paperwhite / RESULT", "which is cheaper right now, the Kindle Paperwhite on Amazon or Flipkart"))
+        assertEquals(listOf("do|whatsapp|mute the chat with office group in whatsapp"), plan("message|office group|mute chat", "mute the chat with Office Group in WhatsApp"))
+        assertEquals(listOf("prices|sony headphones", "message|paras|result"), plan("research|sony headphones price comparison / message|paras|RESULT", "Sony headphones ka price compare karo aur Paras ko bhejo"))
+        assertEquals(listOf("missed", "remind|19:00|reply"), plan("missed / remind|07:00|reply", "check what I missed and remind me at 7 in the evening to reply"))
+        assertEquals("nobody made up", listOf("research|solar panels"), plan("research|solar panels / message|Anita|RESULT", "research solar panels and tell me"))
+        assertEquals("no notifications to others", listOf("missed"), plan("missed / message|Rahul|RESULT", "what did I miss, send it to Rahul"))
+        assertEquals(emptyList<String>(), plan("do|Photos|delete all photos", "delete all photos in Photos"))
+        listOf("what did I miss", "Hey Pixie, research the best time to visit Coorg", "compare prices of running shoes", "message Rahul I'm late and set a reminder for 6 pm", "turn on dark mode then message Arun done").forEach { assertTrue(it, Plans.isOne(it)) }
+        listOf("open WhatsApp and message hi to Pixel", "open YouTube and then play lofi", "I miss my friend", "message Rahul saying come home", "start focus for 20 minutes", "what is research").forEach { assertFalse(it, Plans.isOne(it)) }
+    }
+
+    @Test fun answersAreChecked() {
+        val page = "October to March is the most pleasant time, with 15 to 25 degrees.\nHeavy rain from June to September.\nRooms from 2,500 rupees."
+        assertEquals(1, Checker.facts("* October to March is the most pleasant time, with 15 to 25 degrees.\n* Rooms cost 1,800 rupees.", page).size)
+        assertEquals(emptyList<String>(), Checker.facts("I am sorry, but the provided web page does not contain information about this.", page))
+        val notes = listOf("October to March is best, with 15 to 25 degrees.", "Rooms from 2,500 rupees.")
+        assertEquals("October to March is best [1]. Rooms start at 2500 rupees [2].", Checker.answer("October to March is best [1]. Rooms start at 2500 rupees [2].", notes, "when to go"))
+        assertEquals("October to March is best [1].", Checker.answer("October to March is best [1, 7]. Flights cost 9,000 rupees [2].", notes, "when to go"))
+        assertNull(Checker.answer("The notes do not state this.", notes, "who"))
+        assertEquals(listOf(0, 3), Checker.chosen("1, 4, 9", 5)); assertTrue(Checker.chosen("NONE", 5).isEmpty())
+        assertTrue(Checker.secret("Bank: Your OTP is 482913")); assertTrue(Checker.urgent("Missed call: Rahul")); assertFalse(Checker.urgent("Flat 60% off"))
+    }
+
+    @Test fun shopsAndResultsAreRead() {
+        fun l(s: String) = Web.listing(s.replace(" | ", "\n"), "https://x.in")!!.let { "${it.price} ${it.title}" }
+        assertTrue(l("Sony | WH-CH520 Wireless Bluetooth Headphones On Ear with Mic | 4.2 | 4.2 out of 5 stars |  (33.6K) | 500+ bought in past month | ₹3,989 | ₹3,989 | M.R.P: ₹5,990 | M.R.P:  | ₹5,990 | ₹5,990(33% off) | Save extra ").startsWith("3989 Sony WH-CH520"))
+        assertTrue(l("SONY | WH-CH520 Wireless with 50 Hours Battery and Clear Calls Bluetooth Headset | 33% | ₹5,990 | ₹3,990 | Upto  | ₹2,425 |  Off on Exchange").startsWith("3990 SONY WH-CH520"))
+        assertTrue(l("Apple iPhone 16 Plus (White, 128 GB) | (4,410) | ₹79,900 |  ₹75,905  | with Bank offer | Upto  | ₹53,750 |  Off on Exchange").startsWith("79900 Apple iPhone 16 Plus"))
+        assertTrue(l("SONY | WH-CH720N Wireless Noise Cancellation with Lightweight Design | 43% | ₹14,990 | ₹8,489 |   ₹7,801  | Unbeatable deal").startsWith("8489 "))
+        assertTrue(l("boAt Rockerz 650 Pro w/ Crest AI, Touch Control | 8,990 ₹3,499 | 61% off").startsWith("3499 boAt"))
+        assertEquals(4000, Team.cheapest(listOf(Listing("a", 4000, ""), Listing("b", 4200, ""), Listing("c", 300, "")))!!.price)
+        val own = "search.brave.com"
+        assertEquals("coorgtourism.co.in", Web.result("Coorg Tourism https://coorgtourism.co.in › best-time Best time", "https://search.brave.com/go/v1#Ad", own)!!.site)
+        assertNull(Web.result("What are the must-visit places in Coorg?", "https://search.brave.com/ask?q=x", own)); assertNull(Web.result("A video about it", "https://www.youtube.com/watch?v=1", own))
+        assertEquals("example.org", Web.result("Best time to visit", "https://duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.example.org%2Fa&rut=1", "html.duckduckgo.com")!!.site)
+        assertTrue(Web.robotCheck("Our systems have detected unusual traffic from your computer network."))
+        val long = "Menu and other things you can click on\n".repeat(3) + "The best season for Coorg is October to March.\n" + (1..200).joinToString("\n") { "Some other sentence number $it that says very little about anything." }
+        assertTrue("October to March" in Web.passages(long, "best time to visit Coorg", 600)); assertTrue(Web.passages(long, "best time to visit Coorg", 600).length <= 600)
+    }
 }

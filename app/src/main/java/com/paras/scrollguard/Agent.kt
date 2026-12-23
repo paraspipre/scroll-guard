@@ -70,24 +70,25 @@ object Steps {
  * The Stop button is always on screen, it ends after [LIMIT] steps, and the rules in [Hands] hold for every press.
  */
 class Agent(private val service: GuardService, private val hands: Hands, private val talker: Talker) {
-    fun run(app: String, open: Intent?, goal: String) {
+    /** True if the goal was reached. */
+    fun run(app: String, open: Intent?, goal: String): Boolean {
         val done = ArrayList<String>()
         val pressed = ArrayList<String>()
-        fun over(text: String) { service.banner(null); hands.say(text) }
+        fun over(text: String): Boolean { service.banner(null); hands.say(text); return text.startsWith("Done.") }
         service.banner("Opening $app")
         if (open != null) { service.startActivity(open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); done += "open $app"; hands.rest(1800) }
         runBlocking { talker.prepare(Config.agentSystem) }
         var last = ""
         var same = 0
         repeat(LIMIT) { n ->
-            if (hands.stopped) return
+            if (hands.stopped) return false
             val screen = hands.screen() ?: return over("I can't see this screen.")
             if (Hands.isMoney(screen.app)) return over(Hands.MONEY)
             if (screen.items.isEmpty()) { hands.rest(1200); return@repeat }
             val question = "Goal: $goal\nDone: ${done.takeLast(6).joinToString(", ").ifEmpty { "nothing" }}\nApp: $app\n" + screen.items.withIndex().joinToString("\n") { it.value.line(it.index + 1) } + "\nNext:"
             service.banner("Step ${n + 1}: looking")
             val answer = runBlocking { talker.quick(Config.agentSystem, question) } ?: return over("I can't think right now. Try again in a moment.")
-            if (hands.stopped) return
+            if (hands.stopped) return false
             val move = Steps.check(Steps.parse(answer, screen.items.size), goal, screen.items, pressed)
             Trace.log("agent step ${n + 1} [$answer] -> $move ${(move as? Move.Tap)?.let { screen.items[it.index].label.take(40) }.orEmpty()}")
             // The model needs a moment to read its instructions again. Doing that while the app reacts saves time.
@@ -116,7 +117,7 @@ class Agent(private val service: GuardService, private val hands: Hands, private
             last = now
             if (same >= 1) return over("I keep getting the same screen. You can take over.")
         }
-        over("That took too many steps. You can take over.")
+        return over("That took too many steps. You can take over.")
     }
 
     companion object { const val LIMIT = 20 }

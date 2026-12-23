@@ -62,6 +62,7 @@ class Assistant(private val context: Context) {
     private fun reach(spoken: String, talking: Boolean): Reply? {
         val t = clean(spoken)
         Routines.asked(t, Routines.all(context))?.let { a -> return onScreen("Doing ${a.routine.name}.") { replay(a.routine, a.wish, a.times) } }
+        if (Plans.isOne(spoken)) return team(spoken)
         val request = Reach.parse(spoken) ?: return null
         if (Adult.text(t) && (request is Reach.Play || request is Reach.Site)) return Reply("You're not allowed to watch this.")
         return when (request) {
@@ -77,6 +78,9 @@ class Assistant(private val context: Context) {
     private fun guardOff() = Reply("Turn on the guard first. I need it to use other apps.", Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
     private fun onScreen(say: String, step: Step): Reply = if (GuardService.current == null) guardOff() else Reply(say, then = step)
+
+    /** Bigger jobs go to the team, on a page where the plan and the work can be watched. */
+    private fun team(said: String): Reply = if (!TalkActivity.ready(context)) Reply("I need my talking model for that. You can download it on the first page.", stay = true) else Reply("I'll put the team on it.", MissionActivity.open(context, said))
 
     private fun smart(s: Reach.Smart): Reply = when {
         !TalkActivity.ready(context) -> Reply("I need my talking model for that. You can download it on the first page.", stay = true)
@@ -175,6 +179,7 @@ class Assistant(private val context: Context) {
             "type" -> one.ifEmpty { null }?.let { what -> onScreen("Typing.") { type(what) } }
             "focus" -> Reply(Commands(context).focus(Regex("\\d+").find(one)?.value?.toIntOrNull()?.let { if (Regex("hour|ghant").containsMatchIn(one.lowercase())) it * 60 else it } ?: 30))
             "do" -> (Reach.parse(said) as? Reach.Jobs)?.let(::jobs) ?: takeOver(one, arg(2).ifEmpty { said })
+            "team" -> team(said)
             "reply" -> smart(Reach.Smart("Let me read the chat.") { reply(one) })
             "fill" -> (Reach.parse("fill this form") as Reach.Smart).let(::smart)
             "judge" -> (Reach.parse("judge this") as Reach.Smart).let(::smart)

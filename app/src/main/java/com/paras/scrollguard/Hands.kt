@@ -64,18 +64,19 @@ class Hands(val service: GuardService) {
     // ---- WhatsApp ----
 
     /** The chat is open with the text already in the box. Checks both before pressing send. */
-    fun sendWhatsApp(app: String, message: String) {
+    fun sendWhatsApp(app: String, message: String): Boolean {
         val button = wait(15, app) { nodes ->
             val box = nodes.firstOrNull { id(it) == "entry" || it.isEditable } ?: return@wait null
             if (squash(box.text?.toString().orEmpty()) != squash(message)) return@wait null
             nodes.firstOrNull { id(it) == "send" } ?: nodes.firstOrNull { n -> names(n).any { it.equals("send", true) } && n.isClickable }
         }
         when {
-            stopped -> return
+            stopped -> Unit
             button == null -> say("I couldn't confirm the message is ready. Check it and tap send yourself.")
-            press(button) -> say("Sent.")
+            press(button) -> { say("Sent."); return true }
             else -> say("I couldn't press send. Tap it yourself.")
         }
+        return false
     }
 
     fun whatsAppCall(app: String) {
@@ -237,6 +238,20 @@ class Hands(val service: GuardService) {
         return all(root).filter { !it.isEditable && !it.text.isNullOrBlank() && it.text.length > 1 }.map { box(it) to it.text.toString().trim() }
             .filter { (b, t) -> b.top > d.heightPixels / 12 && b.bottom < d.heightPixels * 94 / 100 && !Regex("\\d{1,2}:\\d{2}( ?[ap]m)?|today|yesterday|online|typing.*|delivered|read|seen", RegexOption.IGNORE_CASE).matches(t) }
             .sortedBy { it.first.top }.takeLast(16).joinToString("\n") { (b, t) -> (if (b.left > d.widthPixels * 28 / 100 && b.right > d.widthPixels * 7 / 10) "You: " else "Them: ") + t.take(400) }
+    }
+
+    /** Pulls the notifications down, reads them and puts them back. It never touches one. */
+    fun notices(): List<String> {
+        notifications(); rest(1500)
+        val shade = service.windows.filter { it.type != AccessibilityWindowInfo.TYPE_APPLICATION }.mapNotNull { it.root }.filter { it.packageName == "com.android.systemui" }
+        val nodes = shade.flatMap(::all)
+        // Each notification is one row. Phones that name their rows differently are read by what can be swiped away.
+        val rows = nodes.filter { id(it) == "expandableNotificationRow" }.ifEmpty { nodes.filter { it.isDismissable } }
+        val texts = rows.map { r -> all(r).filter { !it.text.isNullOrBlank() }.map { it.text.toString().trim() }.filterNot { Regex("\\d{1,3} ?(m|h|d|min)|now|•|reply|mark as read|mute|archive|delete|expand|collapse", RegexOption.IGNORE_CASE).matches(it) }.distinct().joinToString(": ").take(220) }.filter { it.length > 3 && MissionService.TITLE !in it }
+        service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
+        rest(500)
+        // A row can sit inside a group that was read already.
+        return texts.filterIndexed { i, t -> texts.withIndex().none { (j, o) -> j != i && o.length > t.length && t in o } }.distinct().also { Trace.log("notices ${it.size} of ${rows.size} rows") }
     }
 
     // ---- Repeating a job that was shown ----

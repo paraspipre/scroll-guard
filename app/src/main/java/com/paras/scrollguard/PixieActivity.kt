@@ -89,6 +89,11 @@ class PixieActivity : PageActivity() {
             action(if (Me.facts(this@PixieActivity).isBlank()) "Tell me about you" else "About me", true) { open(Intent(this@PixieActivity, AboutActivity::class.java)) }
             action("Applications") { open(Intent(this@PixieActivity, AppliedActivity::class.java)) }
         }
+        card("Missions").apply {
+            note("For jobs with several parts, a team of agents makes a plan, does it step by step and checks the result.", Ui.TEXT)
+            note("Try: \"what did I miss\", \"research the best time to visit Coorg\", or \"compare prices of Sony headphones and send the best one to Rahul\".")
+            action("Open Missions", true) { open(Intent(this@PixieActivity, MissionActivity::class.java)) }
+        }
         card("Message, call and tap").apply {
             val contacts = People.allowed(this@PixieActivity)
             val calls = checkSelfPermission(Manifest.permission.CALL_PHONE) == android.content.pm.PackageManager.PERMISSION_GRANTED

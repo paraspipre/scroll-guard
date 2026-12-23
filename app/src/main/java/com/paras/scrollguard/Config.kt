@@ -147,6 +147,18 @@ object Config {
     val slotSystem: String get() = brain.optString("slots")
     val resumeSystem: String get() = brain.optString("resume")
 
+    val planSystem: String get() = brain.optString("plan")
+    val noteSystem: String get() = brain.optString("note")
+    val answerSystem: String get() = brain.optString("answer")
+    val inboxSystem: String get() = brain.optString("inbox")
+    val shopSystem: String get() = brain.optString("shop")
+
+    class Shop(val name: String, val address: String, val card: String)
+    private val web: JSONObject get() = data.optJSONObject("web") ?: JSONObject()
+    val engines: List<String> get() = web.optJSONArray("engines")?.let { a -> (0 until a.length()).map(a::getString) }.orEmpty()
+    val skipSites: List<String> get() = web.optJSONArray("skip")?.let { a -> (0 until a.length()).map(a::getString) }.orEmpty()
+    val shops: List<Shop> get() = web.optJSONArray("shops")?.let { a -> (0 until a.length()).map { a.getJSONObject(it).let { o -> Shop(o.getString("name"), o.getString("url"), o.getString("card")) } } }.orEmpty()
+
     class JobSite(val name: String, val app: String, private val url: String, private val urlAnywhere: String, val warning: String) {
         fun link(role: String, place: String): String {
             fun dash(s: String) = s.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
