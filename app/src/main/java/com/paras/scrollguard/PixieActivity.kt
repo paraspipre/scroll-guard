@@ -73,6 +73,15 @@ class PixieActivity : PageActivity() {
             }
         }
 
+        card("Wake me by voice").apply {
+            val on = prefs.sp.getBoolean(WakeService.KEY, false)
+            note("Say \"${Config.wakeTitle}\", wait for the popup, then ask.", Ui.TEXT)
+            note("The microphone then listens for the name while the screen is on. It uses some battery, and Android shows its microphone dot. Sound stays on this phone and is never saved. The first time, about 41 MB is downloaded.")
+            if (WakeModel.note.isNotEmpty()) note(WakeModel.note, Ui.ACCENT)
+            if (on) action("Turn off") { WakeService.turnOff(this@PixieActivity); refresh() }
+            else action("Turn on", true) { microphone.launch(listOfNotNull(Manifest.permission.RECORD_AUDIO, if (Build.VERSION.SDK_INT >= 33) Manifest.permission.POST_NOTIFICATIONS else null).toTypedArray()) }
+            if (GuardService.current == null) note("Turn on the guard as well. Without it I can only show a notification when you call me.")
+        }
         card("Message, call and tap").apply {
             val contacts = People.allowed(this@PixieActivity)
             val calls = checkSelfPermission(Manifest.permission.CALL_PHONE) == android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -104,15 +113,6 @@ class PixieActivity : PageActivity() {
             action(if (chosen == null) "Choose a folder" else "Choose another folder") {
                 runCatching { folder.launch(DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents")) }.onFailure { say("This phone has no folder picker.") }
             }
-        }
-        card("Wake me by voice").apply {
-            val on = prefs.sp.getBoolean(WakeService.KEY, false)
-            note("Say \"${Config.wakeTitle}\", wait for the popup, then ask.", Ui.TEXT)
-            note("The microphone then listens for the name while the screen is on. It uses some battery, and Android shows its microphone dot. Sound stays on this phone and is never saved. The first time, about 41 MB is downloaded.")
-            if (WakeModel.note.isNotEmpty()) note(WakeModel.note, Ui.ACCENT)
-            if (on) action("Turn off") { WakeService.turnOff(this@PixieActivity); refresh() }
-            else action("Turn on", true) { microphone.launch(listOfNotNull(Manifest.permission.RECORD_AUDIO, if (Build.VERSION.SDK_INT >= 33) Manifest.permission.POST_NOTIFICATIONS else null).toTypedArray()) }
-            if (GuardService.current == null) note("Turn on the guard as well. Without it I can only show a notification when you call me.")
         }
         if (all > 0) card("Forget what I read").action("Clear my notes") { Finder.stop(); Finder(this).use { it.forget() }; say("Cleared. Your files are untouched."); refresh() }
     }

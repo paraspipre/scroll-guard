@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [app, focus, instagram, youtube, x, quiz, adult, pixie, talk, hands, brain]
+        part: [app, focus, instagram, youtube, x, quiz, adult, pixie, talk, hands, brain, takeover, lab]
     env:
       PART: ${{ matrix.part }}
     steps:
@@ -53,6 +53,20 @@ jobs:
           for name, text in (("talk", talk), ("call", "The movie was really good yesterday. Hey Pixie.")):
               gTTS(text, lang="en", tld="co.in").save(name + ".mp3")
               subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", name + ".mp3", "-af", "adelay=1000,apad=pad_dur=3", "-ar", "16000", "-ac", "1", "-f", "s16le", name + ".pcm"], check=True)
+          P
+      - name: Make a test bill and a recording
+        if: matrix.part == 'lab'
+        run: |
+          sudo apt-get install -y -q ffmpeg fonts-dejavu-core >/dev/null; pip install -q gtts pillow
+          python3 - <<'P'
+          from gtts import gTTS
+          from PIL import Image, ImageDraw, ImageFont
+          import subprocess
+          im = Image.new("RGB", (900, 1100), "white"); g = ImageDraw.Draw(im); f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 44)
+          for i, l in enumerate(["TEST CAFE", "", "Kadai Paneer     280", "Butter Naan       60", "Lassi            120", "", "TOTAL            460"]): g.text((60, 80 + i * 110), l, fill="black", font=f)
+          im.save("receipt.jpg", quality=92)
+          gTTS("मुझे आज ऑफिस पहुँचने में देर हो जाएगी, कृपया मीटिंग मेरे बिना शुरू कर दीजिए।", lang="hi").save("v.mp3")
+          subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", "v.mp3", "-ar", "16000", "-ac", "1", "voice.wav"], check=True)
           P
       - uses: reactivecircus/android-emulator-runner@v2
         timeout-minutes: 28

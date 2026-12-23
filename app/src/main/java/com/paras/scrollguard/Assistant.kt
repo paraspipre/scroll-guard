@@ -51,7 +51,8 @@ class Assistant(private val context: Context) {
         }
         val ask = Finder.Ask.from(t)
         if (ask.document != null && t.split(' ').size <= 4) return find(t)
-        if (talking && guard.containsMatchIn(t)) return Reply(Commands(context).run(t))
+        // "Turn on dark mode" starts like a command of the guard, but is none.
+        if (talking && guard.containsMatchIn(t)) Commands(context).run(t).let { if (!it.startsWith("I didn't get that")) return Reply(it) }
         return null
     }
 
@@ -267,7 +268,7 @@ class Assistant(private val context: Context) {
             val name = Config.assistantName.lowercase()
             return spoken.lowercase().replace(Regex("[?!,]|\\.$"), " ").replace(Regex("\\s+"), " ").trim()
                 .replace(Regex("^(hey|hi|ok|okay)?\\s*(${Regex.escape(name)}|pixi|pixy|picsy)\\b\\s*"), "")
-                .replace(Regex("^(please|can you|could you|will you)\\s+(please\\s+)?"), "").replace(Regex("\\s+(please|for me)$"), "").trim()
+                .replace(Regex("^(please|can you|could you|will you)\\s+(please\\s+)?"), "").replace(Regex("\\s+(please|for me)$"), "").replace(Regex("^(google|search) (karo|kar do|kardo|kijiye)\\b"), "$1").trim()
         }
 
         /** The app whose name is closest, allowing for small hearing mistakes. */
