@@ -306,7 +306,7 @@ class Team(private val context: Context, private val talker: Talker, private val
             note(p, "Reading ${page.site}")
             val said = talker.quick(Config.noteSystem + question, Web.passages(page.text, question), 160) ?: break
             val facts = Checker.facts(said, page.text)
-            Trace.log("mission notes ${page.site} kept ${facts.size} of ${said.lines().count { it.isNotBlank() }}")
+            Trace.log("mission notes ${page.site} kept ${facts.size} of ${said.lines().count { it.isNotBlank() }} $facts")
             if (facts.isEmpty()) continue
             from += page
             notes += facts.joinToString(" ") { it.trimEnd('.') + "." }
@@ -341,7 +341,7 @@ class Team(private val context: Context, private val talker: Talker, private val
         if (best.isEmpty()) return Finding(false, "I couldn't get prices. ${missing.joinToString(", ")}.")
         val sorted = best.sortedBy { it.second.price }
         val first = sorted[0]
-        val prices = sorted.joinToString("\n") { (s, l) -> "${s.name}: ₹${"%,d".format(l.price)}, ${l.title.take(70)}" }
+        val prices = sorted.joinToString("\n") { (s, l) -> "${s.name}: ₹${"%,d".format(l.price)}, ${short(l.title)}" }
         val verdict = when {
             sorted.size == 1 -> "I only got one shop. ${missing.joinToString(", ")}."
             sorted[1].second.price == first.second.price -> "Both cost the same."
@@ -423,6 +423,8 @@ class Team(private val context: Context, private val talker: Talker, private val
     }
 
     companion object {
+        private fun short(title: String) = if (title.length <= 70) title else title.take(70).substringBeforeLast(' ').trimEnd(',', '-', '(') + "…"
+
         /** Listings that share most words with the product. */
         fun near(all: List<Listing>, product: String): List<Listing> {
             val words = Hands.squash(product).split(' ').filter { it.length > 1 }

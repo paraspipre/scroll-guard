@@ -364,6 +364,7 @@ class LogicTest {
         assertEquals("data scientist", j.role); assertEquals("bangalore", j.place.lowercase()); assertEquals("linkedin", j.site); assertEquals(5, j.count)
         (Reach.parse("apply for machine learning engineer roles") as Reach.Jobs).let { assertEquals("machine learning engineer", it.role); assertEquals("", it.place); assertNull(it.site) }
         listOf("reply to this", "reply to him saying I will call later", "fill this form", "answer these questions", "is this job good for me", "should I apply for this job", "apply to this job").forEach { assertTrue(it, Reach.parse(it) is Reach.Smart) }
+        assertTrue(Reach.parse("ad hatao") is Reach.Screen)
         listOf("should I change my job", "answer me honestly", "apply cream on your face", "is this real life").forEach { assertFalse(it, Reach.parse(it) is Reach.Smart || Reach.parse(it) is Reach.Jobs) }
         assertTrue(Config.jobSites.getValue("naukri").link("Data Scientist", "Bangalore").endsWith("/data-scientist-jobs-in-bangalore"))
         val r = listOf(Routine("Swiggy order", listOf(Shown("com.a", "", "box", "kadai paneer"), Shown("com.a", "", "", ai = Shown.JUDGE))))

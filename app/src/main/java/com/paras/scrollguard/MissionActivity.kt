@@ -3,7 +3,9 @@ package com.paras.scrollguard
 import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.view.ViewGroup
@@ -33,7 +35,16 @@ class MissionActivity : PageActivity() {
         val said = intent.getStringExtra("said") ?: return
         intent.removeExtra("said")
         speak = intent.getBooleanExtra("aloud", false)
+        askToNotify()
         Crew.start(this, said)
+    }
+
+    /** The answer can only arrive in another app if notifications are allowed. */
+    private fun askToNotify() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED && !prefs.sp.getBoolean("asked_notify", false)) {
+            prefs.sp.edit().putBoolean("asked_notify", true).apply()
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2)
+        }
     }
 
     override fun onResume() { super.onResume(); Crew.changed = { page.removeCallbacks(draw); page.postDelayed(draw, 120) } }
@@ -71,6 +82,7 @@ class MissionActivity : PageActivity() {
     private fun launch(said: String) {
         if (!TalkModel.ready(this)) return say("I need the talking model for this. Get it on Today.")
         typed = ""; box?.setText(""); speak = false
+        askToNotify()
         Crew.start(this, said)
     }
 

@@ -109,6 +109,7 @@ sealed interface Reach {
             val times = Commands.normalize(s).let { rx("(\\d+) times?").find(it)?.groupValues?.get(1)?.toIntOrNull() } ?: 1
             return when {
                 rx("^skip (the |this |that |these )?(youtube )?(ads?|advertisements?|add)( (on|in) youtube| now)?$").matches(s) -> Screen("Skipping the ad.") { skipAd() }
+                rx("^(ye |yeh |is )?(ad|add|advertisement|ads) (ko )?(hatao|hata do|skip karo|skip kar do|band karo)$").matches(s) -> Screen("Skipping the ad.") { skipAd() }
                 rx("^(scroll|swipe|go) (down|up)( a (bit|little))?( \\w+ times?)?$").matches(s) -> { val down = "down" in s; Screen("Scrolling.") { scroll(down, times) } }
                 rx("^(explain|summari[sz]e|describe|read) (this|the|my) (screen|page|app|article|post|chat|message)( to me| for me)?$|^what (is|does) (on )?(this|the) (screen|page)( say| mean| about)?$|^(explain|summari[sz]e) this$|^what am i looking at$").matches(s) -> Screen("Let me look.") { explain() }
                 rx("^next (reel|video|short|post|page)$").matches(s) -> Screen("Next.") { scroll(true, 1) }

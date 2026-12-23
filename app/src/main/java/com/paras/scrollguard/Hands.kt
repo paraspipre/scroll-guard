@@ -243,15 +243,37 @@ class Hands(val service: GuardService) {
     /** Pulls the notifications down, reads them and puts them back. It never touches one. */
     fun notices(): List<String> {
         notifications(); rest(1500)
-        val shade = service.windows.filter { it.type != AccessibilityWindowInfo.TYPE_APPLICATION }.mapNotNull { it.root }.filter { it.packageName == "com.android.systemui" }
-        val nodes = shade.flatMap(::all)
-        // Each notification is one row. Phones that name their rows differently are read by what can be swiped away.
-        val rows = nodes.filter { id(it) == "expandableNotificationRow" }.ifEmpty { nodes.filter { it.isDismissable } }
-        val texts = rows.map { r -> all(r).filter { !it.text.isNullOrBlank() }.map { it.text.toString().trim() }.filterNot { Regex("\\d{1,3} ?(m|h|d|min)|now|•|reply|mark as read|mute|archive|delete|expand|collapse", RegexOption.IGNORE_CASE).matches(it) }.distinct().joinToString(": ").take(220) }.filter { it.length > 3 && MissionService.TITLE !in it }
+        fun shade() = service.windows.filter { it.type != AccessibilityWindowInfo.TYPE_APPLICATION }.mapNotNull { it.root }.filter { it.packageName == "com.android.systemui" }
+        val found = LinkedHashSet<String>()
+        for (page in 0 until 5) {
+            if (Build.VERSION.SDK_INT >= 33) service.clearCache()
+            val nodes = shade().flatMap(::all)
+            val before = found.size
+            // Each notification is one row. Phones that name their rows differently are read by what can be swiped away.
+            nodes.filter { id(it) == "expandableNotificationRow" }.ifEmpty { nodes.filter { it.isDismissable } }.forEach { found += noticesIn(it) }
+            if (stopped || (page > 0 && found.size == before)) break
+            val list = nodes.firstOrNull { n -> n.isScrollable && n.actionList.contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD) } ?: break
+            if (!list.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) break
+            rest(700)
+        }
         service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
-        rest(500)
-        // A row can sit inside a group that was read already.
-        return texts.filterIndexed { i, t -> texts.withIndex().none { (j, o) -> j != i && o.length > t.length && t in o } }.distinct().also { Trace.log("notices ${it.size} of ${rows.size} rows") }
+        rest(700)
+        // Not every phone listens to that, and then Back closes it.
+        if (Build.VERSION.SDK_INT >= 33) service.clearCache()
+        if (shade().flatMap(::all).any { id(it) in setOf("expandableNotificationRow", "notification_stack_scroller") && !box(it).isEmpty }) back()
+        // A single notification can be part of a longer text that was read as well.
+        val texts = found.toList()
+        return texts.filterIndexed { i, t -> texts.withIndex().none { (j, o) -> j != i && o.length > t.length && t in o } }.filter { it.length > 3 && MissionService.TITLE !in it }.also { Trace.log("notices ${it.size}") }
+    }
+
+    private val sign = Regex("\\d{1,3} ?(m|h|d|min|w)|\\d{1,3}|\\+\\d+|now|•|reply|mark as read|mute|archive|delete|expand|collapse", RegexOption.IGNORE_CASE)
+
+    /** A closed group shows several notifications as lines below each other, and each one counts for itself. */
+    private fun noticesIn(row: AccessibilityNodeInfo): List<String> {
+        val words = all(row).filter { !it.text.isNullOrBlank() && !sign.matches(it.text.toString().trim()) }
+        val titles = words.filter { id(it) == "notification_title" }
+        if (titles.size > 1) return titles.map { t -> val at = box(t); (listOf(t) + words.filter { it != t && box(it).centerY() in at.top..at.bottom && id(it) != "notification_title" }).joinToString(": ") { it.text.toString().trim() }.take(220) }
+        return listOf(words.map { it.text.toString().trim() }.distinct().joinToString(": ").take(220))
     }
 
     // ---- Repeating a job that was shown ----

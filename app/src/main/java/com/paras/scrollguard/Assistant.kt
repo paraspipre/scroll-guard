@@ -159,8 +159,19 @@ class Assistant(private val context: Context) {
         if (Adult.text(line) || Adult.text(t)) return Reply("You're not allowed to watch this.")
         /** The model must not make up a person. */
         fun named(name: String) = Hands.squash(name).split(' ').any { w -> w.length > 1 && Hands.squash(said).split(' ').any { it == w || (w.length > 3 && distance(it, w) <= 1) } }
+        val told = Regex("\\b(yesterday|made|was|were|filled|applied|had|got|last (week|month|year))\\b").containsMatchIn(t)
+        val answers = Regex("^(reply|respond|write back|answer (him|her|them|this))\\b").containsMatchIn(t) || !told && Regex("\\b(reply|respond|answer|write back|jawab|bol|bolo|bol do|likho|likh do|tell)\\b").containsMatchIn(t) && !Regex("^(my|the|his|her|your) ").containsMatchIn(t)
         return when (part[0].lowercase()) {
-            "message" -> if (one.isEmpty() || !named(one)) null else contact(Reach.Message(one, arg(2).takeUnless { Regex("whats ?app", RegexOption.IGNORE_CASE).matches(it) }.orEmpty(), sure = true, guessed = true), talking = false)
+            "message" -> when {
+                one.isEmpty() -> null
+                // "Answer her that I will come" names nobody, so it is about the chat that is open.
+                !named(one) -> if (answers && Regex("\\b(him|her|them|usko|isko|unko|inko)\\b").containsMatchIn(t)) understood("reply|${arg(2)}", said) else null
+                else -> {
+                    // "Whatsapp pe Pixel ko hi bhejo": the word before the verb is the text, and WhatsApp is only the place.
+                    val text = arg(2).takeUnless { Regex("whats ?app", RegexOption.IGNORE_CASE).matches(it) } ?: Regex(" ko (.+?) (bhejo|bhej do|bhej|bolo|bol do|bol|likho|likh do|send karo)$", RegexOption.IGNORE_CASE).find(said.trim().trimEnd('.'))?.groupValues?.get(1).orEmpty()
+                    contact(Reach.Message(one, text, sure = true, guessed = true), talking = false)
+                }
+            }
             "call" -> if (one.isEmpty() || !named(one)) null else contact(Reach.Call(one, Regex("whats ?app").containsMatchIn(t), sure = true, guessed = true), talking = false)
             "play" -> one.ifEmpty { null }?.let { play(Reach.Play(it, null)) }
             "search" -> one.ifEmpty { null }?.let { if (Regex("\\bvideos?\\b").containsMatchIn(t)) play(Reach.Play(it, null)) else web("search for ${it.lowercase()}") ?: web("google ${it.lowercase()}") }
@@ -180,10 +191,11 @@ class Assistant(private val context: Context) {
             "focus" -> Reply(Commands(context).focus(Regex("\\d+").find(one)?.value?.toIntOrNull()?.let { if (Regex("hour|ghant").containsMatchIn(one.lowercase())) it * 60 else it } ?: 30))
             "do" -> (Reach.parse(said) as? Reach.Jobs)?.let(::jobs) ?: takeOver(one, arg(2).ifEmpty { said })
             "team" -> team(said)
-            "reply" -> smart(Reach.Smart("Let me read the chat.") { reply(one) })
-            "fill" -> (Reach.parse("fill this form") as Reach.Smart).let(::smart)
-            "judge" -> (Reach.parse("judge this") as Reach.Smart).let(::smart)
-            "apply" -> if (one.isEmpty() || Hands.squash(one) == "this") (Reach.parse("apply to this job") as Reach.Smart).let(::smart) else jobs(Reach.Jobs(one, arg(2), arg(3).lowercase().takeIf { it in Config.jobSites }, 5))
+            // "My reply made her angry" is a story. So each of these needs its own word, and nothing told in the past counts.
+            "reply" -> if (answers) smart(Reach.Smart("Let me read the chat.") { reply(one) }) else null
+            "fill" -> if (told || !Regex("\\b(fill|form|bhar\\w*|details|questions?|application)\\b").containsMatchIn(t)) null else (Reach.parse("fill this form") as Reach.Smart).let(::smart)
+            "judge" -> if (told || !Regex("\\b(this|ye|yeh|is|it)\\b").containsMatchIn(t)) null else (Reach.parse("judge this") as Reach.Smart).let(::smart)
+            "apply" -> if (told || !Regex("\\b(apply|jobs?|naukri|roles?)\\b").containsMatchIn(t)) null else if (one.isEmpty() || Hands.squash(one) == "this") (Reach.parse("apply to this job") as Reach.Smart).let(::smart) else jobs(Reach.Jobs(one, arg(2), arg(3).lowercase().takeIf { it in Config.jobSites }, 5))
             else -> null
         }
     }
