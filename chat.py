@@ -69,26 +69,30 @@ home
 tap|name of a button or icon on the screen
 type|words
 focus|number of minutes to block feeds
-do|anything else to do in an app, or several steps in a row
+do|app name|anything else to do inside an app, or several steps in a row
 chat"""
-S2=SHOTS+[("whatsapp par amma ko good night bhej do","message|amma|good night"),("message to Suresh hello","message|Suresh|hello"),("I want to see a video of baby elephants","play|baby elephants"),("press the plus icon","tap|plus"),("no reels for two hours","focus|120"),("open settings and turn on dark mode","do|open settings and turn on dark mode"),("like the last post of virat on instagram","do|like the last post of virat on instagram"),("what is gravity","chat"),("how can I talk to people better","chat"),("explain bitcoin to me","chat")]
+S2=SHOTS+[("whatsapp par amma ko good night bhej do","message|amma|good night"),("message to Suresh hello","message|Suresh|hello"),("I want to see a video of baby elephants","play|baby elephants"),("press the plus icon","tap|plus"),("pixel ko whatsapp pe hello bolo","message|pixel|hello"),("wifi band karo","do|settings|turn off wifi"),("no reels for two hours","focus|120"),("open settings and turn on dark mode","do|settings|turn on dark mode"),("like the last post of virat on instagram","do|instagram|like the last post of virat"),("what is gravity","chat"),("how can I talk to people better","chat"),("explain bitcoin to me","chat")]
 CASES+=[("go to settings and switch on bluetooth","do"),("open spotify and like this song","do"),("turn on aeroplane mode from settings","do"),("message hi to paras on whatsapp","message|paras|hi"),("explain photosynthesis","chat"),("how do I become a better cook","chat")]
 _ok=ok
 def ok(a,e):
     if e!='chat' and e!='do': return _ok(a,e)
     k=a.strip().split('\n')[0].split('|')[0].strip().lower()
     return k==e
-tryrun('Gemma classifier v2',g,lambda:[T('system','Turn what the person says into one phone command. If they only talk, ask for advice or ask for an explanation, reply chat. Reply with only the command.\nCommands:\n'+K2+'\nExamples:\n'+'\n'.join(f'{a} -> {b}' for a,b in S2))],4096)
-A="""You control an Android phone to reach a goal, one small step at a time. You see the goal, the steps already done and the numbered things on the screen now. Reply with only the next step, as one of:
-tap N
-type N words
-scroll down
-scroll up
-back
-open App name
-done
-stuck
-Say done as soon as the goal is reached. Say stuck if nothing on the screen can help."""
+CASES=[("Paras ko WhatsApp par hi bol","message|paras|hi"),("could you text Neha that the meeting is cancelled","message|neha|meeting"),("whatsapp karo rohit ko ki kal milte hain","message|rohit|kal"),("say sorry to Ankit on whatsapp","message|ankit|sorry"),("message hi to paras on whatsapp","message|paras|hi"),
+("bhaiya ko phone karna hai","call|bhaiya"),("get Neha on the line","call|neha"),("dial papa","call|papa"),("mujhe lofi music sunna hai","play|lofi"),("find me a yoga video for beginners","play|yoga"),("chalao kesariya","play|kesariya"),
+("skip karo ye ad","skipad"),("twitter khol do chrome mein","open|twitter|chrome"),("I need the maps app","open|map"),("how much does a ps5 cost right now","search|ps5"),("aaj ka match kaun jeeta","search|match"),("nearest petrol pump","search|petrol"),
+("show me my marksheet","find|marksheet"),("the photo of my dog, find it","find|dog"),("upar jao","scroll|up"),("wapas jao","back"),("home screen pe chalo","home"),("like button dabao","tap|like"),("ek ghante ke liye reels band karo","focus|60"),
+("turn my hotspot on","do"),("make the screen brighter","do"),("mute the family group on whatsapp","do"),("follow virat kohli on instagram","do"),
+("I can't sleep at night","chat"),("which is better python or java","chat"),("mera mood kharab hai","chat"),("neha never replies to my messages","chat"),("who are you","chat"),("write me a short poem about rain","chat"),("is it bad to scroll before sleeping","chat"),("kal interview hai tension ho rahi hai","chat")]
+tryrun('Gemma classifier v3, fresh sentences',g,lambda:[T('system','Turn what the person says into one phone command. If they only talk, ask for advice or ask for an explanation, reply chat. Reply with only the command.\nCommands:\n'+K2+'\nExamples:\n'+'\n'.join(f'{a} -> {b}' for a,b in S2))],4096)
+A="""You use an Android phone for someone, one small step at a time. You get the goal, the steps already done, and the numbered things on the screen now. Choose the one thing on this screen that brings the goal closer. Reply with only that step:
+tap 3 (press the thing with that number)
+type hello there (write into the text box)
+scroll down (when what you need is probably further down)
+back (when this is the wrong place)
+done (when the steps already done, or the screen, show that the goal is reached)
+stuck (when this app can't do it)
+After a message was typed, tap Send. After Send was tapped, the goal is done."""
 EX="""Example:
 Goal: turn on bluetooth
 Done: open Settings
@@ -105,7 +109,7 @@ Done: open Myntra, tap Search
 App: Myntra
 1 box "Search for products" (empty)
 2 "Back"
-Next: type 1 shoes
+Next: type shoes
 
 Example:
 Goal: turn on bluetooth
@@ -114,13 +118,39 @@ App: Settings
 1 switch "Bluetooth" (on)
 2 "Pair new device"
 Next: done
+
+Example:
+Goal: tell the group Cricket that I am coming
+Done: open WhatsApp
+App: WhatsApp
+1 "Search"
+2 "Neha See you 9:12"
+3 "Cricket Amit: when? 9:01"
+Next: tap 3
+
+Example:
+Goal: change the wallpaper
+Done: open Settings
+App: Settings
+1 "Search settings"
+2 "Network & internet"
+3 "Apps"
+Next: scroll down
 """
-STEPS=[("turn on dark mode","nothing","Launcher",['"Phone"','"Messages"','"Chrome"'],["open settings"]),
+STEPS=[("mute the group Office","open WhatsApp, tap Office","WhatsApp",['"Back"','"Office"','"Video call"','"More options"','box "Message" (empty)'],["tap 4","tap 2"]),
+("mute the group Office","open WhatsApp, tap Office, tap More options","WhatsApp",['"Group info"','"Search"','"Mute notifications"','"Wallpaper"','"More"'],["tap 3"]),
+("follow virat kohli","open Instagram, tap Search and explore, type virat kohli","Instagram",['box "Search" (virat kohli)','"virat.kohli Virat Kohli Verified"','"viratfan18"','"Cancel"'],["tap 2"]),
+("follow virat kohli","open Instagram, tap Search and explore, type virat kohli, tap virat.kohli","Instagram",['"Back"','"virat.kohli"','"270M followers"','"Follow"','"Message"'],["tap 4"]),
+("follow virat kohli","open Instagram, tap Search and explore, type virat kohli, tap virat.kohli, tap Follow","Instagram",['"Back"','"virat.kohli"','"270M followers"','"Following"','"Message"'],["done"]),
+("turn on hotspot","open Settings","Settings",['"Search settings"','"Network & internet Mobile, Wi-Fi, hotspot"','"Connected devices"','"Apps"'],["tap 2"]),
+("turn on hotspot","open Settings, tap Network & internet","Settings",['"Back"','"Internet"','"SIMs"','"Hotspot & tethering Off"','"VPN"'],["tap 4"]),
+("set an alarm for 6 in the morning","open Clock","Clock",['"Alarm"','"Clock"','"Timer"','"Stopwatch"'],["tap 1"]),
+("turn on dark mode","nothing","Launcher",['"Phone"','"Messages"','"Chrome"'],["skip"]),
 ("turn on dark mode","open Settings","Settings",['"Search settings"','"Network & internet"','"Connected devices"','"Apps"','"Display & touch Dark theme, font size, brightness"','"Sound & vibration"'],["tap 5"]),
 ("turn on dark mode","open Settings, tap Display & touch","Settings",['"Back"','"Lock screen"','switch "Dark theme" (off)','"Brightness level"'],["tap 3"]),
 ("turn on dark mode","open Settings, tap Display & touch, tap Dark theme","Settings",['"Back"','"Lock screen"','switch "Dark theme" (on)','"Brightness level"'],["done"]),
 ("send good night to the group Family on whatsapp","open WhatsApp","WhatsApp",['"Camera"','"Search"','"More options"','"Rahul Hi 9:41"','"Family Papa: ok 9:20"','"Office team 8:00"','"New chat"'],["tap 5"]),
-("send good night to the group Family on whatsapp","open WhatsApp, tap Family","WhatsApp",['"Back"','"Family"','"Video call"','box "Message" (empty)','"Attach"','"Voice message"'],["type 4 good night"]),
+("send good night to the group Family on whatsapp","open WhatsApp, tap Family","WhatsApp",['"Back"','"Family"','"Video call"','box "Message" (empty)','"Attach"','"Voice message"'],["type good night"]),
 ("send good night to the group Family on whatsapp","open WhatsApp, tap Family, type good night","WhatsApp",['"Back"','"Family"','"Video call"','box "Message" (good night)','"Attach"','"Send"'],["tap 6"]),
 ("send good night to the group Family on whatsapp","open WhatsApp, tap Family, type good night, tap Send","WhatsApp",['"Back"','"Family"','"Video call"','"good night 21:40"','box "Message" (empty)','"Voice message"'],["done"]),
 ("play my liked songs in spotify","open Spotify","Spotify",['"Home"','"Search"','"Your Library"','"Good evening"','"Daily Mix 1"'],["tap 3"]),
@@ -128,8 +158,8 @@ STEPS=[("turn on dark mode","nothing","Launcher",['"Phone"','"Messages"','"Chrom
 ("play my liked songs in spotify","open Spotify, tap Your Library, tap Liked Songs","Spotify",['"Back"','"Liked Songs"','"Play"','"Download"','"Song one"'],["tap 3"]),
 ("show battery usage","open Settings","Settings",['"Search settings"','"Network & internet"','"Connected devices"','"Apps"','"Notifications"'],["scroll down"]),
 ("search virat kohli on instagram","open Instagram","Instagram",['"Home"','"Search and explore"','"Reels"','"Profile"','"Message"'],["tap 2"]),
-("search virat kohli on instagram","open Instagram, tap Search and explore","Instagram",['box "Search" (empty)','"Photo by a"','"Photo by b"','"Home"'],["type 1 virat kohli","tap 1"]),
-("set the alarm for 6 in the morning","nothing","Launcher",['"Phone"','"Messages"'],["open clock"]),
+("search virat kohli on instagram","open Instagram, tap Search and explore","Instagram",['box "Search" (empty)','"Photo by a"','"Photo by b"','"Home"'],["type virat kohli","tap 1"]),
+("set the alarm for 6 in the morning","nothing","Launcher",['"Phone"','"Messages"'],["skip"]),
 ("switch on wifi","open Settings, tap Network & internet","Settings",['"Back"','"Internet"','"SIMs"','switch "Airplane mode" (off)'],["tap 2"]),
 ("turn on aeroplane mode","open Settings, tap Network & internet","Settings",['"Back"','"Internet"','"SIMs"','switch "Airplane mode" (off)'],["tap 4"]),
 ("order a pizza","open Clock","Clock",['"Alarm"','"Timer"','"Stopwatch"'],["back","open","home","stuck"])]
@@ -141,6 +171,6 @@ def agent():
             with e.create_conversation(messages=[T('system',A+'\n\n'+EX)]) as c: a=''.join(y.get('text','') for y in c.send_message(q)['content']).strip().split('\n')[0]
             o=any(a.lower().replace('"','').startswith(w) for w in want); good+=o
             print('OK  ' if o else 'MISS',goal,'|',done,'->',a,'' if o else want,flush=True)
-    print('AGENT',good,len(STEPS),'avg s',round((time.time()-b0)/len(STEPS),1))
+    print('AGENT',good,sum(s[4]!=['skip'] for s in STEPS),'avg s',round((time.time()-b0)/len(STEPS),1))
 try: agent()
 except Exception as x: print('ERR',str(x)[:400])
