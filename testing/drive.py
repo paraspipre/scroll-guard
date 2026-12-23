@@ -126,9 +126,14 @@ for app,n,tab in [v for v in [(IG,'instagram','Reels'),(YT,'youtube','Shorts'),(
         nav=H-65
         time.sleep(4); tap(int(W*(i+.5)/cnt),nav-70)
     time.sleep(4); shot(f'30-{n}-feed')
-    kept=0; ended=None; end=time.time()+300
+    kept=0; ended=None; end=time.time()+420
     while time.time()<end and not ended:
         swipe(); time.sleep(2.2); L=log()
+        # Like a person who stops to read: rest on a post the rules did not judge, until the model has answered once.
+        if 'model answer=' not in L and not re.search(r'verdict|card \[',L[L.rfind('\npage '):]):
+            rest=time.time()+25
+            while time.time()<rest and 'model answer=' not in L: time.sleep(1.5); L=log()
+            print('RESTED',round(25-(rest-time.time())),'s',L[L.rfind('\npage '):][:200].replace('\n',' | '))
         m=re.findall(r'button \[Keep looking\] (\d+) (\d+)',L)
         if L.count('card [Nothing good')>kept and m: kept+=1; time.sleep(.6); tap(*m[-1]); time.sleep(1)
         ended=re.search(r"card \[(You're all caught up)\]",log())
@@ -142,9 +147,9 @@ for app,n,tab in [v for v in [(IG,'instagram','Reels'),(YT,'youtube','Shorts'),(
     if ended:
         m=re.findall(r'button \[5 more, then stop\] (\d+) (\d+)',L)
         if m:
-            tap(*m[-1]); time.sleep(1); again=None; end=time.time()+220
+            tap(*m[-1]); time.sleep(1); again=None; end=time.time()+420
             while time.time()<end and not again: swipe(); time.sleep(2.2); again=re.search(r"card \[You're all caught up\]",log())
-            check(f'{n}: 5 more, then stops again',bool(again) and '5 more' not in log())
+            check(f'{n}: 5 more, then stops again',bool(again) and '5 more' not in log(),' | '.join(log().splitlines()[-6:])[:300])
 allcrash+=crashes()
 
 if PART=='focus':
