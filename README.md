@@ -26,7 +26,9 @@ ScrollGuard/
         ScreenReader.kt    finds the current post in each app
         Rules.kt           instant keyword checks
         LocalModel.kt      on-device AI model
+        ModelDownload.kt   downloads the AI model
         Overlay.kt         full-screen cards
+        Ui.kt              colours, buttons and bars
         Store.kt           history and saved posts
         Prefs.kt           settings and defaults
         Commands.kt        goal, focus, pause and spoken sentences
@@ -41,7 +43,7 @@ ScrollGuard/
 
 1. Open the `ScrollGuard` folder in Android Studio and let it sync.
 2. Connect your phone with USB debugging on and press Run.
-3. In the app: agree, turn on the guard, download the model on Wi-Fi.
+3. In the app: agree, turn on the guard, download the model.
 
 ## Get a link for friends
 

@@ -21,10 +21,6 @@ class Prefs(private val context: Context) {
         get() = sp.getBoolean("consented", false)
         set(value) = sp.edit().putBoolean("consented", value).apply()
 
-    var downloadId: Long
-        get() = sp.getLong("download_id", -1L)
-        set(value) = sp.edit().putLong("download_id", value).apply()
-
     /** The model lives in the app's own folder and goes away when the app is uninstalled. */
     val modelFile: File get() = File(context.getExternalFilesDir(null), "model.litertlm")
     val partFile: File get() = File(context.getExternalFilesDir(null), "model.part")
@@ -32,6 +28,12 @@ class Prefs(private val context: Context) {
     fun lockUntil(learning: Boolean): Long = sp.getLong(if (learning) "lock_learn" else "lock_feed", 0L)
     fun setLock(learning: Boolean, until: Long) =
         sp.edit().putLong(if (learning) "lock_learn" else "lock_feed", until).apply()
+
+    /** Set by "Unlock now". Visits that started earlier are forgotten, so their post count does not lock again. */
+    val resetAt: Long get() = sp.getLong("reset_at", 0L)
+
+    fun unlockAll() = sp.edit().remove("lock_learn").remove("lock_feed").remove("focus_until")
+        .putLong("reset_at", System.currentTimeMillis()).apply()
 
     fun isLateNight(): Boolean {
         if (!on(LATE_NIGHT)) return false

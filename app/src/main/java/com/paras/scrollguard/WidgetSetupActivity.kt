@@ -6,11 +6,9 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.Window
 import android.widget.ArrayAdapter
-import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
-import android.widget.TextView
 import androidx.activity.ComponentActivity
 
 /** Opens when someone long-presses the widget and taps the edit icon. */
@@ -27,17 +25,20 @@ class WidgetSetupActivity : ComponentActivity() {
         val choices = WidgetChoices(this, id)
         val pad = (20 * resources.displayMetrics.density).toInt()
         val page = LinearLayout(this).apply {
+            setBackgroundColor(Ui.BACKGROUND)
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, pad)
         }
-        page.addView(TextView(this).apply { text = "Edit widget"; textSize = 26f })
+        page.addView(Ui.text(this, "Edit widget", 30f, bold = true))
 
         fun picker(label: String, options: List<String>, selected: Int): Spinner {
-            page.addView(TextView(this).apply { text = label; textSize = 16f; setPadding(0, pad, 0, 0) })
+            page.addView(Ui.text(this, label, 14f, Ui.MUTED), Ui.full(this, 20))
             return Spinner(this).apply {
                 adapter = ArrayAdapter(this@WidgetSetupActivity, android.R.layout.simple_spinner_dropdown_item, options)
                 setSelection(selected)
-                page.addView(this)
+                background = Ui.shape(this@WidgetSetupActivity, Ui.CARD, 16)
+                setPopupBackgroundDrawable(Ui.shape(this@WidgetSetupActivity, Ui.RAISED, 16))
+                page.addView(this, Ui.full(this@WidgetSetupActivity, 6))
             }
         }
 
@@ -45,10 +46,7 @@ class WidgetSetupActivity : ComponentActivity() {
         val buttons = (0..2).map { slot ->
             picker("Button ${slot + 1}", WidgetButton.entries.map { it.label }, choices.button(slot).ordinal)
         }
-        page.addView(Button(this).apply {
-            text = "Save"
-            isAllCaps = false
-            setOnClickListener {
+        page.addView(Ui.button(this, "Save", primary = true) {
                 choices.line = WidgetLine.entries[line.selectedItemPosition]
                 buttons.forEachIndexed { slot, spinner ->
                     choices.setButton(slot, WidgetButton.entries[spinner.selectedItemPosition])
@@ -56,8 +54,7 @@ class WidgetSetupActivity : ComponentActivity() {
                 GuardWidget.refresh(this@WidgetSetupActivity)
                 setResult(Activity.RESULT_OK, result)
                 finish()
-            }
-        })
+        }, Ui.full(this, 28))
         setContentView(ScrollView(this).apply { fitsSystemWindows = true; addView(page) })
     }
 }

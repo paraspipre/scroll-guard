@@ -11,9 +11,7 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
-import android.view.Gravity
 import android.view.Window
-import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
@@ -23,7 +21,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 class VoiceActivity : ComponentActivity(), RecognitionListener {
     private lateinit var heard: TextView
     private lateinit var reply: TextView
-    private lateinit var again: Button
+    private lateinit var again: TextView
     private var recognizer: SpeechRecognizer? = null
     private var onDevice = false
     private var speech: TextToSpeech? = null
@@ -38,21 +36,18 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         requestWindowFeature(Window.FEATURE_NO_TITLE)
         super.onCreate(savedInstanceState)
-        val pad = (24 * resources.displayMetrics.density).toInt()
-        heard = TextView(this).apply { textSize = 22f; gravity = Gravity.CENTER }
-        reply = TextView(this).apply { textSize = 17f; gravity = Gravity.CENTER; setPadding(0, pad / 2, 0, pad / 2) }
-        again = Button(this).apply {
-            text = "Talk again"
-            isAllCaps = false
-            setOnClickListener { start() }
-        }
+        val pad = Ui.dp(this, 24)
+        heard = Ui.text(this, "", 26f, bold = true)
+        reply = Ui.text(this, "", 17f, Ui.MUTED)
+        again = Ui.button(this, "Talk again", primary = true) { start() }
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            minimumWidth = (300 * resources.displayMetrics.density).toInt()
+            minimumWidth = Ui.dp(this@VoiceActivity, 320)
+            background = Ui.shape(this@VoiceActivity, Ui.CARD, 28)
             setPadding(pad, pad, pad, pad)
-            addView(heard)
-            addView(reply)
-            addView(again)
+            addView(heard, Ui.full(this@VoiceActivity))
+            addView(reply, Ui.full(this@VoiceActivity, 10))
+            addView(again, Ui.full(this@VoiceActivity, 22))
         })
         speech = TextToSpeech(this) { status -> speechReady = status == TextToSpeech.SUCCESS }
         speech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {

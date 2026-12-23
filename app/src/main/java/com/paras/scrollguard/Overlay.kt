@@ -1,16 +1,13 @@
 package com.paras.scrollguard
 
 import android.accessibilityservice.AccessibilityService
-import android.graphics.Color
 import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
-import android.widget.Button
 import android.widget.LinearLayout
-import android.widget.TextView
 
 /** Full-screen card shown over the feed. Only one is visible at a time. */
 class Overlay(private val service: AccessibilityService) {
@@ -20,26 +17,21 @@ class Overlay(private val service: AccessibilityService) {
 
     val showing: Boolean get() = view != null
 
-    fun show(title: String, body: String, buttons: List<Pair<String, () -> Unit>>) {
+    fun show(title: String, body: String, buttons: List<Pair<String, () -> Unit>>, highlight: Boolean = true) {
         hide()
-        val pad = (28 * service.resources.displayMetrics.density).toInt()
+        val pad = Ui.dp(service, 28)
         val card = LinearLayout(service).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(pad, pad, pad, pad)
-            setBackgroundColor(Color.rgb(18, 55, 42))
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(pad, pad * 2, pad, pad * 2)
+            setBackgroundColor(Ui.BACKGROUND)
             isClickable = true
-            addView(label(title, 26f, Color.rgb(244, 201, 93)))
-            if (body.isNotEmpty()) addView(label(body, 17f, Color.WHITE))
+            addView(Ui.text(service, title, 34f, bold = true), Ui.full(service))
+            if (body.isNotEmpty()) addView(Ui.text(service, body, 18f, Ui.MUTED), Ui.full(service, 12))
         }
-        buttons.forEach { (text, action) ->
-            card.addView(Button(service).apply {
-                this.text = text
-                isAllCaps = false
-                setOnClickListener { hide(); action() }
-            }, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = pad / 3 })
+        buttons.forEachIndexed { i, (text, action) ->
+            card.addView(Ui.button(service, text, primary = highlight && i == 0) { hide(); action() },
+                Ui.full(service, if (i == 0) 28 else 10))
         }
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -61,13 +53,5 @@ class Overlay(private val service: AccessibilityService) {
     fun hide() {
         view?.let { runCatching { windows.removeView(it) } }
         view = null
-    }
-
-    private fun label(value: String, size: Float, color: Int) = TextView(service).apply {
-        text = value
-        textSize = size
-        setTextColor(color)
-        gravity = Gravity.CENTER
-        setPadding(0, 0, 0, (14 * resources.displayMetrics.density).toInt())
     }
 }

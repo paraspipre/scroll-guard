@@ -28,6 +28,7 @@ private class Watching(val item: FeedItem) {
 
 /** One visit to an app. It ends after a minute away. */
 private class Session(val app: String, val earlierSeconds: Int) {
+    val startedAt = System.currentTimeMillis()
     var purpose: Purpose? = null
     var scrollCount = 0
     var learnCount = 0
@@ -150,7 +151,7 @@ class GuardService : AccessibilityService() {
     private fun evaluate() {
         val (app, root) = openApp() ?: return
         lastSeen = SystemClock.elapsedRealtime()
-        val s = session?.takeIf { it.app == app } ?: startSession(app)
+        val s = session?.takeIf { it.app == app && it.startedAt > prefs.resetAt } ?: startSession(app)
         if (prefs.isPaused) { overlay.hide(); finishWatching(s); inFeed = false; return }
         if (overlay.showing) return
 
@@ -306,7 +307,8 @@ class GuardService : AccessibilityService() {
                 "Learn something" to choose(Purpose.LEARN),
                 "Just scroll a little" to choose(Purpose.BROWSE),
                 "Nothing, take me out" to ::leave,
-            )
+            ),
+            highlight = false
         )
     }
 
@@ -386,7 +388,7 @@ class GuardService : AccessibilityService() {
                 )
                 return@launch
             }
-            overlay.show(quiz.question, "", quiz.options.mapIndexed { i, option ->
+            overlay.show(quiz.question, "", highlight = false, buttons = quiz.options.mapIndexed { i, option ->
                 option to {
                     if (i == quiz.answer) {
                         overlay.show("Right!", "That one counts as learning.", listOf("Continue" to { }))
