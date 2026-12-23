@@ -4,7 +4,7 @@ import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
 
 /** [bounds] is the post's area on screen. X posts vary in height, so a skip needs to know it. */
-data class FeedItem(val key: String, val text: String, val isAd: Boolean, val bounds: Rect)
+data class FeedItem(val key: String, val text: String, val isAd: Boolean, val bounds: Rect, val inList: Boolean = false)
 
 /**
  * Finds the current post in each app.
@@ -21,7 +21,94 @@ object ScreenReader {
     private val progress = Regex("^(\\d+\\s*(hours?|minutes?|seconds?)[,\\s]*(of\\s*)?)+$", RegexOption.IGNORE_CASE)
 
     fun read(app: String, root: AccessibilityNodeInfo): FeedItem? =
-        if (app == Prefs.X) readX(root) else readVideo(app, root)
+        when (app) {
+            Prefs.X -> readX(root)
+            Prefs.INSTAGRAM -> readVideo(app, root) ?: readInstagramHome(root)
+            else -> readVideo(app, root)
+        }
+
+    /**
+     * The Instagram home feed. One post is several rows: a header with the name, the picture, buttons and the caption.
+     * A post therefore runs from one header to the next.
+     */
+    private fun readInstagramHome(root: AccessibilityNodeInfo): FeedItem? {
+        val app = Prefs.INSTAGRAM
+        val screen = bounds(root)
+        val homeTab = Config.screen(app, "home_tab_ids").firstNotNullOfOrNull { root.findAccessibilityNodeInfosByViewId("$app:id/$it").firstOrNull() }
+        if (homeTab != null && !homeTab.isSelected && !anySelected(homeTab)) return null
+        val prefixes = Config.screen(app, "home_post_prefixes")
+        var parts = 0
+        walk(root) { n -> if (n.isVisibleToUser && n.viewIdResourceName?.substringAfter("/").let { id -> id != null && prefixes.any { id.startsWith(it) } }) parts++ }
+        if (parts < 2) return null
+        val headers = Config.screen(app, "home_header_ids").flatMap { root.findAccessibilityNodeInfosByViewId("$app:id/$it") }
+            .filter { it.isVisibleToUser }.map { bounds(it) }.filter { it.height() > 0 }.sortedBy { it.top }
+            .fold(mutableListOf<Rect>()) { kept, r -> if (kept.isEmpty() || r.top - kept.last().top > screen.height() / 12) kept += r; kept }
+        val list = timeline(root)?.let { bounds(it) } ?: screen
+        val line = screen.top + (screen.height() * 0.45f).toInt()
+        val top = headers.lastOrNull { it.top <= line }?.top ?: list.top
+        val bottom = headers.firstOrNull { it.top > line }?.top ?: list.bottom
+        if (bottom - top < screen.height() / 10) return null
+        val area = Rect(list.left, top, list.right, bottom)
+        val all = texts(root, area)
+        // The name in the header and the picture's description stay the same while the caption scrolls into view.
+        val stable = all.firstOrNull { homePicture.containsMatchIn(it) } ?: all.firstOrNull { it.trim().length in 3..40 && !controls.matches(it.trim()) }
+        val item = toItem(all, area) ?: return null
+        val key = stable?.filter { it.isLetter() }?.take(40).orEmpty().ifEmpty { item.key }
+        return item.copy(key = "home$key", inList = true)
+    }
+
+    private val homePicture = Regex("\\b(photo|video|reel|carousel|post)s? (by|of|\\d+ of)\\b", RegexOption.IGNORE_CASE)
+
+    private fun anySelected(node: AccessibilityNodeInfo): Boolean {
+        var found = false
+        walk(node) { if (it.isSelected) found = true }
+        return found
+    }
+
+    /** The address bar, unless someone is typing in it. */
+    fun address(browser: String, root: AccessibilityNodeInfo): String? = Config.browsers[browser].orEmpty()
+        .firstNotNullOfOrNull { id -> root.findAccessibilityNodeInfosByViewId("$browser:id/$id").firstOrNull() ?: root.findAccessibilityNodeInfosByViewId(id).firstOrNull() }
+        ?.takeIf { !it.isFocused }?.let { (it.text ?: it.contentDescription)?.toString() }
+
+    /** Everything readable on screen, and separately what was typed into search boxes. */
+    fun pageTexts(root: AccessibilityNodeInfo): Pair<List<String>, List<String>> {
+        val all = mutableListOf<String>()
+        val typed = mutableListOf<String>()
+        walk(root) { n ->
+            if (n.isVisibleToUser) {
+                val value = (n.text ?: n.contentDescription)?.toString()?.trim().orEmpty()
+                if (value.length > 2) { all += value; if (n.isEditable && !n.isFocused) typed += value }
+            }
+        }
+        return all to typed
+    }
+
+    /** Private messages are never checked for pictures. */
+    fun isChat(root: AccessibilityNodeInfo): Boolean {
+        val marks = Config.adultList("chat_id_parts")
+        var chat = false
+        walk(root) { n -> if (!chat && n.isVisibleToUser) n.viewIdResourceName?.substringAfter("/")?.let { id -> if (marks.any { it in id }) chat = true } }
+        return chat
+    }
+
+    /** YouTube outside Shorts: what is searched for, whether a video is open, and the lowest edge of an adult item in a list. */
+    class YouTubePage(val searched: String?, val playing: Boolean, val adultTop: Int?, val adultBottom: Int?)
+    fun youTube(root: AccessibilityNodeInfo): YouTubePage {
+        val app = Prefs.YOUTUBE
+        fun find(list: String) = Config.adultList(list).firstNotNullOfOrNull { id -> root.findAccessibilityNodeInfosByViewId("$app:id/$id").firstOrNull { it.isVisibleToUser } }
+        var bottom: Int? = null
+        var top: Int? = null
+        walk(root) { n ->
+            if (n.isVisibleToUser && !n.isEditable) {
+                val value = (n.text ?: n.contentDescription)?.toString().orEmpty()
+                if (value.length in 3..400 && Adult.text(value)) {
+                    bottom = maxOf(bottom ?: 0, bounds(n).bottom)
+                    top = minOf(top ?: Int.MAX_VALUE, bounds(n).top)
+                }
+            }
+        }
+        return YouTubePage(find("search_ids")?.takeIf { !it.isFocused }?.text?.toString(), find("playing_ids") != null, top, bottom)
+    }
 
     private fun readVideo(app: String, root: AccessibilityNodeInfo): FeedItem? {
         val feed = Config.screen(app, "feed_ids").firstNotNullOfOrNull { id ->
@@ -74,12 +161,12 @@ object ScreenReader {
         val lines = linkedSetOf<String>()
         walk(root) { node ->
             val percent = bounds(node).height() * 100 / screen
-            if (node.isVisibleToUser && percent >= 25) {
+            if (node.isVisibleToUser && (percent >= 25 || node.viewIdResourceName != null)) {
                 val name = node.viewIdResourceName?.substringAfter("/") ?: "-"
                 lines += "$name ${node.className?.toString()?.substringAfterLast(".")} $percent% scroll=${node.isScrollable}"
             }
         }
-        return lines.take(60).joinToString("\n")
+        return lines.take(90).joinToString("\n")
     }
 
     private fun readX(root: AccessibilityNodeInfo): FeedItem? {

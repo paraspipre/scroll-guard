@@ -33,15 +33,16 @@ class FeedActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         content = FrameLayout(this)
+        if (packageName == "com.brave.browser") { browser(); return }
         val bar = LinearLayout(this)
         fun tab(id: Int, label: String, open: () -> Unit) = bar.addView(TextView(this).apply {
             this.id = id
             text = "●"
             gravity = Gravity.CENTER
             contentDescription = label
-            setOnClickListener { Log.i("FakeFeed", "tab $label"); open() }
+            setOnClickListener { Log.i("FakeFeed", "tab $label"); for (i in 0 until bar.childCount) bar.getChildAt(i).isSelected = bar.getChildAt(i) === this; open() }
         }, LinearLayout.LayoutParams(0, 140, 1f))
-        tab(View.NO_ID, "Home") { if (isX) feed() else blank("Home") }
+        tab(if (isInstagram) R.id.feed_tab else View.NO_ID, "Home") { home() }
         tab(if (packageName == "com.instagram.android") R.id.search_tab else View.NO_ID, if (isYouTube) "Search" else "Search and explore") { blank("Search") }
         if (!isX) tab(if (isYouTube) View.NO_ID else R.id.clips_tab, if (isYouTube) "Shorts" else "Reels") { feed() }
         if (!isYouTube) tab(if (isX) View.NO_ID else R.id.direct_tab, if (isX) "Direct Messages" else "Message") { blank("Messages") }
@@ -51,7 +52,100 @@ class FeedActivity : Activity() {
             addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
             addView(bar)
         })
-        if (isX) feed() else blank("Home")
+        bar.getChildAt(0).isSelected = true
+        home()
+        intent.getStringExtra("watch")?.let { watch(it) }
+    }
+
+    private val isInstagram get() = packageName == "com.instagram.android"
+
+    private fun home() { if (isX) feed() else if (isInstagram) instagramHome() else youTubeHome() }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        if (packageName == "com.brave.browser") intent.dataString?.let { go(it, intent.getStringExtra("text").orEmpty(), intent.getStringExtra("typed").orEmpty()) }
+        intent.getStringExtra("watch")?.let { watch(it) }
+    }
+
+    // A browser with an address bar, a page and a back stack.
+    private class Page(val url: String, val text: String, val typed: String)
+    private val pages = ArrayDeque<Page>()
+    private fun browser() {
+        setContentView(content)
+        go("example.com/start", "Welcome", "")
+        intent.dataString?.let { go(it, intent.getStringExtra("text").orEmpty(), intent.getStringExtra("typed").orEmpty()) }
+    }
+    private fun go(url: String, text: String, typed: String) { pages.addLast(Page(url.removePrefix("https://"), text, typed)); draw() }
+    private fun draw() {
+        val p = pages.last()
+        Log.i("FakeFeed", "url ${p.url}")
+        content.removeAllViews()
+        content.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            fitsSystemWindows = true
+            setBackgroundColor(if (p.url.startsWith("pictures.example")) Color.MAGENTA else Color.WHITE)
+            addView(TextView(context).apply { id = R.id.url_bar; this.text = p.url; setTextColor(Color.BLACK); setPadding(30, 30, 30, 30) })
+            if (p.typed.isNotEmpty()) addView(android.widget.EditText(context).apply { setText(p.typed); isFocusable = false; setTextColor(Color.BLACK) })
+            p.text.split("|").forEach { line -> addView(TextView(context).apply { this.text = line; setTextColor(Color.BLACK) }) }
+        })
+    }
+
+    @Deprecated("Fine for a test app")
+    override fun onBackPressed() {
+        when {
+            packageName == "com.brave.browser" && pages.size > 1 -> { pages.removeLast(); draw() }
+            watching -> { watching = false; Log.i("FakeFeed", "left video"); home() }
+            else -> super.onBackPressed()
+        }
+    }
+
+    private var watching = false
+    private fun watch(title: String) {
+        watching = true
+        content.removeAllViews()
+        content.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(View(context).apply { id = R.id.player_view; setBackgroundColor(Color.BLACK); contentDescription = "Video player" }, LinearLayout.LayoutParams(-1, 600))
+            addView(TextView(context).apply { text = title; textSize = 20f })
+        })
+        Log.i("FakeFeed", "video")
+    }
+
+    private fun rows(count: Int, make: (LinearLayout, Int) -> Unit) {
+        content.removeAllViews()
+        val manager = LinearLayoutManager(this)
+        val list = RecyclerView(this).apply { layoutManager = manager }
+        list.adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+            override fun getItemCount() = count
+            override fun onCreateViewHolder(parent: ViewGroup, type: Int): RecyclerView.ViewHolder =
+                object : RecyclerView.ViewHolder(LinearLayout(parent.context).apply { orientation = LinearLayout.VERTICAL; layoutParams = RecyclerView.LayoutParams(-1, -2) }) {}
+            override fun onBindViewHolder(holder: RecyclerView.ViewHolder, i: Int) { (holder.itemView as LinearLayout).let { it.removeAllViews(); make(it, i) } }
+        }
+        list.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrollStateChanged(view: RecyclerView, state: Int) { if (state == RecyclerView.SCROLL_STATE_IDLE) Log.i("FakeFeed", "row ${manager.findFirstVisibleItemPosition()}") }
+        })
+        content.addView(list, FrameLayout.LayoutParams(-1, -1))
+    }
+
+    /** Like Instagram, one post is three separate rows: name, picture, caption. */
+    private fun instagramHome() {
+        val captions = listOf("coding tutorial explained, learn how lists work in python", "crazy prank gone wrong, wait for it, funny memes", "evening walk by the lake", "leaked nudes, link in bio", "new shoes")
+        rows(900) { row, n ->
+            val i = n / 3
+            val name = "${names[i % names.size]}_${names[(i / names.size) % names.size]}"
+            when (n % 3) {
+                0 -> { row.addView(TextView(this).apply { id = R.id.row_feed_photo_profile_name; text = name; setPadding(30, 40, 30, 40) }); if (i % 5 == 4) row.addView(TextView(this).apply { text = "Sponsored" }) }
+                1 -> row.addView(View(this).apply { id = R.id.media_group; contentDescription = "Photo by $name on December 1"; setBackgroundColor(Color.rgb(60, 60, 90)) }, LinearLayout.LayoutParams(-1, 700 + (i % 3) * 200))
+                else -> row.addView(TextView(this).apply { id = R.id.row_feed_comment_textview_layout; text = "$name ${captions[i % 5]}"; setPadding(30, 30, 30, 60) })
+            }
+        }
+        Log.i("FakeFeed", "instagram home")
+    }
+
+    private fun youTubeHome() {
+        val titles = listOf("Python lists explained", "Cricket highlights", "Hot bhabhi sexy video uncut", "Paneer recipe", "City walk")
+        rows(200) { row, i -> row.addView(TextView(this).apply { text = "${names[i % names.size]}: ${titles[i % 5]}"; textSize = 18f; minHeight = 500; setPadding(30, 30, 30, 30) }) }
+        Log.i("FakeFeed", "youtube home")
     }
 
     private fun blank(name: String) {

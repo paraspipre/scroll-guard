@@ -1,7 +1,7 @@
 {
-  "revision": 1,
-  "latest_version_code": 7,
-  "latest_version_name": "2.0",
+  "revision": 2,
+  "latest_version_code": 8,
+  "latest_version_name": "2.1",
   "apk_url": "https://github.com/paraspipre/scroll-guard/releases/download/latest/ScrollGuard.apk",
   "message": "",
   "disabled_apps": [],
@@ -54,6 +54,9 @@
     "com.instagram.android": {
       "feed_ids": ["clips_viewer_view_pager"],
       "feed_prefixes": ["clips_"],
+      "home_tab_ids": ["feed_tab"],
+      "home_header_ids": ["row_feed_profile_header", "row_feed_photo_profile_name", "row_feed_photo_profile_metalabel"],
+      "home_post_prefixes": ["row_feed_", "media_", "carousel_", "zoomable_", "feed_"],
       "REPLY": {"ids": ["direct_tab", "action_bar_inbox_button"], "labels": ["messages", "message", "direct", "messenger"]},
       "LOOKUP": {"ids": ["search_tab"], "labels": ["search and explore", "search"]},
       "LEARN": {"ids": ["clips_tab"], "labels": ["reels"]}
@@ -64,6 +67,29 @@
       "REPLY": {"ids": ["dms"], "labels": ["direct messages", "messages", "chat"]},
       "LOOKUP": {"ids": [], "labels": ["search and explore", "explore", "search"]}
     }
+  },
+  "adult": {
+    "browsers": {
+      "com.android.chrome": ["url_bar"],
+      "com.chrome.beta": ["url_bar"],
+      "com.brave.browser": ["url_bar"],
+      "com.microsoft.emmx": ["url_bar"],
+      "com.vivaldi.browser": ["url_bar"],
+      "com.kiwibrowser.browser": ["url_bar"],
+      "com.sec.android.app.sbrowser": ["location_bar_edit_text"],
+      "org.mozilla.firefox": ["mozac_browser_toolbar_url_view", "ADDRESSBAR_URL_BOX"],
+      "com.opera.browser": ["url_field"],
+      "com.opera.mini.native": ["url_field"],
+      "com.duckduckgo.mobile.android": ["omnibarTextInput"]
+    },
+    "site_parts": ["porn", "xvideo", "xnxx", "xhamster", "redtube", "hentai", "brazzers", "chaturbate", "stripchat", "spankbang", "onlyfans", "fapello", "nsfw", "rule34", "erome", "eporner", "tnaflix", "motherless", "bongacams", "livejasmin", "camsoda", "literotica", "nudes", "sexvideo", "desisex", "xxx"],
+    "site_endings": [".xxx", ".porn", ".sex", ".adult", ".sexy", ".cam"],
+    "words": ["porn", "porno", "pornhub", "xvideos", "xnxx", "xhamster", "xxx", "hentai", "nsfw", "18+", "18 plus", "adults only", "sex video", "sex videos", "sex clip", "sexy video", "sexy videos", "sex tape", "nude", "nudes", "naked", "nudity", "onlyfans", "camgirl", "striptease", "stripper", "erotic", "erotica", "blowjob", "boobs", "milf", "mms leak", "leaked mms", "viral mms", "desi sex", "bhabhi hot", "hot bhabhi", "bold web series", "uncut web series", "age-restricted", "age restricted", "sensitive content", "adult content"],
+    "safe_words": ["addiction", "quit", "quitting", "stop watching", "recovery", "nofap", "education", "health", "doctor", "medical", "cancer", "law", "police", "arrested", "news", "research", "study", "parental", "block", "blocker", "awareness"],
+    "playing_ids": ["watch_player", "player_view", "watch_panel", "watch_while_layout_coordinator_layout"],
+    "search_ids": ["search_query", "search_edit_text", "search_box"],
+    "chat_id_parts": ["direct_thread", "thread_message", "message_list", "row_thread", "message_composer", "dm_"],
+    "picture_limit": 0.88
   },
   "scam": [
     {"name": "Fake police or digital arrest", "words": ["digital arrest", "cbi", "customs", "narcotics", "money laundering", "arrest warrant", "stay on the call", "do not tell anyone", "police station se"], "advice": "Police never arrest anyone on a call. Hang up."},

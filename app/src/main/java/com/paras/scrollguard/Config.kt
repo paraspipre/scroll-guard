@@ -37,6 +37,12 @@ object Config {
             // An empty or one-letter word would match every post.
             for (i in 0 until words.length()) require(words.getString(i).trim().length >= 2)
         }
+        val adult = json.getJSONObject("adult")
+        listOf("site_parts", "site_endings", "words", "safe_words").forEach {
+            val words = adult.getJSONArray(it)
+            for (i in 0 until words.length()) require(words.getString(i).trim().length >= 3)
+        }
+        require(adult.getDouble("picture_limit") in 0.5..1.0)
         val model = json.getJSONObject("model")
         require(URL(model.getString("url")).let { it.protocol == "https" && it.host in setOf("huggingface.co", "github.com") })
         require(Regex("[A-Za-z0-9._-]+").matches(model.getString("file")))
@@ -97,6 +103,13 @@ object Config {
     val modelUrl: String get() = model.optString("url")
     val modelBytes: Long get() = model.optLong("bytes")
     val modelHash: String get() = model.optString("sha256")
+
+    private val adult: JSONObject get() = data.optJSONObject("adult") ?: JSONObject()
+    fun adultList(name: String): List<String> = strings(adult.optJSONArray(name))
+    /** Browser package to the names of its address bar. */
+    val browsers: Map<String, List<String>>
+        get() = adult.optJSONObject("browsers")?.let { b -> b.keys().asSequence().associateWith { strings(b.optJSONArray(it)) } }.orEmpty()
+    val pictureLimit: Float get() = adult.optDouble("picture_limit", 0.85).toFloat()
 
     private val prompt: JSONObject get() = data.optJSONObject("prompt") ?: JSONObject()
     val promptSystem: String get() = prompt.optString("system")

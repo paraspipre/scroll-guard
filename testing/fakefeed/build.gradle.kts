@@ -14,6 +14,7 @@ android {
     productFlavors {
         create("instagram") { dimension = "app"; applicationId = "com.instagram.android" }
         create("youtube") { dimension = "app"; applicationId = "com.google.android.youtube" }
+        create("browser") { dimension = "app"; applicationId = "com.brave.browser" }
         create("x") { dimension = "app"; applicationId = "com.twitter.android" }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

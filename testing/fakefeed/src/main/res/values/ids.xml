@@ -6,4 +6,11 @@
     <item name="clips_tab" type="id" />
     <item name="search_tab" type="id" />
     <item name="direct_tab" type="id" />
+    <item name="url_bar" type="id" />
+    <item name="feed_tab" type="id" />
+    <item name="row_feed_photo_profile_name" type="id" />
+    <item name="media_group" type="id" />
+    <item name="row_feed_comment_textview_layout" type="id" />
+    <item name="player_view" type="id" />
+    <item name="search_query" type="id" />
 </resources>

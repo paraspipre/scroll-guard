@@ -127,6 +127,26 @@ class LogicTest {
         assertEquals(Verdict.RAGE, Rules.confirm(Verdict.RAGE, item("anything")))
     }
 
+    @Test fun adultAddresses() {
+        listOf("pornhub.com", "https://www.xvideos.com/video1", "m.xhamster.desi", "something.xxx", "google.com/search?q=sexy+video", "hot bhabhi", "sub.erome.com/a").forEach { assertTrue(it, Adult.address(it)) }
+        listOf("essex.ac.uk", "sussex.ac.uk", "google.com", "middlesexcounty.com", "youtube.com/watch?v=abc", "example.com/how-to-quit-porn-addiction",
+            "camera.com", "webcam.info", "nudge.com", "hdfcbank.com/netbanking", "analytics.google.com", "wikipedia.org/wiki/Sex_education").forEach { assertFalse(it, Adult.address(it)) }
+    }
+
+    @Test fun adultText() {
+        assertTrue(Adult.text("Leaked nudes, link in bio")); assertTrue(Adult.text("#nsfw drop")); assertTrue(Adult.text("Hot bhabhi new"))
+        assertFalse(Adult.text("Breast cancer awareness")); assertFalse(Adult.text("Police arrested man over leaked mms")); assertFalse(Adult.text("Sexy Sadie is a song")); assertFalse(Adult.text("Minimum age 18 for voting"))
+        assertEquals(Verdict.ADULT, Rules.classify(item("onlyfans in bio"), emptyList(), emptyList()))
+        assertFalse(Adult.page(listOf("one nude", "hello", "world"))); assertTrue(Adult.page(listOf("one nude", "two nudes", "xxx clip")))
+    }
+
+    @Test fun picturePieces() {
+        assertEquals(3, PictureCheck.pieces(Rect(0, 200, 1080, 2200)).size)
+        assertEquals(1, PictureCheck.pieces(Rect(0, 0, 1000, 900)).size)
+        assertTrue(PictureCheck.pieces(Rect(0, 200, 1080, 2200)).all { it.top >= 200 && it.bottom <= 2200 })
+        assertTrue(PictureCheck.pieces(Rect(0, 0, 0, 0)).isEmpty())
+    }
+
     private fun item(text: String, ad: Boolean = false) = FeedItem("k", text, ad, Rect())
 
     @Test fun rules() {

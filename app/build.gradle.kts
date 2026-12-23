@@ -13,8 +13,8 @@ android {
         applicationId = "com.paras.scrollguard"
         minSdk = 31
         targetSdk = 35
-        versionCode = 7
-        versionName = "2.0"
+        versionCode = 8
+        versionName = "2.1"
         // Real phones only. Keeps the APK much smaller for sharing.
         ndk {
             abiFilters += "arm64-v8a"
@@ -42,6 +42,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     // 0.17+ needs Kotlin 2.3 or newer. 0.16.1 works with Kotlin 2.2.
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.16.1")
+    // Runs the picture check for adult content.
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")

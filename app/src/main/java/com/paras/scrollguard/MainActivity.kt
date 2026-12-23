@@ -1,6 +1,8 @@
 package com.paras.scrollguard
 
 import android.appwidget.AppWidgetManager
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Intent
@@ -118,12 +120,13 @@ class MainActivity : ComponentActivity() {
     private fun renderWelcome() {
         page.addView(Ui.text(this, "Your feed should have an end.", 34f, bold = true), Ui.full(this, 28))
         page.addView(
-            Ui.text(this, "ScrollGuard skips junk in YouTube Shorts, Instagram Reels and X, and stops you when you've had enough.", 17f, Ui.MUTED),
+            Ui.text(this, "ScrollGuard skips junk in YouTube Shorts, Instagram and X, blocks adult content, and stops you when you've had enough.", 17f, Ui.MUTED),
             Ui.full(this, 12)
         )
         val facts = card("How it uses Accessibility")
-        fact(facts, "Reads", "Text on screen in YouTube, Instagram and X. This can include other text in those apps. It gets no events from any other app.")
-        fact(facts, "Does", "Swipes past posts you chose to skip and shows full-screen reminders. This may go against those apps' terms, so there could be a risk to your account.")
+        fact(facts, "Reads", "Text on screen in YouTube, Instagram and X, and the address and text of pages in your browser. This can include other text in those apps. It gets no events from any other app.")
+        fact(facts, "Looks at", "Pictures in those apps, to find adult content. They are checked on this phone, then forgotten. Chats are left out where they can be recognised. You can turn this off in Rules.")
+        fact(facts, "Does", "Swipes past posts you chose to skip, goes back from adult content, and shows full-screen reminders. This may go against those apps' terms, so there could be a risk to your account.")
         fact(facts, "Keeps", "A tag and time per post, and the text of posts it saves for you. All on this phone.")
         fact(facts, "Sends", "Nothing you view. The internet is used to download the AI model and to check GitHub for new rules.")
         fact(facts, "Listens", "Only while the voice popup says Listening. Without offline speech installed, your phone's speech service may process your voice online.")
@@ -287,6 +290,17 @@ class MainActivity : ComponentActivity() {
 
         val apps = card("Guard these apps")
         Prefs.APPS.forEach { (key, label) -> toggle(apps, key, label) }
+
+        val adult = card("Adult content")
+        note(adult, "Goes back in browsers and YouTube videos, scrolls past in Instagram, X and lists, and tells you why. It works even while the guard is paused.")
+        toggle(adult, Prefs.BLOCK_ADULT)
+        toggle(adult, Prefs.CHECK_PICTURES)
+        note(adult, "Pictures take about a second to check, and private browser tabs can't be checked for pictures. For a stronger block, also use a family DNS: it stops adult sites in every app before they load.")
+        adult.addView(Ui.button(this, "Copy DNS name and open settings") {
+            getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("DNS", "family.cloudflare-dns.com"))
+            Toast.makeText(this, "Copied. Open Private DNS, choose provider hostname, and paste.", Toast.LENGTH_LONG).show()
+            runCatching { startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) }
+        }, Ui.full(this, 12))
 
         val skip = card("Skip for me")
         listOf(Prefs.SKIP_JUNK, Prefs.SKIP_RAGE, Prefs.SKIP_COMPARE, Prefs.SKIP_ADS, Prefs.SKIP_SPOILERS)

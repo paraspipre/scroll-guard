@@ -19,9 +19,10 @@ class Prefs(private val context: Context) {
     val topics: List<String> get() = words(TOPICS)
     val spoilers: List<String> get() = words(SPOILERS)
 
+    /** The app now also looks at browsers and pictures, so people who agreed to an older version are asked again. */
     var consented: Boolean
-        get() = sp.getBoolean("consented", false)
-        set(value) = sp.edit().putBoolean("consented", value).apply()
+        get() = sp.getInt("consent_version", 0) >= CONSENT
+        set(value) = sp.edit().putInt("consent_version", if (value) CONSENT else 0).apply()
 
     /** The model lives in the app's own folder and goes away when the app is uninstalled. */
     val modelFile: File get() = File(context.getExternalFilesDir(null), Config.modelFile)
@@ -61,11 +62,14 @@ class Prefs(private val context: Context) {
     }
 
     companion object {
+        const val CONSENT = 2
         const val YOUTUBE = "com.google.android.youtube"
         const val INSTAGRAM = "com.instagram.android"
         const val X = "com.twitter.android"
-        val APPS = linkedMapOf(YOUTUBE to "YouTube Shorts", INSTAGRAM to "Instagram Reels", X to "X")
+        val APPS = linkedMapOf(YOUTUBE to "YouTube Shorts", INSTAGRAM to "Instagram", X to "X")
 
+        const val BLOCK_ADULT = "block_adult"
+        const val CHECK_PICTURES = "check_pictures"
         const val SKIP_JUNK = "skip_junk"
         const val SKIP_RAGE = "skip_rage"
         const val SKIP_COMPARE = "skip_compare"
@@ -80,6 +84,8 @@ class Prefs(private val context: Context) {
         const val SAVE_GOOD = "save_good"
 
         val TOGGLES = linkedMapOf(
+            BLOCK_ADULT to "Block adult content",
+            CHECK_PICTURES to "Also check pictures on screen",
             SKIP_JUNK to "Skip junk",
             SKIP_RAGE to "Skip rage-bait",
             SKIP_COMPARE to "Skip flexing and body-comparison posts",

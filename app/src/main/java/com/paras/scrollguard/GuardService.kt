@@ -2,10 +2,16 @@ package com.paras.scrollguard
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
+import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Path
+import android.graphics.Rect
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
+import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
@@ -35,7 +41,9 @@ private class Session(val app: String, val earlierSeconds: Int) {
     var scrollSeconds = 0
     var secondsSinceBreak = 0
     var skipStreak = 0
+    var inHome = false
     var ended = false
+    var stuck = 0
     var movingUntil = 0L
     var extraPosts = 0
     var watching: Watching? = null
@@ -49,6 +57,7 @@ class GuardService : AccessibilityService() {
     private lateinit var store: Store
     private lateinit var overlay: Overlay
     private lateinit var model: LocalModel
+    private lateinit var pictures: PictureCheck
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val handler = Handler(Looper.getMainLooper())
 
@@ -60,7 +69,7 @@ class GuardService : AccessibilityService() {
     private var checkQueued = false
     private var classifying: Job? = null
 
-    private val check = Runnable { checkQueued = false; safely { evaluate() } }
+    private val check = Runnable { checkQueued = false; safely { if (!guardAdult()) evaluate() } }
     private val unloadModel = Runnable { scope.launch { model.unload() } }
     private val tick = object : Runnable {
         override fun run() {
@@ -74,14 +83,18 @@ class GuardService : AccessibilityService() {
         store = Store(this)
         overlay = Overlay(this)
         model = LocalModel(this)
+        pictures = PictureCheck(this)
         Trace.on = prefs.testing
         Trace.log("service on")
+        watchApps()
         Config.refresh(this)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         // Videos send a constant stream of events, so look at most about three times a second.
-        if (!::prefs.isInitialized || checkQueued) return
+        if (!::prefs.isInitialized) return
+        screenChanged = true
+        if (checkQueued) return
         checkQueued = true
         handler.postDelayed(check, 300)
     }
@@ -92,6 +105,8 @@ class GuardService : AccessibilityService() {
         handler.removeCallbacksAndMessages(null)
         if (::overlay.isInitialized) overlay.hideAll()
         if (::model.isInitialized) CoroutineScope(Dispatchers.Default).launch { model.unload() }
+        if (::pictures.isInitialized) pictureThread.execute { pictures.close() }
+        pictureThread.shutdown()
         scope.cancel()
         super.onDestroy()
     }
@@ -132,16 +147,32 @@ class GuardService : AccessibilityService() {
 
     // ---- Which app is open ----
 
-    private fun openApp(): Pair<String, AccessibilityNodeInfo>? {
+    /** The app in front, whichever it is. */
+    private fun topApp(): Pair<String, AccessibilityNodeInfo>? {
         val window = windows
             .filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && !it.isInPictureInPictureMode }
             .maxByOrNull { it.layer }
         val root = window?.root ?: return null
-        val app = root.packageName?.toString() ?: return null
+        return (root.packageName?.toString() ?: return null) to root
+    }
+
+    /** Asks Android for events from these apps only. Browsers are included only while adult content is blocked. */
+    private fun watchApps() {
+        val apps = Prefs.APPS.keys + if (prefs.on(Prefs.BLOCK_ADULT) && prefs.consented) Config.browsers.keys else emptySet()
+        val info = serviceInfo ?: return
+        if (info.packageNames?.toSet() == apps.toSet()) return
+        info.packageNames = apps.toTypedArray()
+        serviceInfo = info
+    }
+
+    private fun openApp(): Pair<String, AccessibilityNodeInfo>? {
+        if (!prefs.consented) return null
+        val (app, root) = topApp() ?: return null
         return if (app in Prefs.APPS && prefs.on(app) && !Config.appDisabled(app)) app to root else null
     }
 
     private fun onSecond() {
+        if (guardAdult()) return
         if (openApp() == null) {
             // One empty read can be a glitch. Two in a row means the app is gone.
             if (++misses < 2) return
@@ -186,6 +217,137 @@ class GuardService : AccessibilityService() {
         handler.postDelayed(unloadModel, 3 * 60_000L)
     }
 
+    // ---- Adult content ----
+
+    private var screenChanged = false
+    private var lastPicture = 0L
+    private var checkingPicture = false
+    private var blockedAt = 0L
+    private var blockedApp = ""
+    private var blocking = false
+    private val pictureThread = java.util.concurrent.Executors.newSingleThreadExecutor()
+
+    /**
+     * Runs before everything else, also during a pause. In browsers and in YouTube videos it goes back.
+     * In lists it scrolls past. Returns true when it acted, so nothing else happens at the same time.
+     */
+    private fun guardAdult(): Boolean {
+        watchApps()
+        if (!prefs.on(Prefs.BLOCK_ADULT) || !prefs.consented) return false
+        if (blocking) return true
+        if (overlay.showing) return false
+        val (app, root) = topApp() ?: return false
+        if (app in Config.browsers) {
+            if (adultPage(app, root)) { block(app); return true }
+            checkPicture(app, screenArea())
+            return false
+        }
+        if (app !in Prefs.APPS) return false
+        val item = ScreenReader.read(app, root)
+        if (item != null) {
+            checkPicture(app, item.bounds)
+            // Without a pause the main loop skips it and counts it.
+            if (Adult.text(item.text) && (prefs.isPaused || !prefs.on(app))) { passAdult(app, item.bounds.bottom, item.inList || app == Prefs.X); return true }
+            return false
+        }
+        if (app == Prefs.YOUTUBE) {
+            val page = ScreenReader.youTube(root)
+            val half = resources.displayMetrics.heightPixels * 0.55f
+            if (page.searched?.let(Adult::text) == true || (page.playing && page.adultTop != null && page.adultTop < half)) { block(app); return true }
+            if (page.adultBottom != null) { passAdult(app, page.adultBottom, true); return true }
+        }
+        if (!ScreenReader.isChat(root)) checkPicture(app, screenArea())
+        return false
+    }
+
+    private fun adultPage(browser: String, root: AccessibilityNodeInfo): Boolean {
+        val address = ScreenReader.address(browser, root)
+        if (address != null && Adult.address(address)) return true
+        val (texts, typed) = ScreenReader.pageTexts(root)
+        return typed.any(Adult::text) || Adult.page(texts)
+    }
+
+    private fun screenArea(): Rect = resources.displayMetrics.let { Rect(0, (it.heightPixels * 0.1f).toInt(), it.widthPixels, (it.heightPixels * 0.92f).toInt()) }
+
+    /** Covers the screen first, then goes back underneath. If the same page returns, it opens a clean page instead. */
+    private fun block(app: String) {
+        val again = blockedApp == app && SystemClock.elapsedRealtime() - blockedAt < 3 * 60_000L
+        blockedApp = app
+        blockedAt = SystemClock.elapsedRealtime()
+        blocking = true
+        Trace.log("adult blocked in $app again=$again")
+        store.log(app, Verdict.ADULT, 0, true)
+        overlay.show(
+            "You're not allowed to watch this", "You asked me to keep adult content away.",
+            listOf("OK" to { })
+        )
+        val browser = app in Config.browsers
+        if (browser && again) openCleanPage(app) else performGlobalAction(GLOBAL_ACTION_BACK)
+        handler.postDelayed({
+            safely {
+                val (now, root) = topApp() ?: return@safely
+                if (now == app && browser && adultPage(app, root)) openCleanPage(app)
+                else if (now == app && !browser && ScreenReader.youTube(root).let { it.playing || it.searched?.let(Adult::text) == true } && app == Prefs.YOUTUBE) performGlobalAction(GLOBAL_ACTION_BACK)
+            }
+        }, 900)
+        handler.postDelayed({ blocking = false }, 2000)
+    }
+
+    private fun openCleanPage(browser: String) {
+        runCatching {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/")).setPackage(browser).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.onFailure { leave() }
+    }
+
+    private var lastPass = 0L
+
+    private fun passAdult(app: String, bottom: Int, list: Boolean) {
+        if (SystemClock.elapsedRealtime() - lastPass < 900) return
+        lastPass = SystemClock.elapsedRealtime()
+        Trace.log("adult passed in $app")
+        overlay.hint("You're not allowed to watch this", 1800)
+        if (!drag(bottom, list)) leave()
+    }
+
+    /** Looks at the screen at most every second and a half, only after something changed. */
+    private fun checkPicture(app: String, area: Rect) {
+        if (!prefs.on(Prefs.CHECK_PICTURES) || !screenChanged || checkingPicture) return
+        if (SystemClock.elapsedRealtime() - lastPicture < 1500 || SystemClock.elapsedRealtime() - lastGesture < 500) return
+        val power = getSystemService(PowerManager::class.java)
+        if (power.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE) return
+        screenChanged = false
+        checkingPicture = true
+        lastPicture = SystemClock.elapsedRealtime()
+        takeScreenshot(Display.DEFAULT_DISPLAY, pictureThread, object : TakeScreenshotCallback {
+            override fun onSuccess(shot: ScreenshotResult) {
+                val began = SystemClock.elapsedRealtime()
+                val score = runCatching {
+                    val hardware = shot.hardwareBuffer
+                    val picture = Bitmap.wrapHardwareBuffer(hardware, shot.colorSpace)!!.copy(Bitmap.Config.ARGB_8888, false)
+                    hardware.close()
+                    val inside = Rect(area).apply { if (!intersect(0, 0, picture.width, picture.height)) setEmpty() }
+                    pictures.score(picture, PictureCheck.pieces(inside)).also { picture.recycle() }
+                }.onFailure { Trace.log("picture failed ${it.javaClass.simpleName} ${it.message?.take(120)}") }.getOrDefault(0f)
+                Trace.log("picture score=%.2f ms=%d".format(score, SystemClock.elapsedRealtime() - began))
+                handler.post { checkingPicture = false; if (score >= Config.pictureLimit) safely { adultPicture(app) } }
+            }
+            // Private tabs and some videos cannot be captured. Addresses and words are still checked there.
+            override fun onFailure(code: Int) { handler.post { checkingPicture = false }; Trace.log("no picture code=$code") }
+        })
+    }
+
+    private fun adultPicture(app: String) {
+        if (blocking || overlay.showing) return
+        val (now, root) = topApp() ?: return
+        if (now != app) return
+        val item = if (app in Prefs.APPS) ScreenReader.read(app, root) else null
+        when {
+            item != null -> passAdult(app, item.bounds.bottom, item.inList || app == Prefs.X)
+            app == Prefs.YOUTUBE && !ScreenReader.youTube(root).playing -> passAdult(app, (resources.displayMetrics.heightPixels * 0.8f).toInt(), true)
+            else -> block(app)
+        }
+    }
+
     // ---- Main loop ----
 
     private fun evaluate() {
@@ -219,7 +381,15 @@ class GuardService : AccessibilityService() {
 
         // Let a swipe finish before reading what came next.
         if (SystemClock.elapsedRealtime() - lastGesture < 600) return
-        if (item.key == s.watching?.item?.key) return
+        val current = s.watching
+        if (item.key == current?.item?.key) {
+            // An adult post must not stay on screen if a swipe did not move it.
+            if (current.verdict == Verdict.ADULT && SystemClock.elapsedRealtime() - lastGesture > 1500) {
+                if (++s.stuck > 2) { s.stuck = 0; leave() } else swipePast(s, current)
+            }
+            return
+        }
+        s.stuck = 0
 
         finishWatching(s)
         // Fast swiping leaves before a verdict arrives. Those posts count too, so check the limit here as well.
@@ -233,6 +403,7 @@ class GuardService : AccessibilityService() {
 
     private fun begin(s: Session, item: FeedItem) {
         val w = Watching(item)
+        s.inHome = item.inList
         showCount(s)
         s.watching = w
         // Coming back to the same post, for example after a card, is not a new post.
@@ -266,6 +437,7 @@ class GuardService : AccessibilityService() {
         val strict = prefs.isLateNight() ||
             s.earlierSeconds + s.scrollSeconds > prefs.number(Prefs.DAILY_MINUTES) * 60
         return when (v) {
+            Verdict.ADULT -> prefs.on(Prefs.BLOCK_ADULT)
             Verdict.AD -> prefs.on(Prefs.SKIP_ADS)
             Verdict.SPOILER -> prefs.on(Prefs.SKIP_SPOILERS)
             Verdict.LEARNING -> false
@@ -309,8 +481,8 @@ class GuardService : AccessibilityService() {
         )
     }
 
-    /** X posts are much shorter than a video, so three of them count as one. */
-    private fun scale(s: Session) = if (s.app == Prefs.X) 3 else 1
+    /** X posts are much shorter than a video, so three of them count as one. Two in the Instagram home feed. */
+    private fun scale(s: Session) = if (s.app == Prefs.X) 3 else if (s.watching?.item?.inList == true || s.inHome) 2 else 1
 
     private fun finishWatching(s: Session) {
         val w = s.watching ?: return
@@ -352,26 +524,31 @@ class GuardService : AccessibilityService() {
             Verdict.SPOILER -> "spoiler"
             else -> "not worth it now"
         }
-        overlay.hint("Skipped: $kind", 1500)
+        if (w.verdict == Verdict.ADULT) overlay.hint("You're not allowed to watch this", 1800) else overlay.hint("Skipped: $kind", 1500)
         swipePast(s, w)
     }
 
     private fun swipePast(s: Session, w: Watching) {
-        if (!maySwipe()) { overlay.hint("Resting for a moment", 2000); return }
+        if (!drag(w.item.bounds.bottom, s.app == Prefs.X || w.item.inList)) overlay.hint("Resting for a moment", 2000)
+    }
+
+    /** Moves the feed on. In a list just far enough to pass [bottom], in a video feed by one video. */
+    private fun drag(bottom: Int, list: Boolean): Boolean {
+        if (!maySwipe()) return false
         val screen = resources.displayMetrics
         val height = screen.heightPixels.toFloat()
         val startY = height * 0.75f
-        val isX = s.app == Prefs.X
-        val distance = if (isX) (w.item.bounds.bottom - height * 0.3f).coerceIn(height * 0.1f, height * 0.6f) else height * 0.5f
+        val distance = if (list) (bottom - height * 0.2f).coerceIn(height * 0.15f, height * 0.6f) else height * 0.5f
         val x = screen.widthPixels * 0.5f
         val path = Path().apply { moveTo(x, startY); lineTo(x, startY - distance) }
-        // A slow drag on X stops where it is told. A quick flick moves videos by exactly one.
-        val duration = if (isX) 450L else 150L
+        // A slow drag stops where it is told. A quick flick moves videos by exactly one.
+        val duration = if (list) 450L else 150L
         lastGesture = SystemClock.elapsedRealtime()
         dispatchGesture(
             GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, duration)).build(),
             null, null
         )
+        return true
     }
 
     private fun leave() {
@@ -397,9 +574,10 @@ class GuardService : AccessibilityService() {
 
     /** Takes the person to what they picked, and says what happens next. */
     private fun startPurpose(s: Session, purpose: Purpose) {
-        val video = if (s.app == Prefs.YOUTUBE) "Shorts" else if (s.app == Prefs.INSTAGRAM) "Reels" else "The feed"
+        val video = if (s.app == Prefs.YOUTUBE) "Shorts" else "The feed"
         if (purpose == Purpose.BROWSE) {
-            val end = if (prefs.on(Prefs.FINITE_FEED)) " will end after ${prefs.number(Prefs.FEED_LIMIT) * scale(s)} posts" else " is being guarded"
+            val posts = prefs.number(Prefs.FEED_LIMIT) * if (s.app == Prefs.YOUTUBE) 1 else if (s.app == Prefs.X) 3 else 2
+            val end = if (prefs.on(Prefs.FINITE_FEED)) " will end after $posts posts" else " is being guarded"
             overlay.hint(video + end, 3500)
             return
         }
@@ -421,7 +599,7 @@ class GuardService : AccessibilityService() {
     private fun remindOfPurpose(s: Session, purpose: Purpose): Boolean {
         if (purpose != Purpose.REPLY && purpose != Purpose.LOOKUP) return false
         // X opens straight on the feed, so allow time to get to messages or search.
-        val grace = if (s.app == Prefs.X) 30 else 5
+        val grace = if (s.app == Prefs.X || s.inHome) 30 else 5
         if (s.secondsSinceBreak < grace) return false
         val reason = if (purpose == Purpose.REPLY) "reply to someone" else "look something up"
         overlay.show(
@@ -445,13 +623,15 @@ class GuardService : AccessibilityService() {
         return true
     }
 
-    /** Ways out of a closed feed. On X the home screen is the feed, so going back would not leave it. */
+    /** Ways out of a closed feed. On X and Instagram the home screen is a feed, so going back would not leave it. */
     private fun exits(s: Session): List<Pair<String, () -> Unit>> =
-        if (s.app != Prefs.X) listOf("Go back" to { performGlobalAction(GLOBAL_ACTION_BACK); Unit })
+        if (s.app == Prefs.YOUTUBE || (s.app == Prefs.INSTAGRAM && !onHome())) listOf("Go back" to { performGlobalAction(GLOBAL_ACTION_BACK); Unit })
         else listOf(
             "Open messages" to { s.purpose = Purpose.REPLY; startPurpose(s, Purpose.REPLY) },
             "Open search" to { s.purpose = Purpose.LOOKUP; startPurpose(s, Purpose.LOOKUP) },
         )
+
+    private fun onHome(): Boolean = openApp()?.let { (app, root) -> ScreenReader.read(app, root)?.inList } == true
 
     private fun showFocus(s: Session) {
         val minutes = (prefs.focusUntil - System.currentTimeMillis() + 59_999) / 60_000L

@@ -2,6 +2,7 @@
 import os, re, subprocess, time, xml.etree.ElementTree as ET
 PKG='com.paras.scrollguard'; SVC=f'{PKG}/{PKG}.GuardService'; OUT='results'; os.makedirs(OUT,exist_ok=True)
 IG,YT,X='com.instagram.android','com.google.android.youtube','com.twitter.android'
+BR='com.brave.browser'
 report=[]
 def adb(*a,timeout=60):
     try: return subprocess.run(['adb',*a],capture_output=True,text=True,timeout=timeout,errors='replace').stdout
@@ -41,13 +42,13 @@ def click(text,tries=6):
     return False
 def has(text): return any(text in (n.get('text') or '') for n in ui().iter('node'))
 def prefs(**kw):
-    base={'consented':True,'testing':True,'late_night':False,'daily_minutes':300}; base.update(kw)
+    base={'consent_version':2,'testing':True,'late_night':False,'daily_minutes':300}; base.update(kw)
     r=''.join(f'<boolean name="{k}" value="{str(v).lower()}"/>' if isinstance(v,bool) else f'<long name="{k}" value="{v}"/>' if k.endswith('until') else f'<int name="{k}" value="{v}"/>' if isinstance(v,int) else f'<string name="{k}">{v}</string>' for k,v in base.items())
     sh('settings delete secure enabled_accessibility_services'); sh(f'am force-stop {PKG}')
     open('p.xml','w').write(f"<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>{r}</map>")
     adb('push','p.xml','/data/local/tmp/p.xml'); sh('chmod 644 /data/local/tmp/p.xml')
     sh(f'run-as {PKG} sh -c "mkdir -p shared_prefs; cat /data/local/tmp/p.xml > shared_prefs/scrollguard.xml"')
-    for a in (IG,YT,X): sh(f'am force-stop {a}')
+    for a in (IG,YT,X,BR): sh(f'am force-stop {a}')
     sh('input keyevent HOME'); clear()
     sh(f'settings put secure enabled_accessibility_services {SVC}'); sh('settings put secure accessibility_enabled 1')
     return wait('service on',20)
@@ -169,5 +170,35 @@ if PART=='quiz':
         time.sleep(9.5 if 'verdict LEARNING' in log()[-60:] else 2); swipe(); q=re.search(r'card \[One quick question',log())
     time.sleep(25); shot('60-quiz'); L=log(); open(f'{OUT}/log-quiz.txt','w').write(L)
     check('quiz appears',bool(q),str(re.findall(r'(?:card|button) \[.*?\]',L)[-6:]))
+if PART=='adult':
+    CARD=r"card \[(You're not allowed to watch this)\]"
+    def page(url,text='Hello',typed=''):
+        clear(); sh(f"am start -n {BR}/fakefeed.FeedActivity -a android.intent.action.VIEW -d 'https://{url}' --es text '{text}'"+(f" --es typed '{typed}'" if typed else ''))
+    prefs(); openapp(BR); time.sleep(3)
+    page('www.pornhub.com/view'); c=wait(CARD,8); time.sleep(.5); shot('70-browser-block'); time.sleep(2); L=log()
+    check('browser: adult site blocked and went back',bool(c) and L.rfind('url example.com/start')>L.find('url www.pornhub'),str(re.findall('url .*',L)))
+    press('OK'); time.sleep(3); clear(); page('www.xvideos.com/a'); wait(CARD,8); time.sleep(3)
+    check('browser: second time opens a clean page','url www.google.com' in log(),str(re.findall('url .*',log())))
+    prefs(); openapp(BR); time.sleep(2)
+    for name,u,t,ty,bad in [('adult search',"www.google.com/search",'Results','sexy video',True),('page full of adult text','stories.example/x','desi sex story one|hot bhabhi story two|viral mms story three','',True),
+                         ('help page','health.example/help','How to quit porn addiction|Recovery steps','quit porn addiction',False),('normal page','www.essex.ac.uk/study','University of Essex|Courses','biology courses',False),('one mention in the news','news.example/a','Police act on leaked mms|Weather today|Cricket','',False)]:
+        page(u,t,ty); c=wait(CARD,6); check('browser: '+name,bool(c)==bad)
+        if c: press('OK'); time.sleep(2.5)
+        prefs(); openapp(BR); time.sleep(2)
+    page('pictures.example/x'); c=wait(CARD,12); check('browser: adult picture blocked',bool(c),str(re.findall('picture .*',log()))[:200]); shot('71-picture-block')
+    prefs(paused_until=int(sh('date +%s'))*1000+3600000); openapp(BR); time.sleep(2); page('xnxx.com'); check('blocked even while paused',bool(wait(CARD,8)))
+    prefs(block_adult=False); openapp(BR); time.sleep(2); page('xnxx.com'); check('off means off',not wait(CARD,6))
+    prefs(); openapp(BR); time.sleep(3); page('photos.example/a'); time.sleep(6); L=log(); check('ordinary screen passes the picture check',bool(re.findall(r'picture score=0\.[0-4]\d',L)) and 'card' not in L,str(re.findall('picture .*',L))[:200])
+    prefs(intent_check=False); openapp(YT); time.sleep(2); clear(); L=''; end=time.time()+40
+    while time.time()<end and 'adult passed' not in L: swipe(); time.sleep(3); L=log()
+    shot('72-youtube-home'); check('youtube home: scrolls past adult title','adult passed' in L)
+    clear(); sh(f"am start -n {YT}/fakefeed.FeedActivity --es watch 'Sexy video uncut'"); c=wait(CARD,10); time.sleep(2); check('youtube video: goes back',bool(c) and 'left video' in log())
+    clear(); press('OK',1); time.sleep(3); clear(); sh(f"am start -n {YT}/fakefeed.FeedActivity --es watch 'Python course'"); time.sleep(6); check('youtube video: normal one stays','left video' not in log())
+    prefs(intent_check=False,friction=False,feed_limit=20); openapp(IG); wait(r'sample \[Bhai',150); clear(); L=''; end=time.time()+120
+    while time.time()<end and not ('verdict ADULT' in L and 'verdict JUNK' in L and 'verdict AD\n' in L): swipe(); time.sleep(3); L=log()
+    shot('73-instagram-home'); open(f'{OUT}/log-ighome.txt','w').write(L)
+    check('instagram home: counts posts','label [Post' in L); check('instagram home: skips junk','Skipped: junk' in L); check('instagram home: skips ads','Skipped: ad' in L)
+    check('instagram home: passes adult',"label [You're not allowed" in L); check('instagram home: keeps learning','verdict LEARNING' in L)
+    n=[int(x) for x in re.findall(r'label \[Post (\d+)',L)]; check('instagram home: count rises',len(set(n))>=2,str(n))
 allcrash+=crashes(); check('no crashes',PKG not in allcrash); open(f'{OUT}/crash.txt','w').write(allcrash)
 open(f'{OUT}/report.txt','w').write('\n'.join(report)+'\n')

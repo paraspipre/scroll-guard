@@ -386,7 +386,8 @@ class PlansActivity : PageActivity() {
 class PrivacyActivity : PageActivity() {
     override fun build() {
         heading("Privacy", "What ScrollGuard can see, and what it does with it.")
-        card("Reads").note("Text on screen in YouTube, Instagram and X, to find the current post. That can include other text in those apps, such as an open chat. It is not saved, except for posts under Saved.")
+        card("Reads").note("Text on screen in YouTube, Instagram and X, to find the current post, and the address and text of pages in your browser, to find adult content. That can include other text in those apps, such as an open chat. It is not saved, except for posts under Saved. Web addresses are never saved.")
+        card("Looks at pictures").note("In the same apps, a picture of the screen is checked for adult content on this phone, at most every second and a half. It is never saved or sent. Turn it off under Rules.")
         card("Keeps on this phone").note("A tag, the app and the seconds watched per post. The text of saved posts. Your goal, topics and settings.")
         card("Uses the internet for").note("Downloading the AI model from Hugging Face, and checking GitHub for new rules a few times a day. Like any website, they see your internet address. Nothing you view or type is sent. Voice may use your phone's speech service online if offline speech is not installed.")
         card("Turn things off").apply {

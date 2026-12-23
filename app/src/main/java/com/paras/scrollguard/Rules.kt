@@ -1,6 +1,6 @@
 package com.paras.scrollguard
 
-enum class Verdict { LEARNING, USEFUL, NEUTRAL, JUNK, RAGE, COMPARE, SPOILER, AD }
+enum class Verdict { LEARNING, USEFUL, NEUTRAL, JUNK, RAGE, COMPARE, SPOILER, AD, ADULT }
 
 /** Instant checks. Returns null when the text needs the AI model. */
 object Rules {
@@ -14,6 +14,7 @@ object Rules {
         words.count { Regex("(?<![\\p{L}\\p{N}])" + Regex.escape(it) + "(?![\\p{L}\\p{N}])").containsMatchIn(text) }
 
     fun classify(item: FeedItem, topics: List<String>, spoilers: List<String>): Verdict? {
+        if (Adult.text(item.text)) return Verdict.ADULT
         if (item.isAd) return Verdict.AD
         val text = item.text.lowercase().replace("#", " ")
         if (hits(text, spoilers) > 0) return Verdict.SPOILER
