@@ -291,7 +291,7 @@ if PART in ('brain','takeover','lab','work','team'):
         r=say('youtube pe python ka tutorial chala do',r'opened (\[.*)',90); check('brain: plays a video','ython' in r,r); r=say('ye ad hatao yaar',r'(ad skipped)',90); check('brain: skips an ad',bool(r)); home()
         r=say('google karo best bike under 3 lakh'); check('brain: web search','google.com/search' in r and 'bike' in r,r); home()
         r=say('take me to youtube but in brave'); check('brain: YouTube in Brave','youtube.com' in r and 'brave' in sh(TOP),r+sh(TOP)); home()
-        r=say('should I change my job',r'(talk answer \[.*|reply \[.*|talk action \[.*)',150); check('brain: talk stays talk','talk answer' in r,r); say('bye',r'(x)',4); home()
+        r=say('should I change my job',r'(talk answer \[.*|reply \[.*|talk action \[.*)',150); check('brain: talk stays talk','talk answer' in r,r); shot('61-talk'); print('TOP',sh(TOP),'LOG',log()[-3500:],flush=True); say('bye',r'(x)',4); home()
     if PART=='takeover':
         # Taking over, in the phone's real Settings app
         sh('cmd uimode night no'); time.sleep(2); say('turn on dark mode in settings',r'(banner \[.*)',120); shot('61-takeover'); r=wait(r'hands (\[.*)',330); L=log(); shot('62-takeover-end'); n=sh('cmd uimode night'); print('\n'.join(re.findall(r'agent step.*|banner.*|quick.*',L)),flush=True); check('takeover: dark mode is on','yes' in n,n+str(r))
