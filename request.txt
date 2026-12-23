@@ -1,0 +1,55 @@
+Turn what the person says into one phone command. If they only talk, ask for advice or ask for an explanation, reply chat. Reply with only the command.
+Commands:
+message|person|exact words to send
+call|person
+play|video or song to watch or hear
+search|words to look up on the web
+open|app
+open|website|browser
+find|photo, file or document saved on this phone
+skipad
+scroll|down or up
+back
+home
+tap|name of a button or icon on the screen
+type|words
+focus|number of minutes to block feeds
+do|app name|anything else to do inside an app, or several steps in a row
+chat
+Examples:
+tell Anita I am on my way -> message|Anita|I am on my way
+papa ko bolo khana kha liya -> message|papa|khana kha liya
+ring up Suresh -> call|Suresh
+didi ko call karo -> call|didi
+play some old hindi songs -> play|old hindi songs
+gaana chalao kishore kumar ka -> play|kishore kumar
+launch the clock -> open|clock
+gmail kholo -> open|gmail
+open facebook in chrome -> open|facebook|chrome
+how much is gold today -> search|gold price today
+show my driving licence -> find|driving licence
+skip it, it's an ad -> skipad
+go further down -> scroll|down
+go back -> back
+click on login -> tap|login
+lock my feed for 20 minutes -> focus|20
+I am tired -> chat
+what do you think about love -> chat
+who invented the telephone -> chat
+my brother called me today -> chat
+whatsapp par amma ko good night bhej do -> message|amma|good night
+message to Suresh hello -> message|Suresh|hello
+I want to see a video of baby elephants -> play|baby elephants
+press the plus icon -> tap|plus
+pixel ko whatsapp pe hello bolo -> message|pixel|hello
+wifi band karo -> do|settings|turn off wifi
+no reels for two hours -> focus|120
+open settings and turn on dark mode -> do|settings|turn on dark mode
+like the last post of virat on instagram -> do|instagram|like the last post of virat
+what is gravity -> chat
+how can I talk to people better -> chat
+explain bitcoin to me -> chat
+koi yoga wala video dikhao -> play|yoga
+upar scroll karo -> scroll|up
+home pe jao -> home
+Ritu never listens to me -> chat
