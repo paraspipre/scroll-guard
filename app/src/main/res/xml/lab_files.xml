@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only this one folder is shared with the camera app, for the photo it is about to take. -->
+<paths><cache-path name="lab" path="lab/" /></paths>

@@ -3,6 +3,7 @@ package com.paras.scrollguard
 import android.app.ActivityManager
 import android.content.Context
 import com.google.ai.edge.litertlm.Backend
+import com.google.ai.edge.litertlm.Content
 import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.Conversation
 import com.google.ai.edge.litertlm.ConversationConfig
@@ -49,8 +50,10 @@ class Talker private constructor(private val context: Context) {
     private val turns = ArrayList<Pair<String, String>>()
 
     /** Null when ready, otherwise a sentence that says why not. */
-    suspend fun load(talking: Boolean = true): String? = withContext(thread) {
+    suspend fun load(talking: Boolean = true, senses: Boolean = false): String? = withContext(thread) {
         busy()
+        // Seeing and hearing need extra parts of the model, so they are loaded only for the experiments that use them.
+        if (senses && !hasSenses) { endChat(); runCatching { engine?.close() }; engine = null }
         if (engine != null) { if (talking && chat == null) runCatching { begin() }; return@withContext null }
         // Both models together can be too much for a phone.
         GuardService.current?.restModel()
@@ -58,7 +61,7 @@ class Talker private constructor(private val context: Context) {
         for (backend in listOf(Backend.GPU(), Backend.CPU(threadCount = 4))) {
             if (safety.crashedBefore(backend.name) || safety.useless(backend.name)) continue
             safety.beforeStart(backend.name)
-            val candidate = Engine(EngineConfig(modelPath = TalkModel.file(context).absolutePath, backend = backend, maxNumTokens = TOKENS, cacheDir = context.cacheDir.absolutePath))
+            val candidate = Engine(EngineConfig(modelPath = TalkModel.file(context).absolutePath, backend = backend, visionBackend = if (senses) backend else null, audioBackend = if (senses) Backend.CPU() else null, maxNumTokens = TOKENS, cacheDir = context.cacheDir.absolutePath))
             // Some graphics chips start the model and then return nonsense, so one easy question decides.
             val works = try {
                 candidate.initialize()
@@ -67,7 +70,7 @@ class Talker private constructor(private val context: Context) {
             } catch (e: Exception) { Trace.log("talk failed on ${backend.name}: ${e.message?.take(700)?.replace("\n", " ")}"); false }
             safety.afterStart(backend.name)
             Trace.log("talk on ${backend.name} works=$works")
-            if (works) { engine = candidate; TalkModel.broken(context, false); runCatching { if (talking) begin() else make(Config.requestSystem) }; return@withContext null }
+            if (works) { engine = candidate; hasSenses = senses; TalkModel.broken(context, false); runCatching { if (talking) begin() else make(Config.requestSystem) }; return@withContext null }
             safety.rememberUseless(backend.name)
             runCatching { candidate.close() }
         }
@@ -137,6 +140,34 @@ class Talker private constructor(private val context: Context) {
             val began = android.os.SystemClock.elapsedRealtime()
             c.sendMessage(question).toString().trim().also { Trace.log("quick ms=${android.os.SystemClock.elapsedRealtime() - began}") }
         } catch (e: Exception) { Trace.log("quick failed: ${e.message?.take(200)}"); null } finally { quickChat = null; endChat() }
+    }
+
+    private var hasSenses = false
+
+    /** One order about a text, a picture (JPEG) or a recording (WAV). Returns the answer, and what went wrong if it did. */
+    suspend fun sense(order: String, text: String, image: ByteArray?, sound: ByteArray?, piece: (String) -> Unit): Pair<String, String?> = withContext(thread) {
+        busy()
+        load(talking = false, senses = image != null || sound != null)?.let { return@withContext "" to it }
+        safety.restReason(loading = false)?.let { return@withContext "" to "$it, so let's wait a moment." }
+        val answer = StringBuilder()
+        try {
+            endChat()
+            val c = engine!!.createConversation(ConversationConfig(systemInstruction = Contents.of(order), samplerConfig = SamplerConfig(topK = 20, topP = 0.9, temperature = 0.3), maxOutputToken = 500))
+            quickChat = c
+            val finished = CountDownLatch(1)
+            var failure: Throwable? = null
+            val parts = listOfNotNull(image?.let { Content.ImageBytes(it) }, sound?.let { Content.AudioBytes(it) }, Content.Text(text))
+            c.sendMessageAsync(Contents.of(parts), object : MessageCallback {
+                override fun onMessage(message: Message) { val t = message.toString(); if (t.isNotEmpty()) { answer.append(t); piece(t) } }
+                override fun onDone() = finished.countDown()
+                override fun onError(throwable: Throwable) { failure = throwable; finished.countDown() }
+            })
+            if (!finished.await(240, TimeUnit.SECONDS)) { runCatching { c.cancelProcess() }; finished.await(5, TimeUnit.SECONDS) }
+            quickChat = null
+            runCatching { c.close() }
+            busy()
+            if (failure != null && answer.isEmpty()) { Trace.log("sense failed: ${failure?.message?.take(400)}"); "" to "The model couldn't do that on this phone." } else answer.toString().trim() to null
+        } catch (e: Exception) { quickChat = null; Trace.log("sense failed: ${e.message?.take(400)}"); "" to "The model couldn't do that on this phone." }
     }
 
     fun stopQuick() { runCatching { quickChat?.cancelProcess() } }

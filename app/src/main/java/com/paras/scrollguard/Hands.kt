@@ -135,6 +135,53 @@ class Hands(val service: GuardService) {
         return box.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) })
     }
 
+    // ---- Repeating a job that was shown ----
+
+    /** Finds each button by its name and its id, so a button that moved is still found. */
+    fun replay(r: Routine) {
+        val app = r.steps.firstOrNull()?.app ?: return
+        val open = service.packageManager.getLaunchIntentForPackage(app) ?: return say("That app isn't on this phone.")
+        service.banner("Doing ${r.name}")
+        service.startActivity(open.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        rest(1500)
+        r.steps.forEachIndexed { n, step ->
+            if (stopped) return
+            service.banner("${n + 1} of ${r.steps.size}: ${step.line()}")
+            if (isMoney(step.app)) { service.banner(null); return say(MONEY) }
+            if (step.typed != null) {
+                if (!write(step.typed)) { service.banner(null); return say("I couldn't find the text box. You can take over.") }
+            } else {
+                val wanted = squash(step.label)
+                val node = wait(12) { nodes ->
+                    fun named(it: AccessibilityNodeInfo) = names(it).map(::squash)
+                    val same = nodes.filter { step.id.isNotEmpty() && id(it) == step.id }
+                    same.firstOrNull { wanted.isEmpty() || wanted in named(it) } ?: (if (wanted.isEmpty()) null else nodes.firstOrNull { wanted in named(it) })
+                        ?: same.singleOrNull() ?: (if (wanted.length < 4) null else nodes.firstOrNull { n -> named(n).any { it.startsWith(wanted) || (it.length > 3 && wanted.startsWith(it)) } })
+                }
+                if (stopped) return
+                if (node == null) { service.banner(null); return say("I couldn't find \"${step.label.take(30)}\". You can take over.") }
+                val label = names(node).firstOrNull().orEmpty().ifEmpty { step.label }
+                refuse(label)?.let { service.banner(null); return say(it) }
+                if (Steps.reachesOthers(label) && !service.confirm("Press ${label.take(20)}?", label)) { service.banner(null); return say("Okay, I stopped there.") }
+                if (!press(node)) { service.banner(null); return say("I couldn't tap ${label.take(30)}.") }
+            }
+            rest(900)
+        }
+        service.banner(null)
+        say("Done.")
+    }
+
+    /** All readable text on this screen, for explaining it. */
+    fun explain() {
+        var root = front()
+        for (i in 0 until 8) { if (root != null || stopped) break; Thread.sleep(400); root = front() }
+        if (root == null) return say("I can't read this screen.")
+        if (isMoney(root.packageName?.toString().orEmpty())) return say("I don't read payment apps.")
+        val text = all(root).filterNot { it.isPassword }.flatMap(::names).filter { it.length > 1 }.distinct().joinToString("\n").take(5000)
+        if (text.length < 20) return say("There's hardly any text here that I can read.")
+        service.startActivity(android.content.Intent(service, TrialActivity::class.java).putExtra("trial", Trial.SCREEN.name).putExtra("text", text).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
     // ---- Any app ----
 
     fun scroll(down: Boolean, times: Int) {

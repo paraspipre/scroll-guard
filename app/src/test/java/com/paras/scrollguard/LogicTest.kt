@@ -322,4 +322,22 @@ class LogicTest {
         val people = listOf(Person("Paras Pipre", "1"), Person("Pixel", "2"), Person("Mummy", "3"))
         assertEquals("Paras Pipre", People.nearest("Parsa", people).first().name); assertTrue(People.nearest("Batman", people).isEmpty())
     }
+
+    @Test fun labPieces() {
+        val e = Event.parse("TITLE: Dinner with Neha\nSTART: 2026-12-26T20:00\nPLACE: Toit")!!
+        assertEquals("Dinner with Neha", e.title); assertEquals(20, e.start.hour); assertEquals("Toit", e.place)
+        assertNull(Event.parse("TITLE: x\nSTART: soon")); assertEquals("", Event.parse("START: 2026-12-26 20:00\nPLACE: none")!!.place)
+        val wav = Voice.wav(ByteArray(3200)); assertEquals(3244, wav.size); assertEquals("RIFF", String(wav, 0, 4)); assertEquals("data", String(wav, 36, 4))
+        listOf("explain this screen", "summarise this page", "what am I looking at").forEach { assertTrue(it, Reach.parse(it) is Reach.Screen) }
+        assertNull(Reach.parse("explain machine learning"))
+    }
+
+    @Test fun routinesAreFoundByName() {
+        val r = Routine("Swiggy order", listOf(Shown("com.a", "Search", "search_bar"), Shown("com.a", "", "box", "kadai paneer")))
+        Routines.save(context, r); Routines.save(context, r)
+        val all = Routines.all(context); assertEquals(1, all.size); assertEquals("kadai paneer", all[0].steps[1].typed); assertNull(all[0].steps[0].typed)
+        listOf("do my swiggy order", "run swiggy order again", "swiggy order").forEach { assertEquals(it, "Swiggy order", Routines.match(it, all)?.name) }
+        listOf("order food", "do my homework", "what is swiggy").forEach { assertNull(it, Routines.match(it, all)) }
+        Routines.forget(context, "Swiggy order"); assertTrue(Routines.all(context).isEmpty())
+    }
 }

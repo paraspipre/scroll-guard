@@ -86,6 +86,7 @@ sealed interface Reach {
             return when {
                 rx("^skip (the |this |that |these )?(youtube )?(ads?|advertisements?|add)( (on|in) youtube| now)?$").matches(s) -> Screen("Skipping the ad.") { skipAd() }
                 rx("^(scroll|swipe|go) (down|up)( a (bit|little))?( \\w+ times?)?$").matches(s) -> { val down = "down" in s; Screen("Scrolling.") { scroll(down, times) } }
+                rx("^(explain|summari[sz]e|describe|read) (this|the|my) (screen|page|app|article|post|chat|message)( to me| for me)?$|^what (is|does) (on )?(this|the) (screen|page)( say| mean| about)?$|^(explain|summari[sz]e) this$|^what am i looking at$").matches(s) -> Screen("Let me look.") { explain() }
                 rx("^next (reel|video|short|post|page)$").matches(s) -> Screen("Next.") { scroll(true, 1) }
                 rx("^(previous|last) (reel|video|short|post|page)$").matches(s) -> Screen("Going back one.") { scroll(false, 1) }
                 rx("^(go |press |tap )?back$").matches(s) -> Screen("Going back.") { back() }
