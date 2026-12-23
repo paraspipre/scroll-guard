@@ -20,11 +20,14 @@ jobs:
       - run: |
           get() { curl -sSfL --retry 4 -o "$1" "https://huggingface.co/litert-community/$2/resolve/main/$1" || echo "no $1"; }
           get Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm Qwen3-0.6B
-          get Qwen3-0.6B.litertlm Qwen3-0.6B
-          get qwen3_0_6b_mixed_int4.litertlm Qwen3-0.6B
+          get qwen3_0.6b_nothink_q4_block32_ekv1280.litertlm Qwen3-0.6B-int4
+          get LFM2.5-1.2B-Instruct_int4.litertlm LFM2.5-1.2B-Instruct
+          get LFM2.5-1.2B-Instruct_int8.litertlm LFM2.5-1.2B-Instruct
+          get Qwen2_0.5B_Instruct.litertlm Qwen2-0.5B-Instruct
           ls -la *.litertlm
-          curl -s "https://huggingface.co/api/models?author=litert-community&limit=300&full=true" | jq -r '.[]|select(.gated==false)|.id as $i|.siblings[]?.rfilename|select(endswith("litertlm"))|$i+" "+.' > other.txt || true
-      - run: gradle run --args="$(ls *.litertlm | xargs)" 2>&1 | tail -20 || true
+      - run: |
+          for m in *.litertlm; do timeout 420 gradle -q run --args="$m" > run.txt 2>&1 || (echo "CRASH $m"; grep -vE '^   ' run.txt | tail -4) >> all.txt; cat results.txt >> all.txt || true; : > results.txt; done
+          mv all.txt results.txt; for r in LFM2.5-1.2B-Instruct Qwen3-0.6B-int4; do curl -s https://huggingface.co/api/models/litert-community/$r | jq -c '[.id,.gated,.cardData.license,.cardData.license_name]'; done > other.txt
       - if: always()
         run: |
           mkdir out && cp results.txt other.txt out/ || true
