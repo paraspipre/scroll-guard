@@ -99,7 +99,8 @@ if PART=='app':
 if PART=='app':
     # --- The real model on fixed examples ---
     prefs(); openapp(IG); got=wait(r'sample \[Bhai.*',150); L=log(); open(f'{OUT}/log-model.txt','w').write(L)
-    check('model labels examples',bool(got) and 'works=true' in L); print(L,flush=True)
+    good=re.findall(r'sample \[(?:3 stretches|How compound|Easy paneer|Learn Python)[^\]]*\] raw=\[(\w+)',L)
+    check('model labels examples',bool(got) and 'works=true' in L); check('model keeps every good example',len(good)>=4 and all(x in ('teach','useful','null') for x in good) and good.count('null')<=1,str(good)); print(L,flush=True)
 if PART=='focus':
     # --- Purpose buttons ---
     for app,label,expect in [(IG,'Learn something','tab Reels'),(IG,'Reply to someone','tab Message'),(IG,'Look something up','tab Search'),
@@ -116,7 +117,7 @@ if PART=='focus':
 
 # --- Watching, skipping, limits ---
 for app,n,tab in [v for v in [(IG,'instagram','Reels'),(YT,'youtube','Shorts'),(X,'x',None)] if PART==v[1]]:
-    prefs(feed_limit=5,friction=False,quiz=False); openapp(app); wait('card')
+    prefs(feed_limit=5,friction=False,quiz=False); openapp(app); wait('card'); wait(r'sample \[Bhai',150)
     press('Just scroll a little'); hint=wait(r'label \[(.*will end after.*)\]',8)
     if tab:
         w=sh('wm size'); W,H=map(int,re.findall(r'(\d+)x(\d+)',w)[-1])
@@ -140,7 +141,7 @@ for app,n,tab in [v for v in [(IG,'instagram','Reels'),(YT,'youtube','Shorts'),(
     if ended:
         m=re.findall(r'button \[5 more, then stop\] (\d+) (\d+)',L)
         if m:
-            tap(*m[-1]); time.sleep(1); again=None; end=time.time()+120
+            tap(*m[-1]); time.sleep(1); again=None; end=time.time()+220
             while time.time()<end and not again: swipe(); time.sleep(2.2); again=re.search(r"card \[You're all caught up\]",log())
             check(f'{n}: 5 more, then stops again',bool(again) and '5 more' not in log())
 allcrash+=crashes()
@@ -162,8 +163,8 @@ if PART=='focus':
     prefs(); openapp(IG); wait('card'); sh('input keyevent HOME'); time.sleep(4); shot('50-home-after-card')
 if PART=='quiz':
     # --- Quiz ---
-    prefs(intent_check=False,friction=False,finite_feed=False); openapp(YT); time.sleep(3)
-    W,H=map(int,re.findall(r'(\d+)x(\d+)',sh('wm size'))[-1]); tap(int(W*2.5/3),2265); q=None; end=time.time()+240
+    prefs(intent_check=False,friction=False,finite_feed=False); openapp(YT); wait(r'sample \[Bhai',150)
+    W,H=map(int,re.findall(r'(\d+)x(\d+)',sh('wm size'))[-1]); tap(int(W*2.5/3),2265); q=None; end=time.time()+420
     while time.time()<end and not q:
         time.sleep(9.5 if 'verdict LEARNING' in log()[-60:] else 2); swipe(); q=re.search(r'card \[One quick question',log())
     time.sleep(25); shot('60-quiz'); L=log(); open(f'{OUT}/log-quiz.txt','w').write(L)

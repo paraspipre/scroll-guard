@@ -96,18 +96,16 @@ class LocalModel(private val context: Context) {
     /** With [trace], logs the raw answer. Used only for the fixed examples, never for real posts. */
     private fun label(text: String, topics: List<String>, trace: Boolean = false): Verdict? {
         val began = SystemClock.elapsedRealtime()
-        // The examples are read once and then reused for the next posts, which is about seven times faster.
-        if (chat == null || chatTopics != topics || chatPosts >= 8 || chatSize > 900) startChat(topics)
-        chatPosts++
-        chatSize += minOf(text.length, 250)
+        // Every post gets a fresh chat. Earlier posts in the same chat made the model mislabel good ones.
+        if (chat == null || chatTopics != topics) startChat(topics)
         val raw = try {
             chat?.sendMessage("Caption: ${text.take(250)}")?.toString()?.let(::clean)
         } catch (e: Exception) {
             Trace.log("model call failed: ${e.message?.take(200)}")
             Log.w(TAG, "Model call failed", e)
-            endChat()
             null
         }
+        endChat()
         if (trace) Trace.log("sample [${text.take(30)}] raw=[${raw?.take(40)?.replace("\n", " ")}] ms=${SystemClock.elapsedRealtime() - began}")
         val answer = raw?.lowercase() ?: return null
         return Config.promptAnswers.filterKeys { it in answer }.minByOrNull { answer.indexOf(it.key) }?.value
@@ -115,16 +113,17 @@ class LocalModel(private val context: Context) {
 
     private var chat: Conversation? = null
     private var chatTopics: List<String> = emptyList()
-    private var chatPosts = 0
-    private var chatSize = 0
+
+    /** Reads the examples in advance, so the next answer comes quickly. */
+    suspend fun prepare(topics: List<String>) = withContext(thread) {
+        if (engine != null && chat == null && safety.restReason(loading = false) == null) runCatching { startChat(topics) }
+    }
 
     private fun startChat(topics: List<String>) {
         endChat()
         val examples = topics.take(3).map { "About $it" to "useful" } + Config.promptExamples
         chat = engine?.createConversation(settings(Config.promptSystem, 8, examples.map { "Caption: ${it.first}" to it.second }))
         chatTopics = topics
-        chatPosts = 0
-        chatSize = 0
     }
 
     private fun endChat() {
@@ -139,6 +138,7 @@ class LocalModel(private val context: Context) {
         maxOutputToken = maxTokens,
         thinkingConfig = ThinkingConfig(enableThinking = false),
         extraContext = mapOf("enable_thinking" to false),
+        prefillPrefaceOnInit = examples.isNotEmpty(),
     )
 
     private fun clean(answer: String) = answer.replace(Regex("<think>.*?(</think>|$)", RegexOption.DOT_MATCHES_ALL), "").trim()

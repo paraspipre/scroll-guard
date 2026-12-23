@@ -169,7 +169,7 @@ class GuardService : AccessibilityService() {
         if (!prefs.on(Prefs.INTENT_CHECK)) s.purpose = Purpose.BROWSE
         session = s
         handler.removeCallbacks(unloadModel)
-        scope.launch { model.load(prefs.modelFile) }
+        scope.launch { model.load(prefs.modelFile); model.prepare(prefs.topics) }
         handler.removeCallbacks(tick)
         handler.postDelayed(tick, 1000)
         return s
@@ -250,6 +250,7 @@ class GuardService : AccessibilityService() {
             Trace.log("model answer=$answer ms=${SystemClock.elapsedRealtime() - began}")
             val verdict = answer ?: Rules.fallback(item)
             if (session === s && s.watching === w && inFeed) decide(s, w, verdict)
+            if (answer != null) scope.launch { model.prepare(topics) }
         }
     }
 
