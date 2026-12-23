@@ -354,6 +354,11 @@ class LogicTest {
         assertEquals("2", Honest.yearsOf("Total years of professional experience", asha)); assertNull(Honest.yearsOf("How many years of experience do you have with Tableau?", asha))
     }
 
+    @Test fun speaksToThePerson() {
+        assertEquals("The level exceeds your two years.", Me.toYou("The level exceeds Asha's two years.", asha)); assertEquals("You have the main skills.", Me.toYou("Asha has the main skills.", asha)); assertEquals("It fits you.", Me.toYou("It fits Asha Rao.", asha))
+        assertTrue(Honest.isStory("Why do you want to work with us?")); assertFalse(Honest.isStory("What is your expected salary in lakhs per year?")); assertFalse(Honest.isStory("What is your notice period in days?"))
+    }
+
     @Test fun jobYearsAreCompared() {
         assertEquals(2, Worker.yearsAsked("2 to 4 years of Python")); assertEquals(10, Worker.yearsAsked("10+ years required")); assertNull(Worker.yearsAsked("Python and SQL"))
         assertTrue(Worker.tooMuch("10+ years required", asha)); assertFalse(Worker.tooMuch("1 to 3 years", asha)); assertFalse(Worker.tooMuch("3 years", asha)); assertTrue(Worker.tooMuch("5 to 8 years", asha))

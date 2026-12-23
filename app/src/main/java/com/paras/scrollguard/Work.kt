@@ -40,7 +40,7 @@ class Worker(private val service: GuardService, val hands: Hands, private val ta
         val answer = think(Config.judgeSystem + facts, text.take(3500) + checked(text, facts), 90) ?: return null
         Trace.log("judged [${answer.replace("\n", " | ")}]")
         val fit = Regex("FIT:\\s*(yes|no)", RegexOption.IGNORE_CASE).find(answer)?.groupValues?.get(1)?.lowercase() ?: return null
-        return Verdict(fit == "yes" && !tooMuch(text, facts), Regex("WHY:\\s*(.+)", RegexOption.IGNORE_CASE).find(answer)?.groupValues?.get(1)?.trim().orEmpty())
+        return Verdict(fit == "yes" && !tooMuch(text, facts), Me.toYou(Regex("WHY:\\s*(.+)", RegexOption.IGNORE_CASE).find(answer)?.groupValues?.get(1)?.trim().orEmpty(), facts))
     }
 
     /** Fills every question it can on this page. False if the person chose to skip. */
@@ -90,7 +90,7 @@ class Worker(private val service: GuardService, val hands: Hands, private val ta
                 continue
             }
             if (a == null) {
-                a = asked(if (f.kind == Field.Kind.TICK) "Should I tick this? ${f.question}" else f.question, if (f.kind == Field.Kind.TICK) listOf("Yes", "No") else f.options, if (f.options.isEmpty() && f.question.length > 25) f.question else null) ?: return false
+                a = asked(if (f.kind == Field.Kind.TICK) "Should I tick this? ${f.question}" else f.question, if (f.kind == Field.Kind.TICK) listOf("Yes", "No") else f.options, if (f.options.isEmpty() && Honest.isStory(f.question)) f.question else null) ?: return false
                 if (f.kind != Field.Kind.TICK && !Honest.isPromise(f.question)) Me.remember(service, f.question, a)
                 hands.rest(700)
             }

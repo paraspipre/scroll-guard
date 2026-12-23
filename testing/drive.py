@@ -328,7 +328,7 @@ if PART in ('brain','takeover','lab','work','team'):
             if len(q)>len(asked):
                 asked=q; time.sleep(2.5); shot('43-ask'); f=re.findall(r'ask field (\d+) (\d+)',log())
                 if f and ('salary' in q[-1].lower()):
-                    tap(*f[-1]); time.sleep(1.2); sh('input text 12'); time.sleep(1.2); u=re.findall(r'ask use (\d+) (\d+)',log()); tap(*u[-1]); time.sleep(2)
+                    tap(*f[-1]); time.sleep(1.2); sh('input text 12'); time.sleep(1); sh('input keyevent 4'); time.sleep(1.5); u=re.findall(r'ask use (\d+) (\d+)',log()); tap(*u[-1]); time.sleep(2)
                 else: s=re.findall(r'ask skip (\d+) (\d+)',log()); s and tap(*s[-1]); time.sleep(2)
             time.sleep(2)
         L=log(); open(f'{OUT}/log-work.txt','w').write(L); time.sleep(3); shot('44-record'); sent=re.findall(r'APPLIED (.*)',L); print('\n'.join(re.findall(r'(?:job \[|judged|asks person|form |filled|presses|APPLIED|hands \[).*',L))[:6000],flush=True)

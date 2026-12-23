@@ -55,12 +55,24 @@ object Me {
     fun years(facts: String): Int? = Regex("total experience\\D{0,12}(\\d+)", RegexOption.IGNORE_CASE).find(facts)?.groupValues?.get(1)?.toIntOrNull()
     fun limit(facts: String): Int? = Regex("(?:at most|max(?:imum)?|up to) (\\d+) years", RegexOption.IGNORE_CASE).find(facts)?.groupValues?.get(1)?.toIntOrNull()
 
+    /** The model talks about the person by name. On their own phone that sounds odd. */
+    fun toYou(text: String, facts: String): String {
+        val full = Regex("(?m)^name:\\s*(.+)$", RegexOption.IGNORE_CASE).find(facts)?.groupValues?.get(1)?.trim() ?: return text
+        val name = "(?:${Regex.escape(full)}|${Regex.escape(full.substringBefore(' '))}|the (?:person|candidate|applicant))"
+        var s = text.replace(Regex("\\b$name['’]s\\b", RegexOption.IGNORE_CASE), "your")
+        listOf("has" to "have", "is" to "are", "does" to "do", "was" to "were", "lacks" to "lack", "wants" to "want", "needs" to "need", "meets" to "meet").forEach { (a, b) -> s = s.replace(Regex("\\b$name $a\\b", RegexOption.IGNORE_CASE), "you $b") }
+        return s.replace(Regex("\\b$name\\b", RegexOption.IGNORE_CASE), "you").replaceFirstChar { it.uppercase() }
+    }
+
     /** Whether Pixie may press send or submit by itself. Off until the person switches it on. */
     fun alone(context: Context) = Prefs(context).sp.getBoolean(ALONE, false)
 }
 
 /** Rules that hold for every answer in a form, whatever the model says. */
 object Honest {
+    /** Questions that want a few sentences. A draft for a salary or a date would only be made up. */
+    fun isStory(question: String) = question.length > 20 && Regex("\\b(why|describe|tell us|tell me|explain|what (makes|interests|motivates|do you know)|how (would|do|did|have) you|cover letter|about yourself|summary|share|strengths?|achievements?)\\b", RegexOption.IGNORE_CASE).containsMatchIn(question) && !personal(question)
+
     private val private = Regex("\\b(gender|sex|disab\\w*|religio\\w*|caste|category|race|ethnic\\w*|veteran|marital|pregnan\\w*|convict\\w*|criminal|salary|ctc|lpa|compensation|date of birth|dob|age|aadhaar|pan (?:card|number)|passport)\\b")
     private val promise = Regex("\\b(i agree|agree to|consent|certify|declare|confirm that|acknowledge|terms|privacy policy)\\b")
 
