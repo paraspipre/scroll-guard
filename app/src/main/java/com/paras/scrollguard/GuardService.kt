@@ -85,7 +85,7 @@ class GuardService : AccessibilityService() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
-        if (::overlay.isInitialized) overlay.hide()
+        if (::overlay.isInitialized) overlay.hideAll()
         if (::model.isInitialized) CoroutineScope(Dispatchers.Default).launch { model.unload() }
         scope.cancel()
         super.onDestroy()
@@ -106,7 +106,7 @@ class GuardService : AccessibilityService() {
         if (openApp() == null) {
             // One empty read can be a glitch. Two in a row means the app is gone.
             if (++misses < 2) return
-            overlay.hide()
+            overlay.hideAll()
             inFeed = false
             if (SystemClock.elapsedRealtime() - lastSeen > 60_000) endSession()
             return
@@ -138,7 +138,7 @@ class GuardService : AccessibilityService() {
     private fun endSession() {
         val s = session ?: return
         finishWatching(s)
-        overlay.hide()
+        overlay.hideAll()
         session = null
         GuardWidget.refresh(this)
         // Give the memory back if no app is opened again soon.
@@ -152,7 +152,7 @@ class GuardService : AccessibilityService() {
         val (app, root) = openApp() ?: return
         lastSeen = SystemClock.elapsedRealtime()
         val s = session?.takeIf { it.app == app && it.startedAt > prefs.resetAt } ?: startSession(app)
-        if (prefs.isPaused) { overlay.hide(); finishWatching(s); inFeed = false; return }
+        if (prefs.isPaused) { overlay.hideAll(); finishWatching(s); inFeed = false; return }
         if (overlay.showing) return
 
         val purpose = s.purpose
@@ -160,7 +160,14 @@ class GuardService : AccessibilityService() {
 
         val item = ScreenReader.read(app, root)
         inFeed = item != null
-        if (item == null) { finishWatching(s); return }
+        if (item == null) {
+            finishWatching(s)
+            if (prefs.testing) {
+                overlay.label("${Prefs.APPS[app]}: no feed found on this screen")
+                prefs.saveReport("${Prefs.APPS[app]}\n${ScreenReader.report(root)}")
+            } else overlay.clearLabel()
+            return
+        }
 
         if (prefs.isFocused) { showFocus(); return }
         val learningMode = purpose == Purpose.LEARN
@@ -179,6 +186,7 @@ class GuardService : AccessibilityService() {
 
     private fun begin(s: Session, item: FeedItem) {
         val w = Watching(item)
+        showCount(s)
         s.watching = w
         // Coming back to the same post, for example after a card, is not a new post.
         w.counted = item.key == s.lastKey
@@ -224,16 +232,26 @@ class GuardService : AccessibilityService() {
         w.counted = true
         if (w.verdict == Verdict.LEARNING) {
             s.learnCount++
+            showCount(s)
             if (prefs.on(Prefs.FINITE_FEED) && s.learnCount > prefs.number(Prefs.LEARN_LIMIT) * scale(s)) endFeed(s, true)
             return
         }
         s.scrollCount++
+        showCount(s)
         if (prefs.on(Prefs.FINITE_FEED) && s.scrollCount > (prefs.number(Prefs.FEED_LIMIT) + s.extraPosts) * scale(s)) {
             endFeed(s, false)
         } else if (prefs.on(Prefs.FRICTION)) {
             val extra = s.scrollCount / scale(s) - 5
             if (extra > 0) overlay.pause("Still want this?", (1 + extra / 2).coerceAtMost(6))
         }
+    }
+
+    private fun showCount(s: Session) {
+        val limited = prefs.on(Prefs.FINITE_FEED)
+        overlay.label(
+            if (s.purpose == Purpose.LEARN) "Learning ${s.learnCount}" + if (limited) " of ${prefs.number(Prefs.LEARN_LIMIT) * scale(s)}" else ""
+            else "Post ${s.scrollCount}" + if (limited) " of ${(prefs.number(Prefs.FEED_LIMIT) + s.extraPosts) * scale(s)}" else ""
+        )
     }
 
     /** X posts are much shorter than a video, so three of them count as one. */
@@ -271,6 +289,15 @@ class GuardService : AccessibilityService() {
             )
             return
         }
+        val kind = when (w.verdict) {
+            Verdict.AD -> "ad"
+            Verdict.JUNK -> "junk"
+            Verdict.RAGE -> "rage-bait"
+            Verdict.COMPARE -> "flexing"
+            Verdict.SPOILER -> "spoiler"
+            else -> "not worth it now"
+        }
+        overlay.hint("Skipped: $kind", 1500)
         swipePast(s, w)
     }
 
@@ -298,11 +325,11 @@ class GuardService : AccessibilityService() {
     // ---- Cards ----
 
     private fun askPurpose(s: Session) {
-        fun choose(p: Purpose): () -> Unit = { s.purpose = p }
+        fun choose(p: Purpose): () -> Unit = { s.purpose = p; startPurpose(s, p) }
+        val replies = if (s.app == Prefs.YOUTUBE) emptyList() else listOf("Reply to someone" to choose(Purpose.REPLY))
         overlay.show(
             "What are you here for?", prefs.goalLine(store.recap()),
-            listOf(
-                "Reply to someone" to choose(Purpose.REPLY),
+            replies + listOf(
                 "Look something up" to choose(Purpose.LOOKUP),
                 "Learn something" to choose(Purpose.LEARN),
                 "Just scroll a little" to choose(Purpose.BROWSE),
@@ -310,6 +337,27 @@ class GuardService : AccessibilityService() {
             ),
             highlight = false
         )
+    }
+
+    /** Takes the person to what they picked, and says what happens next. */
+    private fun startPurpose(s: Session, purpose: Purpose) {
+        val video = if (s.app == Prefs.YOUTUBE) "Shorts" else if (s.app == Prefs.INSTAGRAM) "Reels" else "The feed"
+        if (purpose == Purpose.BROWSE) {
+            val end = if (prefs.on(Prefs.FINITE_FEED)) " will end after ${prefs.number(Prefs.FEED_LIMIT) * scale(s)} posts" else " is being guarded"
+            overlay.hint(video + end, 3500)
+            return
+        }
+        // Wait for the card to go away before tapping what is under it.
+        handler.postDelayed({
+            val (app, root) = openApp() ?: return@postDelayed
+            if (app != s.app) return@postDelayed
+            val opened = ScreenReader.open(app, purpose, root)
+            overlay.hint(when (purpose) {
+                Purpose.REPLY -> if (opened) "Here are your messages" else "Go to your messages. I'll watch the feed."
+                Purpose.LOOKUP -> if (opened) "Search for what you need" else "Tap search. I'll watch the feed."
+                else -> "Only learning posts will stay"
+            }, 3500)
+        }, 350)
     }
 
     private fun remindOfPurpose(s: Session, purpose: Purpose): Boolean {

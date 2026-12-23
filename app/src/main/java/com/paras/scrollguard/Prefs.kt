@@ -35,6 +35,14 @@ class Prefs(private val context: Context) {
     fun unlockAll() = sp.edit().remove("lock_learn").remove("lock_feed").remove("focus_until")
         .putLong("reset_at", System.currentTimeMillis()).apply()
 
+    /** Shows on screen when no feed is found and keeps a report of view names. Off unless switched on. */
+    var testing: Boolean
+        get() = sp.getBoolean("testing", false)
+        set(value) = sp.edit().putBoolean("testing", value).apply()
+
+    val report: String get() = sp.getString("report", "").orEmpty()
+    fun saveReport(value: String) { if (value != report) sp.edit().putString("report", value).apply() }
+
     fun isLateNight(): Boolean {
         if (!on(LATE_NIGHT)) return false
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)

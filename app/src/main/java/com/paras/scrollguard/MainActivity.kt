@@ -300,6 +300,20 @@ class MainActivity : ComponentActivity() {
         val extras = card("Extras")
         toggle(extras, Prefs.QUIZ)
         toggle(extras, Prefs.SAVE_GOOD)
+
+        val test = card("Testing")
+        note(test, "Turn this on if the guard does nothing in Reels, Shorts or X. Open that feed for a few seconds, come back and share the report. It lists view names, never what you were watching.")
+        test.addView(Ui.button(this, if (prefs.testing) "Turn testing off" else "Turn testing on") {
+            prefs.testing = !prefs.testing
+            render()
+        }, Ui.full(this, 14))
+        if (prefs.report.isNotEmpty()) {
+            test.addView(Ui.button(this, "Share report") {
+                startActivity(Intent.createChooser(
+                    Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, prefs.report), "Share report"
+                ))
+            }, Ui.full(this, 10))
+        }
     }
 
     @Suppress("UseSwitchCompatOrMaterialCode")

@@ -34,10 +34,70 @@ object ScreenReader {
     private fun readVideo(app: String, root: AccessibilityNodeInfo): FeedItem? {
         val feed = videoFeedIds[app].orEmpty().firstNotNullOfOrNull { id ->
             root.findAccessibilityNodeInfosByViewId("$app:id/$id").firstOrNull { it.isVisibleToUser }
-        } ?: return null
+        } ?: findVideoFeed(app, root) ?: return null
         val area = bounds(feed)
         if (area.height() < bounds(root).height() / 2) return null
         return toItem(texts(feed, area), area)
+    }
+
+    /** Backup for when an app renames its feed: one video-sized view with a name that belongs to Reels or Shorts. */
+    private fun findVideoFeed(app: String, root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        val marks = if (app == Prefs.INSTAGRAM) listOf("clips_") else listOf("reel_", "shorts_")
+        val tall = bounds(root).height() * 0.7f
+        var found: AccessibilityNodeInfo? = null
+        walk(root) { node ->
+            if (found == null && node.isVisibleToUser && bounds(node).height() >= tall) {
+                val name = node.viewIdResourceName?.substringAfter("/").orEmpty()
+                if (marks.any { name.startsWith(it) }) found = node
+            }
+        }
+        return found
+    }
+
+    private val tabs = mapOf(
+        (Prefs.INSTAGRAM to Purpose.REPLY) to (listOf("direct_tab", "action_bar_inbox_button") to listOf("messages", "message", "direct", "messenger")),
+        (Prefs.INSTAGRAM to Purpose.LOOKUP) to (listOf("search_tab") to listOf("search and explore", "search")),
+        (Prefs.INSTAGRAM to Purpose.LEARN) to (listOf("clips_tab") to listOf("reels")),
+        (Prefs.YOUTUBE to Purpose.LOOKUP) to (listOf("menu_item_search") to listOf("search")),
+        (Prefs.YOUTUBE to Purpose.LEARN) to (emptyList<String>() to listOf("shorts")),
+        (Prefs.X to Purpose.REPLY) to (listOf("dms") to listOf("direct messages", "messages", "chat")),
+        (Prefs.X to Purpose.LOOKUP) to (emptyList<String>() to listOf("search and explore", "explore", "search")),
+    )
+
+    /** Taps the app's own messages, search or video button. Returns false if it is not on this screen. */
+    fun open(app: String, purpose: Purpose, root: AccessibilityNodeInfo): Boolean {
+        val (ids, labels) = tabs[app to purpose] ?: return false
+        val byId = mutableListOf<AccessibilityNodeInfo>()
+        val byLabel = mutableListOf<AccessibilityNodeInfo>()
+        walk(root) { node ->
+            if (node.isVisibleToUser) {
+                if (node.viewIdResourceName?.substringAfter("/") in ids) byId += node
+                val label = (node.contentDescription ?: node.text)?.toString()?.trim()?.lowercase().orEmpty()
+                if (label.length < 40 && labels.any { label == it || label.startsWith("$it,") || label.startsWith("$it ") }) byLabel += node
+            }
+        }
+        // Reels and Shorts sit in the bottom bar. The same word can also be a heading higher up.
+        val ordered = byId + if (purpose == Purpose.LEARN) byLabel.sortedByDescending { bounds(it).top } else byLabel
+        return ordered.any { start ->
+            var node: AccessibilityNodeInfo? = start
+            var steps = 0
+            while (node != null && !node.isClickable && steps < 4) { node = node.parent; steps++ }
+            node?.isClickable == true && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        }
+    }
+
+    /** Names and sizes of the views on screen, for fixing detection. Contains no text from the screen. */
+    fun report(root: AccessibilityNodeInfo): String {
+        val screen = bounds(root).height().coerceAtLeast(1)
+        val lines = linkedSetOf<String>()
+        walk(root) { node ->
+            val percent = bounds(node).height() * 100 / screen
+            if (node.isVisibleToUser && percent >= 25) {
+                val name = node.viewIdResourceName?.substringAfter("/") ?: "-"
+                lines += "$name ${node.className?.toString()?.substringAfterLast(".")} $percent% scroll=${node.isScrollable}"
+            }
+        }
+        return lines.take(60).joinToString("\n")
     }
 
     private fun readX(root: AccessibilityNodeInfo): FeedItem? {
@@ -102,7 +162,7 @@ object ScreenReader {
         val queue = ArrayDeque<AccessibilityNodeInfo>()
         queue += root
         var seen = 0
-        while (queue.isNotEmpty() && seen < 600) {
+        while (queue.isNotEmpty() && seen < 1500) {
             val node = queue.removeFirst()
             seen++
             visit(node)

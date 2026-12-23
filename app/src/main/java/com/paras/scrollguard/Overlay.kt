@@ -4,10 +4,12 @@ import android.accessibilityservice.AccessibilityService
 import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.widget.LinearLayout
+import android.widget.TextView
 
 /** Full-screen card shown over the feed. Only one is visible at a time. */
 class Overlay(private val service: AccessibilityService) {
@@ -15,10 +17,62 @@ class Overlay(private val service: AccessibilityService) {
     private val handler = Handler(Looper.getMainLooper())
     private var view: View? = null
 
+    private var pill: TextView? = null
+    private var hintUntil = 0L
+
+    /** A small label at the top of the screen. It never blocks touches. */
+    fun label(text: String) {
+        if (SystemClock.elapsedRealtime() >= hintUntil) draw(text)
+    }
+
+    /** Like [label], but stays for a moment before anything can replace it. */
+    fun hint(text: String, millis: Long) {
+        hintUntil = SystemClock.elapsedRealtime() + millis
+        draw(text)
+        handler.postDelayed({ if (pill?.text == text) removePill() }, millis)
+    }
+
+    /** Removes the counter when leaving a feed, but lets a hint finish. */
+    fun clearLabel() {
+        if (SystemClock.elapsedRealtime() >= hintUntil) removePill()
+    }
+
+    private fun draw(text: String) {
+        pill?.let { it.text = text; return }
+        val label = Ui.text(service, text, 14f, Ui.GOLD, bold = true).apply {
+            background = Ui.shape(service, Ui.BACKGROUND, 20)
+            setPadding(Ui.dp(service, 16), Ui.dp(service, 8), Ui.dp(service, 16), Ui.dp(service, 8))
+        }
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            y = Ui.dp(service, 56)
+        }
+        runCatching { windows.addView(label, params) }.onSuccess { pill = label }
+    }
+
+    private fun removePill() {
+        pill?.let { runCatching { windows.removeView(it) } }
+        pill = null
+        hintUntil = 0L
+    }
+
+    /** Clears everything, for when the app is closed. */
+    fun hideAll() {
+        hide()
+        removePill()
+    }
+
     val showing: Boolean get() = view != null
 
     fun show(title: String, body: String, buttons: List<Pair<String, () -> Unit>>, highlight: Boolean = true) {
         hide()
+        removePill()
         val pad = Ui.dp(service, 28)
         val card = LinearLayout(service).apply {
             orientation = LinearLayout.VERTICAL
