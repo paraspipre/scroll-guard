@@ -339,6 +339,8 @@ class JobPlan(private val job: Routine, private val app: String) {
         private val small = "with but for to at by on of in the a an this time instead please that saying say tell and make it do play use take choose using from via as only now again message send put called go get order book watch".split(' ').toSet()
         /** Words on nearly every screen. They are never an option, even if a wish happens to contain them. */
         private val functions = "back cancel close search share save send call message done more menu home next profile settings help edit".split(' ').toSet()
+        /** Leaves out what is only polite, so that "veg biryani for me please" is about veg biryani. */
+        fun tidy(wish: String) = wish.trim().trimEnd('.', '!', '?').replace(Regex("^((hey|hi|please|can you|could you|will you)\\b[, ]*)+", RegexOption.IGNORE_CASE), "").replace(Regex("(\\s+(for me|for us|please|right now|quickly|thanks|thank you))+$", RegexOption.IGNORE_CASE), "").trim()
         private fun bare(wish: String) = wish.replace(Regex("^((please|can you|could you|i want( to)?|get( me)?|order|book|with|but|for|to|at|saying|say|that|play|by|on|of|some|make it|this time|instead)\\b\\s*)+", RegexOption.IGNORE_CASE), "").replace(Regex("\\s*\\b(this time|instead|please)$", RegexOption.IGNORE_CASE), "").trim()
     }
 }

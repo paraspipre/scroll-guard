@@ -556,7 +556,7 @@ class LogicTest {
         override fun text() = pages.getValue(page).joinToString("\n") { it.label }
         override fun press(index: Int): Boolean { val label = pages.getValue(page)[index].label; log += label; go(page, label).let { if (it.isNotEmpty()) page = it }; return true }
         override fun write(text: String): Boolean { log += "type $text"; go(page, "type").let { if (it.isNotEmpty()) page = it }; return true }
-        override fun enter() { log += "enter" }
+        override fun enter(): Boolean { log += "enter"; return true }
         override fun scroll() { log += "scroll"; go(page, "scroll").let { if (it.isNotEmpty()) page = it } }
         override fun back() { log += "back" }
     }
@@ -598,6 +598,9 @@ class LogicTest {
         // Sending asks first, and no means no.
         val send = Routine("b", listOf(typing("hi"), tap("Send")))
         ToyPhone(mapOf("p" to items("box Message", "Send")), "p") { _, _ -> "" }.let { p -> val f = Friends(send = false); assertFalse(JobGraph(wants(send), p, null, f).run().ok); assertEquals(listOf("Send"), f.asked); assertFalse("Send" in p.log) }
+        // After typing, the keyboard's own key is never pressed when the next step sends something. In some chats that key sends too.
+        ToyPhone(mapOf("p" to items("box Message", "Attach")), "p") { _, _ -> "" }.let { p -> JobGraph(wants(send), p, null, Friends()).run(); assertFalse("enter" in p.log) }
+        ToyPhone(mapOf("p" to items("box Search")), "p") { _, _ -> "" }.let { p -> JobGraph(wants(Routine("s", listOf(typing("tea"), tap("Green tea")))), p, null, Friends()).run(); assertTrue("enter" in p.log) }
         // It asks the person when nothing helps, and goes on from there.
         val metro = Routine("c", listOf(tap("Directions"), tap("Metro"), tap("Start")))
         fun phone() = ToyPhone(mapOf("p" to items("Directions"), "q" to items("Drive", "Start")), "p") { _, l -> if (l == "Directions") "q" else "" }
@@ -687,6 +690,7 @@ class LogicTest {
         assertTrue("guard" in Assistant(context).action("do it again", talking = true)!!.say)
         Routines.forget(context, "dinner order"); assertTrue(Runs.all(context).isEmpty())
         assertEquals(listOf("butter chicken"), JobPlan(dinner, "").run { read("1 dish: kadai paneer", "order butter chicken") })
+        assertEquals("order veg biryani", JobPlan.tidy("Please order veg biryani for me please.")); assertEquals("saying wait for me at 5", JobPlan.tidy("saying wait for me at 5"))
     }
 
     // ---- Switches and listening ----

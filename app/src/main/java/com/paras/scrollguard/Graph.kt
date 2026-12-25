@@ -18,8 +18,8 @@ interface Phone {
     fun look(enough: (List<Item>) -> Boolean): Look?
     fun press(index: Int): Boolean
     fun write(text: String): Boolean
-    /** The search key of the keyboard. */
-    fun enter()
+    /** The search key of the keyboard. False if the box takes several lines, because there it could send a message. */
+    fun enter(): Boolean
     fun scroll()
     fun back()
     /** All words on the screen, also those that can't be pressed, such as an error message. */
@@ -176,7 +176,8 @@ class JobGraph(private val wants: List<Want>, private val phone: Phone, private 
     private fun clear(): Node {
         val j = look.items.indexOfFirst { away.matches(Label.sq(it.label)) && it.label !in skip }
         if (j >= 0 && !away.matches(Label.sq(want.label))) { note("Helper", "Closed \"${look.items[j].label.take(40)}\"", "close [${look.items[j].label}]"); skip += look.items[j].label; phone.press(j); return Node.LOOK }
-        if (typedNow && look.boxes.isNotEmpty()) { typedNow = false; note("Hands", "Pressed the search key", "enter"); phone.enter(); return Node.LOOK }
+        // Only for searching. In some chats the same key sends the message, and that is never done without asking.
+        if (typedNow && look.boxes.isNotEmpty()) { typedNow = false; if (!Steps.reachesOthers(want.label) && phone.enter()) { note("Hands", "Pressed the search key", "enter"); return Node.LOOK } }
         if (want.step.down && helped == 0 && scrolled < 4 && !(scrolled > 1 && scrolledFrom == look.key)) { scrolledFrom = look.key; scrolled++; note("Hands", "Scrolled down", "scroll"); phone.scroll(); return Node.LOOK }
         trouble()?.let { return it }
         if (!filled && brain != null && !want.typed) { filled = true; if (company.fill()) { note("Worker", "Filled in the questions", "fill"); return Node.LOOK } }

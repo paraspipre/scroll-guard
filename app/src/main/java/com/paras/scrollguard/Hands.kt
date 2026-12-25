@@ -109,8 +109,9 @@ class Hands(val service: GuardService) {
         if (root == null) return null
         val items = ArrayList<Item>()
         val nodes = ArrayList<AccessibilityNodeInfo>()
+        // An icon can carry a sign such as a dot as its text, and its real name as the description.
         fun textOf(n: AccessibilityNodeInfo, depth: Int): List<String> = if (depth > 6) emptyList() else
-            names(n).take(1) + (0 until n.childCount).mapNotNull(n::getChild).filter { it.isVisibleToUser && !it.isEditable }.flatMap { textOf(it, depth + 1) }
+            listOfNotNull(names(n).let { all -> all.firstOrNull { t -> t.any(Char::isLetterOrDigit) } ?: all.firstOrNull() }) + (0 until n.childCount).mapNotNull(n::getChild).filter { it.isVisibleToUser && !it.isEditable }.flatMap { textOf(it, depth + 1) }
         fun toggle(n: AccessibilityNodeInfo, depth: Int = 0): Boolean? = if (n.isCheckable) n.isChecked else if (depth > 5) null else (0 until n.childCount).firstNotNullOfOrNull { i -> n.getChild(i)?.let { toggle(it, depth + 1) } }
         for (n in all(root)) {
             if (items.size >= 40) break
@@ -309,7 +310,12 @@ class Hands(val service: GuardService) {
 
         override fun press(index: Int) = (screen?.let { pressItem(it, index) } == true).also { rest(750) }
         override fun write(text: String): Boolean { typed = text; return this@Hands.write(text).also { rest(700) } }
-        override fun enter() { all(front() ?: return).firstOrNull { it.isEditable && it.isFocused }?.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id); rest(900) }
+        override fun enter(): Boolean {
+            val box = all(front() ?: return false).firstOrNull { it.isEditable && it.isFocused } ?: return false
+            val words = squash(box.hintText?.toString().orEmpty() + " " + box.contentDescription?.toString().orEmpty() + " " + id(box).replace('_', ' '))
+            if (box.isMultiLine || Regex("\\b(message|chat|reply|comment|send|compose|entry)\\b").containsMatchIn(words)) return false
+            return box.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id).also { rest(900) }
+        }
         override fun scroll() = this@Hands.scroll(true, 1)
         override fun back() { this@Hands.back(); rest(700) }
         override fun text() = pageText()
@@ -330,6 +336,7 @@ class Hands(val service: GuardService) {
         }
         val plan = JobPlan(job, name)
         var values = like?.takeIf { it.size == plan.choices.size } ?: plan.last
+        val wish = JobPlan.tidy(wish)
         if (wish.isNotEmpty()) {
             if (brain == null) return stop("I need the talking model to change something. Without a wish I can do it like last time.")
             service.banner("Thinking about \"${wish.take(40)}\"")
