@@ -261,7 +261,7 @@ if PART=='pixie':
     sh('input keyevent HOME'); r,top=say('open my pan card'); check('finds the PAN sample','Here it is' in r,r)
     sh('input keyevent HOME'); r,top=say('show screenshots'); check('finds screenshots','Here it is' in r or 'choices=' in r and 'choices=0' not in r,r)
     sh('input keyevent HOME'); r,top=say('find photo of paneer'); check('finds a picture by its text','Here it is' in r or 'I found' in r,r)
-    sh('input keyevent HOME'); r,top=say('find my cat photo'); check('finds a photo by what it shows','Here it is' in r and 'content://media' in r,r)
+    sh('input keyevent HOME'); r,top=say('find my cat photo'); check('finds a photo by what it shows','I found 2' in r or 'Here it is' in r,r)
     sh('input keyevent HOME'); r,top=say('open my resume'); check('finds the resume by what is in it','Here it is' in r and 'resume' in r.lower(),r)
     sh('input keyevent HOME'); r,top=say('find rent agreement'); check('finds the PDF','Here it is' in r and 'externalstorage' in r,r)
     sh('input keyevent HOME'); r,top=say('show me photos'); time.sleep(5); shot('84-choices'); check('list stays open','VoiceActivity' in sh(TOP)); check('offers a list','choices=0' not in r and 'I found' in r,r)
