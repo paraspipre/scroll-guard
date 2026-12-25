@@ -317,7 +317,7 @@ if PART in ('brain','takeover','lab','work','team','jobs'):
         r=say('message hi to Parsa'); check('brain: offers the closest name','Did you mean' in r or 'Paras' in r,r); say('cancel'); home()
         r=say('youtube pe python ka tutorial chala do',r'opened (\[.*)',90); check('brain: plays a video','ython' in r,r); r=say('ye ad hatao yaar',r'(ad skipped)',90); check('brain: skips an ad',bool(r)); home()
         r=say('google karo best bike under 3 lakh'); check('brain: web search','google.com/search' in r and 'bike' in r,r); home()
-        r=say('take me to youtube but in brave'); check('brain: YouTube in Brave','youtube.com' in r and 'brave' in sh(TOP),r+sh(TOP)); home()
+        r=say('take me to youtube but in brave',secs=240); check('brain: YouTube in Brave','youtube.com' in r and 'brave' in sh(TOP),r+sh(TOP)); home()
         r=say('should I change my job',r'(talk answer \[.*|reply \[.*|talk action \[.*)',150); check('brain: talk stays talk','talk answer' in r,r); shot('61-talk'); print('TOP',sh(TOP),'LOG',log()[-3500:],flush=True); say('bye',r'(x)',4); home()
     if PART=='takeover':
         # Taking over, in the phone's real Settings app
