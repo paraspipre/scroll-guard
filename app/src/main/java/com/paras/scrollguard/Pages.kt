@@ -34,18 +34,28 @@ import androidx.activity.result.contract.ActivityResultContracts
 abstract class PageActivity : ComponentActivity() {
     protected lateinit var page: LinearLayout
     protected lateinit var prefs: Prefs
+    protected lateinit var scroll: ScrollView
+        private set
     protected abstract fun build()
+    /** What stands around the scrolling page. */
+    protected open fun frame(scroll: ScrollView): View = scroll
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
         page = Ui.column(this).apply { setPadding(dp(20), dp(20), dp(20), dp(32)) }
-        setContentView(ScrollView(this).apply { fitsSystemWindows = true; setBackgroundColor(Ui.BACKGROUND); addView(page) })
+        scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(page) }
+        setContentView(frame(scroll).apply { fitsSystemWindows = true; setBackgroundColor(Ui.BACKGROUND) })
     }
 
     override fun onResume() { super.onResume(); refresh() }
 
-    protected fun refresh() { page.removeAllViews(); build() }
+    protected fun refresh() {
+        val position = scroll.scrollY
+        page.removeAllViews()
+        build()
+        scroll.post { scroll.scrollTo(0, position) }
+    }
     protected fun dp(value: Int) = Ui.dp(this, value)
     protected fun heading(title: String, body: String) {
         page.addView(Ui.text(this, title, 30f, bold = true), Ui.full(this, 8))
@@ -71,6 +81,84 @@ abstract class PageActivity : ComponentActivity() {
         inputType = InputType.TYPE_CLASS_TEXT or if (lines > 1) InputType.TYPE_TEXT_FLAG_MULTI_LINE else 0
         if (lines > 1) { minLines = lines; gravity = Gravity.TOP }
     }
+
+    /** The switch of a whole group, at the top of its page. False while it is off, and then nothing else is shown. */
+    protected fun group(f: Feature, body: String): Boolean {
+        val on = Features.on(this, f)
+        page.addView(LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(Ui.text(context, f.title, 28f, bold = true), Ui.share(context))
+            addView(groupSwitch(f), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(52)).apply { marginStart = dp(12) })
+        }, Ui.full(this, 8))
+        page.addView(Ui.text(this, body, 16f, Ui.MUTED), Ui.full(this, 8))
+        if (!on) card("This is switched off").apply {
+            note("Nothing here runs or uses battery, and ${Config.assistantName} won't do it by voice either. Your settings are kept.")
+            action("Switch it on", true) { flip(f, true) }
+        }
+        return on
+    }
+
+    protected fun groupSwitch(f: Feature) = Ui.switch(this, Features.on(this, f)) { flip(f, it) }.apply { contentDescription = f.title }
+
+    private fun flip(f: Feature, on: Boolean) {
+        if (!Features.set(this, f, on)) { if (this::class.java != f.page) open(Intent(this, f.page)) else say("Follow the steps below to start it.") }
+        page.post { refresh() }
+    }
+
+    /** Without the accessibility service these groups can't do anything. */
+    protected fun needGuard() {
+        if (GuardService.current != null) return
+        card("Turn on the guard first").apply {
+            note("Pixie needs it to see and act in other apps.")
+            action("Set it up", true) { open(Intent(context, GuideActivity::class.java)) }
+        }
+    }
+
+    protected fun LinearLayout.link(title: String, body: String, run: () -> Unit) = addView(Ui.column(context).apply {
+        background = Ui.pressable(context, Ui.CARD, 14)
+        minimumHeight = dp(56)
+        gravity = Gravity.CENTER_VERTICAL
+        isClickable = true
+        isFocusable = true
+        addView(Ui.text(context, title, 17f, bold = true))
+        addView(Ui.text(context, body, 14f, Ui.MUTED))
+        setOnClickListener { run() }
+    }, Ui.full(context, if (childCount == 0) 0 else 10))
+
+    protected fun LinearLayout.toggle(key: String, label: String = Prefs.TOGGLES.getValue(key)) =
+        addView(Ui.switch(context, prefs.on(key)) { prefs.sp.edit().putBoolean(key, it).apply() }.apply { text = label }, Ui.full(context, 4))
+
+    protected fun LinearLayout.stepper(key: String, label: String, step: Int, range: IntRange, show: (Int) -> String = { "$it" }) {
+        val value = Ui.text(context, show(prefs.number(key)), 16f, bold = true).apply { gravity = Gravity.CENTER; minWidth = dp(72) }
+        fun change(by: Int) {
+            val next = (prefs.number(key) + by).coerceIn(range)
+            prefs.sp.edit().putInt(key, next).apply()
+            value.text = show(next)
+        }
+        val size = { LinearLayout.LayoutParams(dp(48), dp(48)) }
+        addView(LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(Ui.text(context, label, 15f, Ui.MUTED), Ui.share(context))
+            addView(Ui.button(context, "−") { change(-step) }.apply { contentDescription = "Less, $label" }, size())
+            addView(value)
+            addView(Ui.button(context, "+") { change(step) }.apply { contentDescription = "More, $label" }, size())
+        }, Ui.full(context, 8))
+    }
+
+    protected fun LinearLayout.field(key: String, label: String, hint: String) {
+        addView(Ui.text(context, label, 14f, Ui.MUTED), Ui.full(context, 14))
+        addView(input(hint).apply {
+            setSingleLine()
+            contentDescription = label
+            setText(prefs.sp.getString(key, "").orEmpty())
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                override fun afterTextChanged(s: android.text.Editable?) = prefs.sp.edit().putString(key, s.toString()).apply()
+            })
+        }, Ui.full(context, 6))
+    }
+
     protected fun open(intent: Intent) {
         runCatching { startActivity(intent) }.onFailure { say("This phone has no screen for that.") }
     }
@@ -336,7 +424,7 @@ class ScamActivity : PageActivity() {
     private fun run() { result = if (typed.isBlank()) null else ScamCheck.check(typed); refresh() }
 
     override fun build() {
-        heading("Scam check", "Type, paste or say what the caller or message told you. It is checked on this phone and not saved.")
+        if (!group(Feature.SCAM, "Type, paste or say what the caller or message told you. It is checked on this phone and not saved.")) return
         if (!allowed("scam_check")) return
         result?.let { found ->
             if (found.isEmpty()) {
@@ -387,17 +475,18 @@ class PrivacyActivity : PageActivity() {
     override fun build() {
         heading("Privacy", "What Pixie AI can see, and what it does with it.")
         card("Reads").note("Text on screen in YouTube, Instagram and X, to find the current post, and the address and text of pages in your browser, to find adult content. That can include other text in those apps, such as an open chat. It is not saved, except for posts under Saved. Web addresses are never saved.")
-        card("Looks at pictures").note("In the same apps, a picture of the screen is checked for adult content on this phone, soon after it appears and then now and again. It is never saved or sent. Turn it off under Rules.")
+        card("Looks at pictures").note("In the same apps, a picture of the screen is checked for adult content on this phone, soon after it appears and then now and again. It is never saved or sent. Turn it off under Block adult content.")
         card("Keeps on this phone").note("A tag, the app and the seconds watched per post. The text of saved posts. Your goal, topics and settings.")
         card("Uses the internet for").note("Downloading the AI models from Hugging Face, and checking GitHub for new rules a few times a day. Like any website, they see your internet address. Nothing you view or type is sent. Voice may use your phone's speech service online if offline speech is not installed.")
         card(Config.assistantName).note("If you allow it, reads your photos, videos and one folder that you choose, to find things for you. It asks Android for read access only, so it can't delete or change them. It keeps names, dates, kinds of documents and words without numbers, on this phone. If you turn on the wake phrase, the microphone listens for it while the screen is on, and the sound is never saved. When you ask it to use an app, it reads that screen to find the right button. Contacts are read only to find the person you name, and nothing from them is kept or sent.")
-        card("Lab").note("Pictures, recordings and text that you try in the Lab are used for that one answer on this phone. They are not saved or sent. If you teach a job, its taps and typed words are kept on this phone until you tap Forget. Passwords and payment apps are left out.")
-        card("Missions").note("When you ask for research or prices, the app opens web pages like a browser does. The search engine, the websites and the shops see your search and your internet address. What the model reads and writes stays on this phone. Notifications are read only when you ask, one-time codes are left out, and they are never sent to anyone.")
+        card("Lab").note("Pictures, recordings and text that you try in the Lab are used for that one answer on this phone. They are not saved or sent.")
+        card("Jobs").note("If you teach a job, its taps, the names of other buttons on those screens and the words you typed are kept on this phone until you tap Forget. Passwords and payment apps are left out. When you ask for research or prices, the app opens web pages like a browser does. The search engine, the websites and the shops see your search and your internet address. What the model reads and writes stays on this phone. Notifications are read only when you ask, one-time codes are left out, and they are never sent to anyone.")
         card("About me and applications").note("The facts you write, the answers you give and the list of applications stay on this phone. Pixie types them only into the form that is open when you ask for it. The website or app you apply on then receives them, as if you had typed them.")
         card("AI server").note("Off until you start it. The phone then asks the server address you entered for questions, answers them with its own model, and sends the answers back there. Questions can't use your apps, files or contacts, and are not saved.")
         card("Turn things off").apply {
+            note("Each group on the first page has its own switch. A group that is off reads nothing, listens to nothing and uses no battery.")
             action("Turn the guard off") { open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-            action("Choose apps and rules") { open(Intent(this@PrivacyActivity, MainActivity::class.java).putExtra("tab", "RULES")) }
+            action("Switch parts of the app off") { open(Intent(this@PrivacyActivity, MainActivity::class.java)) }
         }
         card("Delete my data").apply {
             note("Removes history, saved posts, goal and settings. The AI model stays.")
@@ -430,7 +519,7 @@ class ReportActivity : PageActivity() {
             .split(":").any { ComponentName.unflattenFromString(it) == ComponentName(this, GuardService::class.java) }
         val apps = Prefs.APPS.entries.joinToString { (id, name) -> "$name ${runCatching { packageManager.getPackageInfo(id, 0).versionName }.getOrNull() ?: "not installed"}" }
         return "Pixie AI ${version.versionName}, rules ${Config.revision}\n${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}\n" +
-            "Guard on: $on, model ready: ${prefs.modelFile.exists()}\n$apps\nLast error: ${prefs.lastError.ifEmpty { "none" }}\n\nScreen report:\n${prefs.report.ifEmpty { "none" }.take(2500)}"
+            "Guard on: $on, model ready: ${prefs.modelFile.exists()}\n$apps\nLast error: ${prefs.lastError.ifEmpty { "none" }}\nTalk and listening: ${Trouble.all(this).ifEmpty { "no problems" }}\n\nScreen report:\n${prefs.report.ifEmpty { "none" }.take(2500)}"
     }
 
     override fun build() {
@@ -450,8 +539,8 @@ class ReportActivity : PageActivity() {
         }
         card("Also included").note(info)
         if (prefs.report.isEmpty()) card("Is a feed not detected?").apply {
-            note("Turn on Testing in Rules, open that feed for a few seconds, then come back. The report then includes the names of the views on screen, never their text.")
-            action("Open Rules") { open(Intent(this@ReportActivity, MainActivity::class.java).putExtra("tab", "RULES")) }
+            note("Turn on Testing in Settings, open that feed for a few seconds, then come back. The report then includes the names of the views on screen, never their text.")
+            action("Open Settings") { open(Intent(this@ReportActivity, MainActivity::class.java).putExtra("tab", "SETTINGS")) }
         }
     }
 }

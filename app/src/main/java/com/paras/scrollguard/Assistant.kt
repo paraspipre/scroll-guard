@@ -52,6 +52,7 @@ class Assistant(private val context: Context) {
         val ask = Finder.Ask.from(t)
         if (ask.document != null && t.split(' ').size <= 4) return find(t)
         // "Turn on dark mode" starts like a command of the guard, but is none.
+        if (talking && guard.containsMatchIn(t) && !Features.on(context, Feature.FEED)) return Features.off(context, Feature.FEED)
         if (talking && guard.containsMatchIn(t)) Commands(context).run(t).let { if (!it.startsWith("I didn't get that")) return Reply(it) }
         return null
     }
@@ -61,7 +62,10 @@ class Assistant(private val context: Context) {
     /** Messages, calls, videos, browsers and the screen itself. */
     private fun reach(spoken: String, talking: Boolean): Reply? {
         val t = clean(spoken)
-        Routines.asked(t, Routines.all(context))?.let { a -> return onScreen("Doing ${a.routine.name}.") { replay(a.routine, a.wish, a.times) } }
+        fun jobsOff() = !Features.on(context, Feature.JOBS)
+        // The wish keeps its own spelling, because it may be a message or an address. What comes after "then" is for the team.
+        val own = spoken.trim().replace(Regex("^((hey|hi|ok|okay)[, ]+)?(${Regex.escape(Config.assistantName)}|pixi|pixy|picsy)\\b( ai\\b)?[, ]*", RegexOption.IGNORE_CASE), "")
+        if (!Plans.more.containsMatchIn(own)) Routines.asked(own, Routines.all(context))?.let { a -> if (jobsOff()) return Features.off(context, Feature.JOBS); return onScreen("Doing ${a.routine.name}.") { replay(a.routine, a.wish, a.times) } }
         if (Plans.isOne(spoken)) return team(spoken)
         val request = Reach.parse(spoken) ?: return null
         if (Adult.text(t) && (request is Reach.Play || request is Reach.Site)) return Reply("You're not allowed to watch this.")
@@ -80,15 +84,17 @@ class Assistant(private val context: Context) {
     private fun onScreen(say: String, step: Step): Reply = if (GuardService.current == null) guardOff() else Reply(say, then = step)
 
     /** Bigger jobs go to the team, on a page where the plan and the work can be watched. */
-    private fun team(said: String): Reply = if (!TalkActivity.ready(context)) Reply("I need my talking model for that. You can download it on the first page.", stay = true) else Reply("I'll put the team on it.", MissionActivity.open(context, said))
+    private fun team(said: String): Reply = if (!TalkActivity.ready(context)) Reply("I need my talking model for that. You can download it on the first page.", stay = true) else if (!Features.on(context, Feature.JOBS)) Features.off(context, Feature.JOBS) else Reply("I'll put the team on it.", MissionActivity.open(context, said))
 
     private fun smart(s: Reach.Smart): Reply = when {
+        !Features.on(context, Feature.JOBS) -> Features.off(context, Feature.JOBS)
         !TalkActivity.ready(context) -> Reply("I need my talking model for that. You can download it on the first page.", stay = true)
         else -> onScreen(s.say) { s.work(Worker(service, this, Talker.shared(context))) }
     }
 
     /** Asks once, at the start, how much the person wants to be asked later. */
     private fun jobs(j: Reach.Jobs): Reply {
+        if (!Features.on(context, Feature.JOBS)) return Features.off(context, Feature.JOBS)
         if (GuardService.current == null) return guardOff()
         if (!TalkActivity.ready(context)) return Reply("I need my talking model for that. You can download it on the first page.", stay = true)
         if (Me.facts(context).isBlank()) return Reply("Tell me about yourself first, so that I answer truthfully.", Intent(context, AboutActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -202,6 +208,7 @@ class Assistant(private val context: Context) {
 
     /** Lets the model use an app step by step. The person watches and can stop it. */
     private fun takeOver(appName: String, goal: String): Reply {
+        if (!Features.on(context, Feature.JOBS)) return Features.off(context, Feature.JOBS)
         if (GuardService.current == null) return guardOff()
         Hands.refuse(goal)?.let { return Reply(it) }
         val manager = context.packageManager
@@ -284,14 +291,15 @@ class Assistant(private val context: Context) {
     }
 
     private fun find(what: String): Reply {
+        if (!Features.on(context, Feature.FILES)) return Features.off(context, Feature.FILES)
         if (!Finder.allowed(context) && prefsFolder() == null)
-            return Reply("Let me look at your photos first. I can only read them.", Intent(context, PixieActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return Reply("Let me look at your photos first. I can only read them.", Intent(context, FilesActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         val finder = Finder(context)
         try {
             finder.list()
             val found = finder.search(what)
             val (read, all) = finder.progress()
-            val rest = if (read < all) if (TalkModel.ready(context)) " I've read $read of $all pictures so far." else " I can only go by names and dates until you get my talking model on Today." else ""
+            val rest = if (read < all) if (TalkModel.ready(context)) " I've read $read of $all pictures so far." else " I can only go by names and dates until you get my talking model on the first page." else ""
             if (read < all) Finder.start(context, 25)
             return when {
                 found.isEmpty() -> Reply("I couldn't find ${what.removePrefix("my ")}.$rest")

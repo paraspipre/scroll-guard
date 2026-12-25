@@ -58,8 +58,13 @@ class Talker private constructor(private val context: Context) {
         if ((see && !sees) || (hear && !hears)) { endChat(); runCatching { engine?.close() }; engine = null }
         if (engine != null) { if (talking && chat == null) runCatching { begin() }; return@withContext null }
         // Both models together can be too much for a phone.
-        GuardService.current?.restModel()
-        safety.restReason(loading = true)?.let { return@withContext "$it, so I can't talk right now." }
+        GuardService.current?.restModelNow()
+        // Android needs a moment to give the memory back, so the first look can be wrong.
+        var why = safety.restReason(loading = true)
+        var waits = 0
+        while (why != null && "emory" in why && waits++ < 16) { Thread.sleep(500); why = safety.restReason(loading = true) }
+        if (waits > 0) Trouble.note(context, "talk waited for memory: $waits times, now ${why ?: "fine"}")
+        why?.let { return@withContext "$it, so I can't talk right now." }
         for (backend in listOf(Backend.GPU(), Backend.CPU(threadCount = 4))) {
             if (safety.crashedBefore(backend.name) || safety.useless(backend.name)) continue
             safety.beforeStart(backend.name)
@@ -121,10 +126,10 @@ class Talker private constructor(private val context: Context) {
     @Volatile private var quickChat: Conversation? = null
 
     /** The engine holds one chat at a time, so this ends any other. */
-    private fun make(system: String, most: Int = 60) {
+    private fun make(system: String, most: Int = 60, shots: List<Pair<String, String>> = emptyList()) {
         endChat()
         prepared = engine?.createConversation(
-            ConversationConfig(systemInstruction = Contents.of(system), samplerConfig = SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0), maxOutputToken = most, prefillPrefaceOnInit = true)
+            ConversationConfig(systemInstruction = Contents.of(system), initialMessages = shots.flatMap { listOf(Message.user(it.first), Message.model(it.second)) }, samplerConfig = SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0), maxOutputToken = most, prefillPrefaceOnInit = true)
         )?.let { "$most $system" to it }
     }
 
@@ -132,11 +137,11 @@ class Talker private constructor(private val context: Context) {
     suspend fun prepare(system: String) = withContext(thread) { busy(); if (engine != null && prepared?.first != "60 $system") runCatching { make(system) }; Unit }
 
     /** One question, one short answer. Null if the model can't run now. */
-    suspend fun quick(system: String, question: String, most: Int = 60): String? = withContext(thread) {
+    suspend fun quick(system: String, question: String, most: Int = 60, shots: List<Pair<String, String>> = emptyList()): String? = withContext(thread) {
         busy()
         if (load(talking = false) != null || safety.restReason(loading = false) != null) return@withContext null
         try {
-            if (prepared?.first != "$most $system") make(system, most)
+            if (prepared?.first != "$most $system") make(system, most, shots)
             val c = prepared?.second ?: return@withContext null
             quickChat = c
             val began = android.os.SystemClock.elapsedRealtime()

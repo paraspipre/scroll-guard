@@ -35,7 +35,6 @@ import kotlinx.coroutines.launch
 
 /** Small experiments with the models on this phone, to find out which ideas are worth building into a product. */
 enum class Trial(val title: String, val pitch: String, val needsModel: Boolean = true) {
-    TEAM("Missions", "A team of agents for bigger jobs: research a question, compare prices, sort your notifications, and pass the answer on."),
     PHOTO("Ask about a photo", "Take or pick a picture and ask anything about it."),
     HEAR("Speak any language", "Say something in Hindi, Kannada or English. See what was said, in English."),
     SCREEN("Explain my screen", "Say \"Hey Pixie, explain this screen\" in any app."),
@@ -43,7 +42,6 @@ enum class Trial(val title: String, val pitch: String, val needsModel: Boolean =
     PLAN("Text to calendar", "Paste a message with a date and add it to your calendar."),
     QUIZ("Quiz me", "Paste notes, or read them from a photo, and get questions."),
     READ("Read a photo aloud", "Reads the text in a picture to you, in English, Hindi and more."),
-    TEACH("Teach Pixie", "Show a job once. Pixie repeats it, and can decide, answer and write along the way.", needsModel = false),
 }
 
 /** What people thought of each experiment. Stays on this phone. */
@@ -80,8 +78,7 @@ class TrialActivity : PageActivity() {
     }
 
     override fun build() {
-        // Teach shows a list that changes, so that page is always fresh.
-        made?.takeIf { trial != Trial.TEACH }?.let { views -> views.forEach { page.addView(it) }; return }
+        made?.let { views -> views.forEach { page.addView(it) }; return }
         heading(trial.title, trial.pitch)
         when (trial) {
             Trial.PHOTO -> { photoCard(); ask("What is this?", "Explain it simply", "Read the text", "Add up the bill") }
@@ -92,10 +89,9 @@ class TrialActivity : PageActivity() {
                 "Firm" to "Rewrite this message so that it is firm but respectful.", "To English" to "Translate this message into natural English.", "To Hinglish" to "Translate this message into casual Hinglish in Latin letters.")
             Trial.PLAN -> plan()
             Trial.QUIZ -> { photoCard("Read notes from a photo"); write("Paste your notes", "Make a quiz" to QUIZ) }
-            Trial.TEACH -> teach()
-            Trial.TEAM -> { startActivity(Intent(this, MissionActivity::class.java)); finish() }
         }
-        if (trial != Trial.TEACH) { verdict(); made = (0 until page.childCount).map(page::getChildAt) }
+        verdict()
+        made = (0 until page.childCount).map(page::getChildAt)
         intent.getStringExtra("text")?.let { if (trial == Trial.SCREEN) explain(it) }
     }
 
@@ -290,28 +286,6 @@ class TrialActivity : PageActivity() {
             }
         }
         result()
-    }
-
-    private fun teach() {
-        val guard = GuardService.current
-        card("Show a new job").apply {
-            note("Give it a name, tap Start, then do the job yourself. I note what you tap and type. Tap Done when you're finished.")
-            note("Tap AI step where I should think for myself: Decide reads the page and stops if it doesn't fit you, Answer fills in the questions, Reply writes a message.")
-            note("I leave out passwords, payment apps, and buttons that pay or delete. Some apps don't report their buttons, so this won't work everywhere.")
-            if (guard == null) { note("Turn on the guard first. It lets me see what you tap.", Ui.ACCENT); return@apply }
-            val name = input("Name, for example: morning playlist")
-            addView(name, Ui.full(this@TrialActivity, 12))
-            action("Start", true) { val n = name.text.toString().trim(); if (n.length < 3) say("Give it a name first.") else GuardService.current?.teach(n) ?: say("Turn on the guard first.") }
-        }
-        Routines.all(this).forEach { r ->
-            card(r.name).apply {
-                note(r.steps.mapIndexed { i, s -> "${i + 1}. ${s.line()}" }.take(12).joinToString("\n"), Ui.TEXT)
-                note("Say \"Hey Pixie, do ${r.name}\".${if (r.steps.any { it.typed != null }) " You can change the words: \"do ${r.name} with something else\"." else ""}")
-                action("Run it now", true) { if (GuardService.current == null) say("Turn on the guard first.") else GuardService.current?.repeatRoutine(r) }
-                action("Forget this job") { Routines.forget(this@TrialActivity, r.name); refresh() }
-            }
-        }
-        verdict()
     }
 
     private fun aloud(text: String) {

@@ -233,7 +233,7 @@ class Finder(private val context: Context) : SQLiteOpenHelper(context, "finder.d
 /** Reads the rest of the pictures while the phone is charging and nobody is using it. */
 class FinderJob : android.app.job.JobService() {
     override fun onStartJob(job: android.app.job.JobParameters): Boolean {
-        if (!Finder.allowed(this) && Finder(this).use { it.folder } == null) return false
+        if (!Features.on(this, Feature.FILES) || !Finder.allowed(this) && Finder(this).use { it.folder } == null) return false
         // Android gives a job about ten minutes. What is left goes into the next one, as long as the phone is charging.
         Finder.start(this, 5000, minutes = 8) {
             val (done, all) = Finder(this).use { it.progress() }
@@ -245,6 +245,7 @@ class FinderJob : android.app.job.JobService() {
     override fun onStopJob(job: android.app.job.JobParameters): Boolean { Finder.stop(); return true }
 
     companion object {
+        fun cancel(context: Context) = context.getSystemService(android.app.job.JobScheduler::class.java).run { cancel(7); cancel(8) }
         fun plan(context: Context) {
             val job = android.app.job.JobInfo.Builder(7, android.content.ComponentName(context, FinderJob::class.java))
                 .setRequiresCharging(true).setRequiresDeviceIdle(true).setPeriodic(12 * 60 * 60_000L).build()

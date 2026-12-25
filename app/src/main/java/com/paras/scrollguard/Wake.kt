@@ -204,6 +204,7 @@ class WakeService : Service() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return false
         val size = maxOf(AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT), 12800)
         val microphone = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, 16000, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, size)
+        holding = true
         val audio = getSystemService(AudioManager::class.java)
         val power = getSystemService(PowerManager::class.java)
         try {
@@ -221,7 +222,7 @@ class WakeService : Service() {
                 if (n < 0) return false
                 if (n > 0 && ear.hear(sound, n)) return true
             }
-        } catch (e: InterruptedException) { return false } finally { runCatching { microphone.stop() }; microphone.release() }
+        } catch (e: InterruptedException) { return false } finally { runCatching { microphone.stop() }; microphone.release(); holding = false }
         return false
     }
 
@@ -240,15 +241,21 @@ class WakeService : Service() {
         private const val CHANNEL = "wake"
         @Volatile private var current: WakeService? = null
 
+        /** True while the microphone is still open here, also for a moment after [pause]. */
+        @Volatile var holding = false
+            private set
+
         /** The popup needs the microphone for itself. */
         fun pause() { current?.rest() }
         fun resume() { current?.listenSoon() }
 
         /** Call only while a screen of the app is open. */
         fun startIfOn(context: Context) {
-            if (Prefs(context).sp.getBoolean(KEY, false) && WakeModel.ready(context) && context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+            if (Prefs(context).sp.getBoolean(KEY, false) && Features.on(context, Feature.PIXIE) && WakeModel.ready(context) && context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
                 runCatching { context.startForegroundService(Intent(context, WakeService::class.java)) }
         }
+        /** Stops listening, but remembers that the person wants it. */
+        fun sleep(context: Context) { context.stopService(Intent(context, WakeService::class.java)) }
         fun turnOff(context: Context) { Prefs(context).sp.edit().putBoolean(KEY, false).apply(); context.stopService(Intent(context, WakeService::class.java)) }
         fun askToOpen(context: Context) = Reminders.notify(context, 5, "${Config.assistantName} is asleep", "Tap once so I can hear you again.", Intent(context, PixieActivity::class.java))
     }

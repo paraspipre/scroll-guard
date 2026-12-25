@@ -30,6 +30,8 @@ import org.json.JSONObject
 enum class Role(val title: String, val word: String, val needsGuard: Boolean = false) {
     RESEARCHER("Researcher", "research"), SHOPPER("Shopper", "prices"), INBOX("Inbox", "missed", true),
     MESSENGER("Messenger", "message", true), TIMEKEEPER("Timekeeper", "remind"), OPENER("Opener", "open"), OPERATOR("Operator", "do", true),
+    /** A job that the person showed once. The model doesn't know this word, so only the code gives it out. */
+    TAUGHT("Your job", "taught", true),
 }
 
 /** One step of a plan. [what] is the question, product, person, time or app, and [text] is the rest. */
@@ -42,15 +44,18 @@ data class Duty(val role: Role, val what: String = "", val text: String = "") {
         Role.TIMEKEEPER -> "Remind you at $what" + if (text.isEmpty()) "" else ": $text"
         Role.OPENER -> "Open $what"
         Role.OPERATOR -> "In $what: $text"
+        Role.TAUGHT -> "Do \"$what\"" + if (text.isEmpty()) "" else " $text"
     }
     /** Steps that change something or reach other people are shown first. */
-    val asks get() = role == Role.MESSENGER || role == Role.OPERATOR
+    val asks get() = role == Role.MESSENGER || role == Role.OPERATOR || role == Role.TAUGHT
 }
 
 /** Turns the model's plan into steps, and corrects the mistakes that a small model makes. */
 object Plans {
     const val RESULT = "RESULT"
-    private val roles = Role.entries.associateBy { it.word }
+    /** Something else follows. */
+    val more = Regex(",? (and then|then|after that) ", RegexOption.IGNORE_CASE)
+    private val roles = Role.entries.filter { it != Role.TAUGHT }.associateBy { it.word }
     private val talks = Regex("\\b(message|messages|msg|send|tell|text|share|inform|ping|let|write|whats ?app|bhej\\w*|bata\\w*|bol\\w*)\\b")
     private val asksPrice = Regex("\\b(price|prices|cheap|cheaper|cheapest|cost|deal|sasta|daam)\\b")
 
@@ -100,6 +105,7 @@ object Plans {
                 Role.TIMEKEEPER -> time(what, s, lines.count { it.lowercase().startsWith("remind|") } == 1)?.let { steps += Duty(role, it, if (text == RESULT) "" else text) }
                 Role.OPENER -> if (what.isNotEmpty()) steps += Duty(role, what)
                 Role.OPERATOR -> if (what.isNotEmpty() && Hands.refuse(text) == null) steps += Duty(role, what, text.ifEmpty { said.trim() })
+                Role.TAUGHT -> Unit
             }
         }
         return steps.distinct().take(6)
@@ -247,8 +253,12 @@ object Crew {
         if (Talker.inDanger(m.said)) return end(m, Talker.HELP)
         if (Adult.text(m.said)) return end(m, "You're not allowed to watch this.")
         val talker = Talker.shared(context)
-        val plan = talker.quick(Config.planSystem, m.said, 150) ?: return end(m, "My model is resting right now. Try again in a moment.")
-        val steps = Plans.parse(plan, m.said)
+        // A job that was shown once is known already. Only what comes after it needs a plan.
+        val parts = m.said.split(Plans.more, 2)
+        val taught = Routines.asked(parts[0], Routines.all(context))
+        val rest = if (taught == null) m.said else parts.getOrNull(1).orEmpty()
+        val plan = (if (rest.isBlank()) "" else talker.quick(Config.planSystem, rest, 150)) ?: return end(m, "My model is resting right now. Try again in a moment.")
+        val steps = listOfNotNull(taught?.let { Duty(Role.TAUGHT, it.routine.name, it.wish) }) + Plans.parse(plan, rest)
         Trace.log("mission plan [${plan.replace("\n", " / ")}] -> ${steps.map { it.line() }}")
         if (steps.isEmpty()) return end(m, "I couldn't make a plan for that. Try to say it in simple steps.")
         if (steps.any { Adult.text(it.what) || Adult.text(it.text) }) return end(m, "You're not allowed to watch this.")
@@ -299,6 +309,10 @@ class Team(private val context: Context, private val talker: Talker, private val
         Role.TIMEKEEPER -> remind(p.duty)
         Role.OPENER -> open(p.duty)
         Role.OPERATOR -> operate(p.duty)
+        Role.TAUGHT -> {
+            val job = Routines.get(context, p.duty.what)
+            if (job == null) Finding(false, "I don't know this job any more.") else if (onScreen { replay(job, p.duty.text) } == true) Finding(true, "Done.") else Finding(false, "I didn't finish this job.")
+        }
     }
 
     private fun note(p: Progress, text: String) { p.note = text; Trace.log("mission ${p.duty.role.title}: $text"); changed() }

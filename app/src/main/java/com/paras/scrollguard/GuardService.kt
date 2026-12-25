@@ -144,6 +144,9 @@ class GuardService : AccessibilityService() {
     /** Frees memory for a conversation. The next feed loads the small model again. */
     fun restModel() { if (::model.isInitialized) scope.launch { model.unload() } }
 
+    /** The same, and it returns only once the memory is free. */
+    suspend fun restModelNow() { if (::model.isInitialized) kotlinx.coroutines.withTimeoutOrNull(6000) { model.unload() } }
+
     private val unloadModel = Runnable { scope.launch { model.unload() } }
     private val tick = object : Runnable {
         override fun run() {
@@ -180,6 +183,7 @@ class GuardService : AccessibilityService() {
     override fun onUnbind(intent: Intent?): Boolean {
         if (current === this) current = null
         hands?.stopped = true
+        watcher?.end()
         watcher = null
         return super.onUnbind(intent)
     }
@@ -242,16 +246,28 @@ class GuardService : AccessibilityService() {
 
     /** Asks Android for events from these apps only. Browsers are included only while adult content is blocked. */
     private fun watchApps() {
-        val apps = Prefs.APPS.keys + if (prefs.on(Prefs.BLOCK_ADULT) && prefs.consented) Config.browsers.keys else emptySet()
+        val adult = prefs.on(Prefs.BLOCK_ADULT) && prefs.consented
+        // With both groups off, nothing is left to watch. Android needs at least one name, so that is this app itself.
+        val apps = ((if (adult || Features.on(this, Feature.FEED)) Prefs.APPS.keys else emptySet()) + if (adult) Config.browsers.keys else emptySet()).ifEmpty { setOf(packageName) }
         val info = serviceInfo ?: return
         if (info.packageNames?.toSet() == apps.toSet()) return
         info.packageNames = apps.toTypedArray()
         serviceInfo = info
     }
 
+    /** A group was switched on or off. */
+    fun settingsChanged() = handler.post {
+        if (!::overlay.isInitialized) return@post
+        if (watcher == null) watchApps()
+        if (!Features.on(this, Feature.FEED)) { overlay.clearLabel(); overlay.hideAll(); inFeed = false; endSession() }
+    }
+
+    fun stopJobs() = handler.post { if (watcher != null) stopWatching(); letGo() }
+
     // ---- Learning by watching ----
 
     private var watcher: Watcher? = null
+    val watching: Watcher? get() = watcher
 
     /** Watches one job. The bar with Done stays on screen the whole time, so it is always clear that I'm looking. */
     fun teach(name: String) {
@@ -276,6 +292,7 @@ class GuardService : AccessibilityService() {
     }
 
     private fun stopWatching() {
+        watcher?.end()
         watcher = null
         serviceInfo?.let { serviceInfo = it.also(Watcher::rest) }
         watchApps()
@@ -290,10 +307,10 @@ class GuardService : AccessibilityService() {
         if (r.steps.isEmpty()) { overlay.hint("I didn't see any taps. This app may not report them.", 3500); return }
         Routines.save(this, r)
         overlay.hint(w.blocked ?: "Got it. Say \"do ${r.name}\".", 3500)
-        startActivity(Intent(this, TrialActivity::class.java).putExtra("trial", Trial.TEACH.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        startActivity(JobActivity.open(this, r.name))
     }
 
-    fun repeatRoutine(r: Routine) = perform { replay(r) }
+    fun repeatRoutine(r: Routine, wish: String = "", times: Int = 1) = perform { replay(r, wish, times) }
 
     /** A longer message that stays until it was read. */
     fun notice(text: String) {
@@ -302,10 +319,12 @@ class GuardService : AccessibilityService() {
     }
 
     private fun openApp(): Pair<String, AccessibilityNodeInfo>? {
-        if (!prefs.consented) return null
+        if (!prefs.consented || !Features.on(this, Feature.FEED)) return null
         val (app, root) = topApp() ?: return null
         return if (app in Prefs.APPS && prefs.on(app) && !Config.appDisabled(app)) app to root else null
     }
+
+    private fun guards(app: String) = prefs.on(app) && Features.on(this, Feature.FEED)
 
     private fun onSecond() {
         if (guardAdult()) return
@@ -386,7 +405,7 @@ class GuardService : AccessibilityService() {
         if (item != null) {
             checkPicture(app, item.bounds, item.key)
             // Without a pause the main loop skips it and counts it.
-            if (Adult.text(item.text) && (prefs.isPaused || !prefs.on(app))) { passAdult(app, item.bounds.bottom, item.inList || app == Prefs.X); return true }
+            if (Adult.text(item.text) && (prefs.isPaused || !guards(app))) { passAdult(app, item.bounds.bottom, item.inList || app == Prefs.X); return true }
             return false
         }
         if (app == Prefs.YOUTUBE) {
@@ -394,7 +413,7 @@ class GuardService : AccessibilityService() {
             val half = resources.displayMetrics.heightPixels * 0.55f
             if (page.searched?.let(Adult::text) == true || (page.playing && page.adultTop != null && page.adultTop < half)) { block(app); return true }
             // The first card covers the list, so let the person answer it before scrolling.
-            val cardFirst = prefs.on(app) && !prefs.isPaused && session?.takeIf { it.app == app }?.purpose == null && prefs.on(Prefs.INTENT_CHECK)
+            val cardFirst = guards(app) && !prefs.isPaused && session?.takeIf { it.app == app }?.purpose == null && prefs.on(Prefs.INTENT_CHECK)
             if (page.adultBottom != null && !cardFirst) { passAdult(app, page.adultBottom, true); return true }
         }
         if (!ScreenReader.isChat(root)) checkPicture(app, screenArea(), "page")

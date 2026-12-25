@@ -496,4 +496,155 @@ class LogicTest {
         val key = Desk.newKey(context)
         assertTrue(key.length >= 40 && key == Desk.key(context) && key != Desk.newKey(context))
     }
+
+    // ---- Jobs: learning, planning and the graph of agents ----
+
+    private fun tap(label: String, title: String = label, beside: String = "", id: String = "", on: Boolean? = null, oneOf: Boolean = false, down: Boolean = false) =
+        Shown("com.a", label, id, title = title, beside = beside.split(", ").filter { it.isNotEmpty() }, on = on, oneOf = oneOf, down = down)
+    private fun typing(text: String) = Shown("com.a", "", "box", text)
+
+    private val mute = Routine("quiet the group", listOf(tap("Cricket Group Amit: when? 9:01", "Cricket Group", "Mummy, Office Group, Housing Society"), tap("More options", beside = "Back, Video call"), tap("Mute notifications", beside = "Search, Wallpaper"), tap("Always", beside = "8 hours, 1 week, OK"), tap("OK", beside = "8 hours, 1 week")))
+    private val dinner = Routine("dinner order", listOf(tap("Search for restaurants and food", beside = "Food, Biryani"), typing("kadai paneer"), tap("Kadai Paneer Dish", "Kadai Paneer", "Back, Kadai Paneer Thali"), tap("ADD Kadai Paneer", beside = "Back, ADD Garlic Naan"), tap("1 item ₹290 View cart", "1 item", "Back, ADD Garlic Naan")))
+    private val task = Routine("rent task", listOf(tap("Add new task", beside = "My Tasks"), typing("call the bank"), tap("Set date/time", beside = "Add star, Save"), tap("Tomorrow", beside = "Previous month, Today, Next week, Set time"), tap("OK", beside = "Cancel"), tap("Save", beside = "Add star")))
+
+    @Test fun learnerTellsChoicesFromButtons() {
+        val m = Learner.marks("1 group: Cricket Group\n2 button\n3 button\n4 button\n5 button\nGOAL: the group is muted.", mute.steps)
+        assertEquals(setOf(0), m.keys); assertEquals("Cricket Group", m.getValue(0).value); assertEquals("the group is muted", Learner.goal("GOAL: the group is muted."))
+        // The words themselves say that Tomorrow is a day among other days, also when the model missed it or wrote the kind in its own way.
+        listOf("4 button", "4 date/time: Tomorrow", "4 day: Tomorrow").forEach { assertEquals(it, "Tomorrow", Learner.marks("1 button\n2 task: call the bank\n3 button\n$it\n5 button\nGOAL: x", task.steps)[3]?.value) }
+        // A search field and a counter are no choices, whatever the model says.
+        assertEquals(setOf(1), Learner.marks("1 place: Search for restaurants and food\n2 dish: kadai paneer\n5 number: 1 item", dinner.steps).keys)
+        assertTrue(Learner.told(mute, "WhatsApp").startsWith("Name: quiet the group\nApp: WhatsApp\n1 tap \"Cricket Group\" (Amit: when? 9:01); beside it: Mummy, Office Group, Housing Society\n2 tap"))
+        val back = Routines.run { save(context, mute.with(goal = "g", marks = m, rules = "always")); get(context, "Quiet the group")!! }
+        assertEquals("Cricket Group", back.marks!!.getValue(0).value); assertEquals("always", back.rules); assertEquals(listOf("8 hours", "1 week", "OK"), back.steps[3].beside); assertEquals("Cricket Group", back.steps[0].title)
+        Routines.forget(context, "quiet the group")
+    }
+
+    @Test fun wishesLandWhereTheyBelong() {
+        fun plan(r: Routine, answer: String) = JobPlan(r.with(marks = Learner.marks(answer, r.steps)), "App")
+        fun settled(p: JobPlan, answer: String, wish: String, which: String = "NONE", names: Set<String> = emptySet()) = p.settle(p.read(answer, wish), wish, { it.lowercase() in names }) { which }
+        plan(dinner, "2 dish: kadai paneer").let { p ->
+            assertEquals(listOf("butter chicken"), settled(p, "1 dish: butter chicken", "with butter chicken"))
+            // The model repeated the old words, so the wish itself counts.
+            assertEquals(listOf("veg biryani"), settled(p, "1 dish: kadai paneer", "but veg biryani this time"))
+            assertEquals(listOf("Search for restaurants and food", "veg biryani", "veg biryani Dish", "ADD veg biryani", "item View cart"), p.wants(listOf("veg biryani")).map { it.label })
+            assertEquals("dish: veg biryani", p.changes(listOf("veg biryani")))
+        }
+        plan(mute, "1 group: Cricket Group").let { p ->
+            assertEquals(listOf("Housing Society", "1 week"), settled(p, "1 group: Housing Society", "for Housing Society for one week"))
+            assertEquals("1 week", p.wants(listOf("Housing Society", "1 week"))[3].pick); assertEquals(setOf(3), p.found.keys)
+        }
+        plan(task, "2 task: call the bank").let { p ->
+            assertEquals(listOf("call the bank", "Tomorrow"), p.last)
+            assertEquals(listOf("send invoice", "Today"), settled(p, "1 task: send invoice today\n2 day: Tomorrow", "send invoice today"))
+            assertEquals(listOf("book train tickets", "Next week"), settled(p, "1 task: book train tickets next week", "to book train tickets next week"))
+        }
+        val papa = Routine("tell papa", listOf(tap("Papa Reached? 8:02", "Papa", "Amit, Riya"), typing("reached safely"), tap("Send", beside = "Attach")))
+        plan(papa, "1 person: Papa\n2 message: reached safely").let { p ->
+            assertEquals(listOf("Papa", "I will be late"), settled(p, "1 person: Papa\n2 message: late", "that I will be late", which = "2"))
+            assertEquals(listOf("Riya", "happy birthday"), settled(p, "1 person: Papa\n2 message: Riya happy birthday", "but tell Riya happy birthday", names = setOf("riya")))
+            assertEquals(listOf("Papa", "call me back"), settled(p, "1 person: Papa\n2 message: call me back", "saying call me back"))
+        }
+        val film = Routine("movie night", listOf(tap("Kantara 3 UA 9.1", "Kantara 3", "Dune Messiah, Love Letter"), tap("Book tickets", beside = "Trailer"), tap("PVR Forum Mall 10:30 am", "PVR Forum Mall", "Sat, INOX Garuda, Cinepolis Orion"), tap("2", beside = "1, 3, 4")))
+        plan(film, "1 movie: Kantara 3\n3 cinema: PVR Forum Mall\n4 number: 2").let { p -> assertEquals(listOf("Kantara 3", "INOX", "3"), settled(p, "1 movie: INOX\n2 cinema: PVR Forum Mall\n3 number: 3 seats", "at INOX with 3 seats")) }
+    }
+
+    /** A phone made of pages. [go] says which page follows a press, and "" means that nothing happens. */
+    private class ToyPhone(private val pages: Map<String, List<Item>>, private var page: String, private val go: (String, String) -> String) : Phone {
+        val log = ArrayList<String>()
+        override fun look(enough: (List<Item>) -> Boolean) = Look("com.a", pages.getValue(page))
+        override fun press(index: Int): Boolean { val label = pages.getValue(page)[index].label; log += label; go(page, label).let { if (it.isNotEmpty()) page = it }; return true }
+        override fun write(text: String): Boolean { log += "type $text"; go(page, "type").let { if (it.isNotEmpty()) page = it }; return true }
+        override fun enter() { log += "enter" }
+        override fun scroll() { log += "scroll"; go(page, "scroll").let { if (it.isNotEmpty()) page = it } }
+        override fun back() { log += "back" }
+    }
+    private class Friends(private val hand: Boolean = false, private val send: Boolean = true) : Company {
+        val asked = ArrayList<String>()
+        override val stopped = false
+        override fun show(text: String) = Unit
+        override fun allow(label: String): Boolean { asked += label; return send }
+        override fun byHand(what: String): Boolean { asked += what; return hand }
+        override fun think(kind: String): String? = null
+    }
+    private fun items(vararg labels: String) = labels.map { l -> if (l.startsWith("box ")) Item(l.removePrefix("box "), box = true) else Item(l, title = l.substringBefore("  ")) }
+    /** Answers from a list of "agent: part of the question -> answer". */
+    private fun brain(vararg known: Pair<String, String>) = Brain { skill, question, _ -> known.firstOrNull { (k, _) -> k.substringBefore(": ") == skill.title && k.substringAfter(": ") in question }?.second ?: "NONE" }
+    private fun wants(r: Routine, vararg values: String) = JobPlan(r.with(marks = Learner.marks("", r.steps)), "App").let { p -> p.wants(if (values.isEmpty()) p.last else values.toList()) }
+
+    @Test fun jobsRunFromMemory() {
+        val pages = mapOf("home" to items("Food", "Search for restaurants and food", "Biryani"), "search" to items("Back", "box Search"), "found" to items("Back", "box Search", "Butter Chicken Thali Dish", "Butter Chicken Dish"), "menu" to items("Back", "ADD Garlic Naan", "ADD Butter Chicken"), "cart" to items("Back", "2 items ₹580 View cart"), "end" to items("Proceed to pay"))
+        val phone = ToyPhone(pages, "home") { p, l -> when { l.startsWith("Search for") -> "search"; l == "type" -> "found"; p == "found" -> "menu"; l == "ADD Butter Chicken" -> "cart"; "View cart" in l -> "end"; else -> "" } }
+        val end = JobGraph(wants(dinner, "butter chicken"), phone, null, Friends()).run()
+        assertTrue(end.why, end.ok); assertEquals(listOf("Search for restaurants and food", "type butter chicken", "Butter Chicken Dish", "ADD Butter Chicken", "2 items ₹580 View cart"), phone.log)
+    }
+
+    @Test fun jobsFindTheirWayWhenThingsChanged() {
+        val pages = mapOf("ask" to items("Turn on notifications", "Allow", "Not now"), "home" to items("Food", "What are you craving today?", "Biryani"), "search" to items("Back", "box Dishes"), "found" to items("Back", "box Dishes", "Kadai Paneer Dish"), "menu" to items("Back", "ADD Kadai Paneer"), "size" to items("Regular", "Large", "Add item to cart"), "cart" to items("Back", "Go to basket"), "end" to items("Proceed to pay"))
+        val phone = ToyPhone(pages, "ask") { p, l -> when { l == "Not now" -> "home"; l.startsWith("What") -> "search"; l == "type" -> "found"; p == "found" -> "menu"; l == "ADD Kadai Paneer" -> "size"; l == "Add item to cart" -> "cart"; l == "Go to basket" -> "end"; else -> "" } }
+        val end = JobGraph(wants(dinner), phone, brain("Operator: What are you craving" to "1", "Operator: Dishes" to "NONE", "Checker: Other: \"Food\"" to "NO", "Checker: What are you craving" to "YES", "Operator: Go to basket" to "2", "Checker: Go to basket" to "YES", "Operator: Add item to cart" to "NONE", "Helper: Add item to cart" to "3").let { b ->
+            // After "Food" was sent back, it is no longer in the list and the search field is number one.
+            b }, Friends()).run()
+        assertTrue(end.why + phone.log, end.ok); assertFalse("Allow" in phone.log); assertFalse("Food" in phone.log); assertEquals("Go to basket", phone.log.last())
+    }
+
+    @Test fun jobsStayWithinTheRules() {
+        // Paying is never pressed, not even when it was shown under a harmless name.
+        val pay = Routine("a", listOf(tap("Continue"), tap("Next step")))
+        JobGraph(wants(pay), ToyPhone(mapOf("p" to items("Continue"), "q" to items("Place order")), "p") { _, l -> if (l == "Continue") "q" else "" }, brain("Operator: Place order" to "1", "Checker: Place order" to "YES", "Helper: Place order" to "1"), Friends()).run().let { assertFalse(it.ok) }
+        // Sending asks first, and no means no.
+        val send = Routine("b", listOf(typing("hi"), tap("Send")))
+        ToyPhone(mapOf("p" to items("box Message", "Send")), "p") { _, _ -> "" }.let { p -> val f = Friends(send = false); assertFalse(JobGraph(wants(send), p, null, f).run().ok); assertEquals(listOf("Send"), f.asked); assertFalse("Send" in p.log) }
+        // It asks the person when nothing helps, and goes on from there.
+        val metro = Routine("c", listOf(tap("Directions"), tap("Metro"), tap("Start")))
+        fun phone() = ToyPhone(mapOf("p" to items("Directions"), "q" to items("Drive", "Start")), "p") { _, l -> if (l == "Directions") "q" else "" }
+        phone().let { p -> val f = Friends(hand = true); assertTrue(JobGraph(wants(metro), p, null, f).run().ok); assertEquals(listOf("Tap Metro"), f.asked); assertEquals("Start", p.log.last()) }
+        assertFalse(JobGraph(wants(metro), phone(), null, Friends(hand = false)).run().ok)
+        // Muted already, so there is nothing to do. "Unread" has nothing to do with "Mark as read".
+        assertTrue(JobGraph(wants(Routine("d", listOf(tap("Mute notifications")))), ToyPhone(mapOf("p" to items("Search", "Unmute notifications")), "p") { _, _ -> "" }, null, Friends()).run().ok)
+        assertFalse(JobGraph(wants(Routine("e", listOf(tap("Mark as read")))), ToyPhone(mapOf("p" to items("Search", "Unread 3")), "p") { _, _ -> "" }, null, Friends()).run().ok)
+        // A preview that talks about paying is still the chat with Papa.
+        val papa = Routine("f", listOf(tap("Papa Reached? 8:02", "Papa", "Amit, Riya")))
+        ToyPhone(mapOf("p" to items("Amit ok", "Papa please pay the rent 9:10")), "p") { _, _ -> "" }.let { p -> assertTrue(JobGraph(JobPlan(papa.with(marks = mapOf(0 to Mark("person", "Papa"))), "").run { wants(last) }, p, null, Friends()).run().ok); assertEquals(listOf("Papa please pay the rent 9:10"), p.log) }
+        // A switch that is already where it should be is left alone, and lists are scrolled as they were when it was shown.
+        val dark = Routine("g", listOf(tap("Display Dark theme, font size", "Display", down = true), tap("Dark theme", on = true)))
+        ToyPhone(mapOf("p" to items("Wi-Fi", "Apps"), "q" to items("Apps", "Display Brightness"), "r" to listOf(Item("Dark theme", on = true))), "p") { p, l -> if (l == "scroll") "q" else if (p == "q") "r" else "" }.let { p -> assertTrue(JobGraph(wants(dark), p, null, Friends()).run().ok); assertEquals(listOf("scroll", "Display Brightness"), p.log) }
+    }
+
+    @Test fun jobsAreAskedForInManyWays() {
+        val all = listOf(dinner, Routine("quiet the chat", emptyList()))
+        Routines.asked("do dinner order with Butter Chicken", all)!!.let { assertEquals("dinner order", it.routine.name); assertEquals("with Butter Chicken", it.wish) }
+        Routines.asked("please order dinner with masala dosa", all)!!.let { assertEquals("with masala dosa", it.wish) }
+        Routines.asked("Do dinner order for asha@work.com.", all)!!.let { assertEquals("for asha@work.com", it.wish) }
+        assertEquals("", Routines.asked("quiet the chat", all)!!.wish)
+        listOf("order dinner tonight maybe", "dinner orders are expensive", "what is a dinner order", "I did dinner order yesterday").forEach { assertNull(it, Routines.asked(it, all)) }
+        assertTrue(Plans.more.containsMatchIn("do dinner order and then message Paras")); assertFalse(Plans.more.containsMatchIn("do dinner order with thenga chutney"))
+    }
+
+    // ---- Switches and listening ----
+
+    @Test fun switchedOffMeansOff() {
+        assertTrue(Feature.entries.filter { it != Feature.DESK }.all { Features.on(context, it) }); assertFalse(Features.on(context, Feature.DESK))
+        assertFalse("It needs a key first", Features.set(context, Feature.DESK, true))
+        Routines.save(context, dinner)
+        for ((f, said) in listOf(Feature.FILES to "find my aadhaar card", Feature.JOBS to "do dinner order", Feature.JOBS to "is this job good for me", Feature.FEED to "focus for 30 minutes")) {
+            Features.set(context, f, false)
+            val r = Assistant(context).action(said, talking = true)
+            assertTrue("$said: ${r?.say}", r != null && "switched off" in r.say && r.then == null && r.open == null)
+            r!!.options.first { it.yes }.run(); assertTrue(Features.on(context, f))
+            assertFalse(said, "switched off" in Assistant(context).action(said, talking = true)?.say.orEmpty())
+        }
+        Features.set(context, Feature.ADULT, false); assertFalse(Prefs(context).on(Prefs.BLOCK_ADULT)); Features.set(context, Feature.ADULT, true)
+        Features.set(context, Feature.FILES, false); assertEquals("Off", Features.status(context, Feature.FILES)); Features.set(context, Feature.FILES, true)
+        Routines.forget(context, "dinner order")
+    }
+
+    @Test fun listeningSurvivesABadStart() {
+        val busy = android.speech.SpeechRecognizer.ERROR_RECOGNIZER_BUSY; val net = android.speech.SpeechRecognizer.ERROR_NETWORK
+        (0..2).forEach { assertEquals(Hearing.Next.AGAIN, Hearing.next(busy, true, it)); assertEquals(Hearing.Next.AGAIN, Hearing.next(Hearing.SILENT, false, it)) }
+        assertEquals(Hearing.Next.GIVE_UP, Hearing.next(busy, false, 3))
+        assertEquals(Hearing.Next.ONLINE, Hearing.next(android.speech.SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE, true, 0))
+        assertEquals(Hearing.Next.SILENCE, Hearing.next(android.speech.SpeechRecognizer.ERROR_NO_MATCH, true, 0))
+        assertEquals(Hearing.Next.AGAIN, Hearing.next(net, false, 0)); assertEquals(Hearing.Next.GIVE_UP, Hearing.next(net, false, 1))
+    }
 }

@@ -36,6 +36,7 @@ class FeedActivity : Activity() {
         if (packageName == "com.brave.browser") { browser(); return }
         if (packageName == "com.whatsapp") { setContentView(content); chat(); return }
         if (packageName == "com.linkedin.android") { setContentView(content); posts(); return }
+        if (packageName == "in.swiggy.android") { setContentView(content); Food(this, content).start(intent); return }
         val bar = LinearLayout(this)
         fun tab(id: Int, label: String, open: () -> Unit) = bar.addView(TextView(this).apply {
             this.id = id
@@ -69,6 +70,7 @@ class FeedActivity : Activity() {
         setIntent(intent)
         if (packageName == "com.whatsapp") { chat(); return }
         if (packageName == "com.linkedin.android") { posts(); return }
+        if (packageName == "in.swiggy.android") { Food(this, content).start(intent); return }
         results()
         if (packageName == "com.brave.browser") intent.dataString?.let { go(it, intent.getStringExtra("text").orEmpty(), intent.getStringExtra("typed").orEmpty()) }
         intent.getStringExtra("watch")?.let { watch(it) }

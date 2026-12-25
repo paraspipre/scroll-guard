@@ -24,7 +24,7 @@ jobs:
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           P=$(printf '%s' "$MESSAGE" | sed -n 's/^parts: \([a-z ]*\)$/\1/p' | head -1)
-          [ -n "$P" ] || P="app focus instagram youtube x quiz adult pixie talk hands brain takeover lab work team"
+          [ -n "$P" ] || P="app focus instagram youtube x quiz adult pixie talk hands brain takeover lab work team jobs"
           echo "parts=$(printf '%s\n' $P | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
   test:
     needs: plan

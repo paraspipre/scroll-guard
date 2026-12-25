@@ -65,6 +65,19 @@ object Ui {
             setOnClickListener { action() }
         }
 
+    @Suppress("UseSwitchCompatOrMaterialCode")
+    fun switch(context: Context, on: Boolean, changed: (Boolean) -> Unit): android.widget.Switch = android.widget.Switch(context).apply {
+        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+        textSize = 16f
+        setTextColor(TEXT)
+        minHeight = dp(context, 52)
+        switchPadding = dp(context, 16)
+        thumbTintList = ColorStateList(states, intArrayOf(ACCENT, MUTED))
+        trackTintList = ColorStateList(states, intArrayOf(Color.rgb(124, 84, 78), RAISED))
+        isChecked = on
+        setOnCheckedChangeListener { _, checked -> changed(checked) }
+    }
+
     fun column(context: Context): LinearLayout = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
 
     fun full(context: Context, top: Int = 0): LinearLayout.LayoutParams = LinearLayout.LayoutParams(

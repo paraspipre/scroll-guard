@@ -220,7 +220,7 @@ class AboutActivity : PageActivity() {
     }
 
     private fun read(uri: Uri, pdf: Boolean) {
-        if (!TalkModel.ready(this)) return tell("I need my talking model to read files. You can get it on Today.")
+        if (!TalkModel.ready(this)) return tell("I need my talking model to read files. You can get it on the first page.")
         tell("Reading. This can take a minute...")
         scope.launch {
             val pages = withContext(Dispatchers.IO) { runCatching { pages(uri, pdf) }.getOrDefault(emptyList()) }

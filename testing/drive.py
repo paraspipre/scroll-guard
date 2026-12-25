@@ -2,7 +2,7 @@
 import os, re, subprocess, time, xml.etree.ElementTree as ET
 PKG='com.paras.scrollguard'; SVC=f'{PKG}/{PKG}.GuardService'; OUT='results'; os.makedirs(OUT,exist_ok=True)
 IG,YT,X='com.instagram.android','com.google.android.youtube','com.twitter.android'
-BR='com.brave.browser'
+BR='com.brave.browser'; FOOD='in.swiggy.android'
 report=[]
 def adb(*a,timeout=60):
     try: return subprocess.run(['adb',*a],capture_output=True,text=True,timeout=timeout,errors='replace').stdout
@@ -40,6 +40,16 @@ def click(text,tries=9):
         if i>0: sh('input swipe 540 1500 540 900 300')
         time.sleep(1)
     return False
+def feature(name):
+    sh(f'am start -n {PKG}/.MainActivity --activity-clear-task'); time.sleep(2.5); return click(name)
+def flip(name):
+    for i in range(6):
+        for n in ui().iter('node'):
+            if n.get('class')=='android.widget.Switch' and n.get('content-desc')==name:
+                a=list(map(int,re.findall(r'\d+',n.get('bounds'))))
+                if a[3]-a[1]>60: tap((a[0]+a[2])//2,(a[1]+a[3])//2); time.sleep(1.5); return True
+        sh('input swipe 540 1500 540 900 300'); time.sleep(.8)
+    return False
 def has(text): return any(text in (n.get('text') or '') for n in ui().iter('node'))
 def prefs(**kw):
     base={'consent_version':4,'testing':True,'late_night':False,'daily_minutes':300}; base.update(kw)
@@ -48,7 +58,7 @@ def prefs(**kw):
     open('p.xml','w').write(f"<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>{r}</map>")
     adb('push','p.xml','/data/local/tmp/p.xml'); sh('chmod 644 /data/local/tmp/p.xml')
     sh(f'run-as {PKG} sh -c "mkdir -p shared_prefs; cat /data/local/tmp/p.xml > shared_prefs/scrollguard.xml"')
-    for a in (IG,YT,X,BR): sh(f'am force-stop {a}')
+    for a in (IG,YT,X,BR,FOOD): sh(f'am force-stop {a}')
     sh('input keyevent HOME'); clear()
     sh(f'settings put secure enabled_accessibility_services {SVC}'); sh('settings put secure accessibility_enabled 1')
     return wait('service on',20)
@@ -78,16 +88,21 @@ check('model saved',size(M)>3e8,str(size(M)))
 if PART=='app':
     sh(f'am force-stop {PKG}'); sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(2)
     check('model not asked for again',not has('Get the AI model')); shot('05-today-ready')
-    click('Rules'); time.sleep(1); shot('06-rules')
+    sh('input swipe 540 1700 540 700 300'); time.sleep(1); shot('05-home-list')
+    for i,f in enumerate(('Stop doomscrolling','Block adult content','Talk to Pixie','Jobs','Find my files','Scam check','AI server','Lab')):
+        ok=feature(f); time.sleep(1.5); shot(f'06-page-{i}'); t=sh('dumpsys activity activities | grep -m1 topResumedActivity'); check(f'{f} has its own page',ok and 'MainActivity' not in t and PKG in t,t)
+    feature('Stop doomscrolling'); time.sleep(1); check('rules open',click('Rules')); time.sleep(1.5); shot('06-rules')
     for i in range(3): sh('input swipe 540 1700 540 500 300'); time.sleep(.8); shot(f'07-rules-{i}')
-    click('Saved',2); time.sleep(1); shot('08-saved')
-    click('Today',2); click('Add widget to home screen'); time.sleep(3); shot('09-widget-dialog')
+    feature('Stop doomscrolling'); time.sleep(1); check('saved posts open',click('Saved posts')); time.sleep(1.5); shot('08-saved')
+    sh(f'am start -n {PKG}/.MainActivity --activity-clear-task'); time.sleep(2); check('switch: Scam check goes off',flip('Scam check') and 'feature SCAM on=false' in log()+sh('run-as '+PKG+' cat shared_prefs/scrollguard.xml') or 'feature_scam" value="false' in sh('run-as '+PKG+' cat shared_prefs/scrollguard.xml')); shot('08-switched')
+    feature('Scam check'); time.sleep(1.5); shot('08-off-page'); check('switch: the page says so',has('This is switched off')); check('switch: on again',click('Switch it on')); time.sleep(1.5); check('switch: the page is back',has('What did they say?'))
+    sh(f'am start -n {PKG}/.MainActivity --es tab SETTINGS --activity-clear-task'); time.sleep(2); click('Add widget to home screen'); time.sleep(3); shot('09-widget-dialog')
     if not (click('Add to home screen',2) or click('Add automatically',1)): click('Add',1)
     time.sleep(3); sh('input keyevent HOME'); time.sleep(3); shot('10-widget')
     sh(f'am start -n {PKG}/.VoiceActivity'); time.sleep(3); shot('11-voice-permission'); sh('input keyevent BACK'); sh(f'pm grant {PKG} android.permission.RECORD_AUDIO')
     sh(f'am force-stop {PKG}'); sh(f'am start -n {PKG}/.VoiceActivity'); time.sleep(4); shot('12-voice'); sh('input keyevent BACK')
     # Keep the model through a reinstall: save a copy, lose the model, choose the copy
-    sh(f'am start -n {PKG}/.MainActivity --es tab RULES --activity-clear-task'); time.sleep(2); check('save a copy button',click('Save a copy to Downloads',12))
+    sh(f'am start -n {PKG}/.MainActivity --es tab SETTINGS --activity-clear-task'); time.sleep(2); check('save a copy button',click('Save the feed model to Downloads',12))
     c='/sdcard/Download/PixieAI-model.litertlm'; end=time.time()+60
     while time.time()<end and '347251840' not in sh(f'stat -c %s {c}'): time.sleep(2)
     check('copy is in Downloads','347251840' in sh(f'stat -c %s {c}')); time.sleep(2)
@@ -97,14 +112,15 @@ if PART=='app':
     while time.time()<end and size(M)!=347251840: time.sleep(2)
     check('chosen file works',size(M)==347251840,str(size(M)))
     for name in ('Your week','Buddy','Scam check','Setup guide','Privacy','Plans','Report a problem'):
-        sh(f'am start -n {PKG}/.MainActivity --es tab MORE --activity-clear-task'); time.sleep(2)
+        if name in ('Your week','Buddy'): feature('Stop doomscrolling'); time.sleep(1.5)
+        else: sh(f'am start -n {PKG}/.MainActivity{"" if name=="Scam check" else " --es tab SETTINGS"} --activity-clear-task'); time.sleep(2)
         click(name); time.sleep(2.5); shot('13-'+name.lower().replace(' ','-'))
         check(f'{name} opens','MainActivity' not in sh('dumpsys activity activities | grep -m1 topResumedActivity') and PKG in sh('dumpsys activity activities | grep -m1 topResumedActivity'))
     sh('am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "KYC-expired-share-OTP" -n '+PKG+'/.ScamActivity --activity-clear-task'); time.sleep(2.5); shot('14-scam-found'); check('scam: shared message flagged',has('Fake KYC'))
     sh(f'pm grant {PKG} android.permission.POST_NOTIFICATIONS'); sh(f'cmd role add-role-holder android.app.role.CALL_SCREENING {PKG}'); sh('input keyevent HOME')
     adb('emu','gsm','call','5551234567'); time.sleep(5); shot('15-call'); adb('emu','gsm','cancel','5551234567')
     check('unknown caller warning','Unknown caller' in sh('dumpsys notification --noredact | grep -i "unknown caller" | head -3'))
-    sh(f'am start -n {PKG}/.MainActivity --es tab MORE --activity-clear-task'); time.sleep(2.5); shot('16-more')
+    sh(f'am start -n {PKG}/.MainActivity --es tab SETTINGS --activity-clear-task'); time.sleep(2.5); shot('16-settings')
     allcrash+=crashes()
 
 if PART=='app':
@@ -249,9 +265,8 @@ if PART=='pixie':
     sh(f'am start -n {PKG}/.MainActivity --activity-clear-task'); time.sleep(2); click('Download 2.6 GB'); end=time.time()+420
     while time.time()<end and not size(M): time.sleep(5)
     check('model saved',size(M)==2588147712)
-    def pix(): sh(f'am start -n {PKG}/.MainActivity --es tab MORE --activity-clear-task'); time.sleep(2); return click(REALNAME)
-    REALNAME='Pixie'
-    sh(f'settings delete secure enabled_accessibility_services'); check('Pixie page opens',pix()); time.sleep(1.5); shot('80-pixie')
+    def pix(): return feature('Talk to Pixie')
+    sh(f'settings delete secure enabled_accessibility_services'); check('Pixie page opens',pix()); time.sleep(1.5); shot('80-pixie'); check('files page opens',feature('Find my files')); time.sleep(1.5); shot('80-files')
     check('asks for photos',click('Allow reading photos')); time.sleep(2); shot('81-permission')
     check('allowed',click('Allow all',3) or click('ALLOW ALL',2) or click('Allow',2)); r=wait(r'finder done \((\d+), (\d+)\)',700); print('seconds for each picture',[round(int(x)/1000) for x in re.findall(r'look ms=(\d+)',log())],re.findall(r'notes (.*)',log()),flush=True); shot('81-read'); check('all pictures read',bool(r) and r[0]==r[1] and int(r[0])>=4,str(r))
     click('Choose a folder'); time.sleep(3); shot('82-folder'); ok=click('Use this folder',4); time.sleep(2); clear(); ok=ok and click('Allow',4); r=wait(r'finder done \((\d+), (\d+)\)',300); check('folder read too',ok and bool(r) and r[0]==r[1],str(r))
@@ -270,7 +285,7 @@ if PART=='pixie':
     sh('input keyevent HOME'); r,top=say('search for cricket score'); check('searches the web','google.com/search?q=cricket' in r,r)
     sh('input keyevent HOME'); r,top=say('search sexy video'); check('refuses an adult search','not allowed' in r,r)
     sh('input keyevent HOME'); r,top=say('delete my photos'); check('refuses to delete','never delete' in r,r)
-    pix(); ok=click('Tell me about you') or click('About me'); time.sleep(2); clear(); ok=ok and click('Read my resume (PDF)'); time.sleep(4); shot('86-pick'); ok=ok and (click('asha-resume.pdf',3) or (click('Documents',2) and click('asha-resume.pdf',3))); r=wait(r'resume read (\d+) letters',240); time.sleep(75); shot('87-resume'); check('reads a resume into facts',ok and bool(r) and has('Asha') or has('ASHA'),str(ok)+str(r))
+    feature('Jobs'); time.sleep(1.5); ok=click('Tell me about you') or click('About me'); time.sleep(2); clear(); ok=ok and click('Read my resume (PDF)'); time.sleep(4); shot('86-pick'); ok=ok and (click('asha-resume.pdf',3) or (click('Documents',2) and click('asha-resume.pdf',3))); r=wait(r'resume read (\d+) letters',240); time.sleep(75); shot('87-resume'); check('reads a resume into facts',ok and bool(r) and has('Asha') or has('ASHA'),str(ok)+str(r))
     after=sums(); names=lambda s: {l.split()[1]:l.split()[0] for l in s.splitlines() if len(l.split())==2}; b,a=names(before),names(after); own={k:v for k,v in b.items() if '/.thumbnails/' not in k}
     print('BEFORE',b,'AFTER',a); check('no file changed or deleted',len(own)>=5 and all(a.get(k)==v for k,v in own.items()),str([k for k in set(a)^set(b)])[:300])
     # The wake phrase, from recorded speech instead of a microphone
@@ -279,7 +294,7 @@ if PART=='pixie':
     ex=f'/sdcard/Android/data/{PKG}/files'; sh(f'mkdir -p {ex}'); adb('push','talk.pcm',f'{ex}/wake_test.pcm')
     clear(); pix(); time.sleep(1); check('wake: turn on',click('Turn on')); l=wait('wake (listening)',150); shot('85-wake'); time.sleep(25); check('wake: ordinary talk does not wake it',bool(l) and 'wake heard' not in log(),str(re.findall('wake .*',log())))
     adb('push','call.pcm',f'{ex}/wake_test.pcm'); sh('input keyevent HOME'); sh('input keyevent POWER'); time.sleep(3); clear(); sh('input keyevent WAKEUP'); sh('wm dismiss-keyguard'); h=wait('wake (heard)',40); time.sleep(3); top=sh(TOP); shot('86-woken'); check('wake: hears its name',bool(h),str(re.findall('wake .*',log()))); check('wake: popup opens over the home screen','VoiceActivity' in top,top)
-if PART in ('brain','takeover','lab','work','team'):
+if PART in ('brain','takeover','lab','work','team','jobs'):
     TOP='dumpsys activity activities | grep -m1 topResumedActivity'; T='gemma-4-e2b-talk.litertlm'
     prefs()
     for name,num in (('Pixel','98765 43210'),('Paras Pipre','+91 91234 56789'),('Mummy','9000000001')):
@@ -326,14 +341,47 @@ if PART in ('brain','takeover','lab','work','team'):
             time.sleep(1)
         shot('66-send'); r=wait(r'(mission step 2 .*)',5); check('team: sends the price',bool(r) and 'ok=true' in r and '₹' in str(wait(r'sent (\[.*)',3)),str(r)); r=wait(r'(mission step 3 .*)',30); check('team: sets the reminder',bool(r) and 'ok=true' in r and 'reminder 21:00' in log(),str(r)); time.sleep(5); shot('67-end')
         r=mission('research how solar panels work',r'mission button \[Stop\] (\d+) (\d+)',60); time.sleep(6); r=re.findall(r'mission button \[Stop\] (\d+) (\d+)',log()); tap(*r[-1]) if r else None; check('team: can be stopped',bool(wait(r'(mission stopped)',10))); time.sleep(8); check('team: stays stopped','mission step 1' not in log()); shot('68-stopped'); open(f'{OUT}/log-team.txt','w').write(log())
+    if PART=='jobs':
+        def start(name):
+            feature('Jobs'); time.sleep(1.5); shot('70-jobs')
+            for i in range(8):
+                box=[n for n in ui().iter('node') if n.get('class')=='android.widget.EditText' and 'Name, for example' in (n.get('text') or n.get('hint') or '')]
+                go=[n for n in ui().iter('node') if n.get('text')=='Start showing']
+                if box and go: break
+                sh('input swipe 540 1500 540 1000 300'); time.sleep(.8)
+            if not (box and go): return None
+            mid=lambda n: (lambda a: ((a[0]+a[2])//2,(a[1]+a[3])//2))(list(map(int,re.findall(r'\d+',n.get('bounds')))))
+            tap(*mid(box[0])); time.sleep(1.5); sh("input text '"+name.replace(' ','%s')+"'"); time.sleep(1); sh('input keyevent BACK'); time.sleep(1.5)
+            go=[n for n in ui().iter('node') if n.get('text')=='Start showing']; shot('70-named')
+            # Reading the screen for a test pauses every accessibility service, so the guard needs a moment to come back.
+            time.sleep(7); clear(); tap(*mid(go[0])) if go else None
+            return wait(r'(teaching)',8)
+        def food(label,secs=12):
+            m=wait(r'food button \['+re.escape(label)+r'\] (\d+) (\d+)',secs)
+            if m: time.sleep(1.6); tap(*m); time.sleep(1.2)
+            return bool(m)
+        def do(t,secs=420):
+            clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say '{t}'"); r=wait(r'job end ok=(\w+)',secs); L=log(); print('DO',t,'\n'.join(re.findall(r'(?:job|learned|quick ms|food pressed|food cart|confirm|reply|error).*',L))[:3500],flush=True); return r=='true',(re.findall(r'food cart \[(.*?)\]',L) or [''])[-1],L
+        check('jobs: start showing',bool(start('dinner order'))); b=wait(r'button \[Done\] (\d+) (\d+)',8); check('jobs: watching bar',bool(b)); shot('71-watching')
+        sh(f'am start -n {FOOD}/fakefeed.FeedActivity'); time.sleep(2)
+        ok=food('Search for restaurants and food'); sh("input text 'kadai%spaneer'"); time.sleep(1.5); ok=food('Kadai Paneer Dish') and ok; ok=food('ADD Kadai Paneer') and ok; ok=food('1 item ₹290 View cart') and ok; check('jobs: shown by hand',ok); print('\n'.join(re.findall('watched.*',log())),flush=True)
+        clear(); tap(*b) if b else None; r=wait(r'taught (\d+) steps',8); check('jobs: noted every step',r=='5',str(r)); shot('72-taught'); r=wait(r'learned (\[.*)',200); time.sleep(3); shot('73-understood'); check('jobs: understands what was a choice',bool(r) and 'kadai paneer' in r.lower(),str(r))
+        sh('input swipe 540 1700 540 700 300'); time.sleep(1); shot('74-steps'); home()
+        good,cart,L=do('do dinner order'); shot('75-again'); check('jobs: does it again',good and cart=='Kadai Paneer',cart); check('jobs: from memory, without thinking','quick ms' not in L); home()
+        good,cart,L=do('do dinner order with butter chicken'); shot('76-wish'); check('jobs: does it with a wish',good and cart=='Butter Chicken',cart); home()
+        sh(f'am start -n {FOOD}/fakefeed.FeedActivity --ez changed true'); time.sleep(2); home()
+        good,cart,L=do('do dinner order but masala dosa this time',600); shot('77-changed'); check('jobs: finds its way when everything looks different',good and cart=='Masala Dosa',cart); check('jobs: allows nothing by itself','food allowed' not in L); open(f'{OUT}/log-jobs.txt','w').write(L); home()
+        check('jobs: never pays','PAID' not in log())
+        r=say('do dinner order and then message Paras that food is coming',r'(mission plan .*)',200); time.sleep(2); shot('78-team'); check('jobs: works inside a bigger job','Do "dinner order"' in r and 'Message Paras' in r,r); home()
+        sh(f'am start -n {PKG}/.MainActivity --activity-clear-task'); time.sleep(2.5); check('jobs: switch off',flip('Jobs')); shot('79-off'); time.sleep(7); r=say('do dinner order'); shot('79-off-said'); check('jobs: off means off','switched off' in r and 'job end' not in log(),r); r=say('switch it on'); check('jobs: on again by voice',"It's on" in r or 'on.' in r,r)
     if PART=='work':
         FACTS='Name: Asha Rao&#10;Email: asha.rao@example.com&#10;Phone: 9000000001&#10;City: Pune&#10;Current role: Data Analyst at Nimbus Retail since June 2024&#10;Total experience: 2 years&#10;Skills: Python 3 years, SQL 3 years, PySpark 1 year, machine learning 2 years&#10;Education: B.Tech in Computer Science, 2023&#10;Notice period: 60 days&#10;Relocation: willing to move to Bangalore or Hyderabad, not abroad&#10;Looking for: Data Scientist or ML Engineer jobs, hybrid or remote, at most 4 years of experience asked'
         import json as J
         W='com.whatsapp'; LI='com.linkedin.android'; st=lambda a,l='',i='',**k: dict(app=a,label=l,id=i,**k)
         RT=[dict(name='team note',steps=[st(W,i='entry',typed='see you at 5'),st(W,'Send','send')]),dict(name='hush',steps=[st(W,'Silence this chat')]),dict(name='job check',steps=[st(LI,'Senior ML Architect'),st(LI,ai='judge'),st(LI,'Easy Apply')])]
         prefs(about_me=FACTS,routines=J.dumps(RT).replace('"','&quot;'))
-        clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'do team note with see you at 7'"); b=wait(r'button \[Send\] (\d+) (\d+)',120); shot('45-words'); tap(*b) if b else None; r=wait(r'sent (\[.*)',10); check('teach: changes the words',bool(r) and '7' in r,str(r)+str(re.findall('new words.*',log())))
-        home(); clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'do hush'"); r=wait(r'(muted)',120); check('teach: finds a renamed button',bool(r),str(re.findall('recovery.*|hands .*',log())))
+        clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'do team note with see you at 7'"); b=wait(r'button \[Send\] (\d+) (\d+)',120); shot('45-words'); tap(*b) if b else None; r=wait(r'sent (\[.*)',10); check('teach: changes the words',bool(r) and '7' in r,str(r)+str(re.findall('job .*',log())))
+        home(); clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'do hush'"); r=wait(r'(muted)',120); check('teach: finds a renamed button',bool(r),str(re.findall('job .*|hands .*',log())))
         home(); clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'do job check'"); r=wait(r'(hands \[I stopped here.*)',150); time.sleep(1); shot('46-decides'); check('teach: decides on its own',bool(r) and 'form fields' not in log(),str(r)+str(re.findall('banner.*',log())[-4:]))
         home()
         WA="am start -n com.whatsapp/fakefeed.FeedActivity -a android.intent.action.VIEW -d 'whatsapp://send?phone=911234567890&talk=1'"
@@ -355,7 +403,7 @@ if PART in ('brain','takeover','lab','work','team'):
         check('work: asked only what it could not know',[q for q in asked if 'salary' not in q.lower()]==[] and len(asked)==1,str(asked)); check('work: skipped the scam and the senior job',len(re.findall(r'job \[.*Skipped',L))>=2,str(re.findall(r'job \[.*',L)))
     if PART=='lab':
         def tryit(title):
-            sh(f'am start -n {PKG}/.MainActivity --es tab LAB --activity-clear-task'); time.sleep(2)
+            sh(f'am start -n {PKG}/.MainActivity --activity-clear-task'); time.sleep(2); click('Lab'); time.sleep(1.5)
             for i in range(14):
                 for n in ui().iter('node'):
                     if (n.get('content-desc') or '')=='Try '+title:
@@ -370,7 +418,7 @@ if PART in ('brain','takeover','lab','work','team'):
             return False
         adb('push','receipt.jpg','/sdcard/Pictures/'); adb('push','voice.wav',f'/sdcard/Android/data/{PKG}/files/lab_voice.wav')
         sh('content call --method scan_volume --uri content://media --arg external_primary'); time.sleep(4)
-        sh(f'am start -n {PKG}/.MainActivity --es tab LAB --activity-clear-task'); time.sleep(2); shot('50-lab')
+        feature('Lab'); time.sleep(1.5); shot('50-lab')
         def choose():
             check('lab: choose a picture',click('Choose a picture')); time.sleep(5); shot('51-picker')
             for n in ui().iter('node'):
@@ -387,15 +435,6 @@ if PART in ('brain','takeover','lab','work','team'):
         tryit('Fix my message'); clear(); field('send me the report now you are always late'); clear(); check('lab: polite button',click('Polite')); r=lab(); shot('55-rewrite'); check('lab: rewrites','problem=null' in r and 'report' in r.lower(),r)
         tryit('Text to calendar'); field('dinner with Neha tomorrow at 8 pm at Toit'); clear(); click('Find the event'); r=lab(); time.sleep(3); shot('56-calendar'); check('lab: finds the event','T20:00' in r and 'Neha' in r,r)
         sh(f"am start -n {BR}/fakefeed.FeedActivity -a android.intent.action.VIEW -d https://example.com/plan --es text 'Your free trial ends today.|From tomorrow you pay 499 rupees every week.|Cancel at least two days before the end of the trial.'"); time.sleep(3); clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'explain this screen'"); r=lab(260); shot('57-screen'); check('lab: explains the screen','problem=null' in r and ('499' in r or 'trial' in r.lower()),r)
-        # Teach a job once, then ask for it by name
-        tryit('Teach Pixie'); field('quiet the chat'); clear(); 
-        s=[n for n in ui().iter('node') if n.get('text')=='Start']; a=list(map(int,re.findall(r'\d+',s[0].get('bounds')))) if s else [0,0,0,0]
-        # Reading the screen for a test pauses every accessibility service, so the guard needs a moment to come back.
-        time.sleep(6); clear(); tap((a[0]+a[2])//2,(a[1]+a[3])//2); check('teach: start',bool(wait(r'(teaching)',8))); b=wait(r'button \[Done\] (\d+) (\d+)',8); check('teach: watching bar',bool(b)); shot('58-watching')
-        sh(f"am start -n com.whatsapp/fakefeed.FeedActivity -a android.intent.action.VIEW -d 'whatsapp://send?phone=911234567890'"); time.sleep(5)
-        tap(200,630)
-        time.sleep(2); print(re.findall('watched.*',log())); tap(*b) if b else None; r=wait(r'taught (\d+) steps',8); time.sleep(2); shot('59-taught'); check('teach: noted the tap',r=='1',str(r))
-        sh('input keyevent HOME'); clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'do quiet the chat'"); r=wait(r'(muted)',30); L=log(); shot('49-repeated'); check('teach: repeats it by name',bool(r),L[-400:])
 if PART=='talk':
     prefs(); sh(f'pm grant {PKG} android.permission.RECORD_AUDIO')
     TOP='dumpsys activity activities | grep -m1 topResumedActivity'; T='gemma-4-e2b-talk.litertlm'
@@ -406,7 +445,8 @@ if PART=='talk':
     while time.time()<end and not size(T): time.sleep(5)
     shot('91-talk-saved'); check('talk: model saved',size(T)==2588147712,str(size(T))); check('small model still there',size(M)==347251840)
     def talk(t,secs=90): clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say '{t}'"); r=wait(r'(talk answer \[.*|talk action \[.*|reply \[.*)',secs); time.sleep(1); print('YOU',t,'\n ->',r,flush=True); return r or ''
-    sh(f'am start -n {PKG}/.MainActivity --es tab MORE --activity-clear-task'); time.sleep(2); click('Pixie'); time.sleep(1.5); clear(); check('talk: Talk to Pixie button',click('Talk to Pixie')); w=wait(r'talk on (\w+) works=true',150); check('talk: starts',bool(w),str(re.findall('talk .*',log())))
+    sh(f'settings put secure voice_recognition_service {BR}/fakefeed.Ears'); sh(f'pm grant {BR} android.permission.RECORD_AUDIO')
+    feature('Talk to Pixie'); time.sleep(1.5); clear(); check('talk: Talk to Pixie button',click('Talk to Pixie')); h=wait(r'ears heard (\[.*)',40); print('\n'.join(re.findall(r'(?:ears|listening|talk).*',log())),flush=True); check('talk: hears the first sentence, although the speech service fails twice',bool(h) and 'offline=true' not in log(),str(re.findall('ears.*|listening error.*',log()))); check('talk: listens before the model is ready','works=true' not in log().split('ears heard')[0]); r=wait(r'(talk answer \[.*)',240); check('talk: answers what was said while it woke up',bool(r) and len(r)>30,str(r)); w=wait(r'talk on (\w+) works=true',150); check('talk: starts',bool(w),str(re.findall('talk .*',log())))
     time.sleep(4); shot('92-talk'); check('talk: opens full screen','TalkActivity' in sh(TOP),sh(TOP))
     r=talk('My name is Rahul and I had a bad day at work'); check('talk: answers','talk answer' in r and len(r)>40 and not re.search('[\u0900-\u097f]',r),r)
     sh('cmd thermalservice override-status 2'); print('HEAT',re.findall('Thermal Status: .*',sh('dumpsys thermalservice'))[:1])

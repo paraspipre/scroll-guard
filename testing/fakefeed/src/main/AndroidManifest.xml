@@ -14,5 +14,8 @@
                 <data android:scheme="whatsapp" />
             </intent-filter>
         </activity>
+        <service android:name="fakefeed.Ears" android:exported="true" android:permission="android.permission.RECORD_AUDIO">
+            <intent-filter><action android:name="android.speech.RecognitionService" /></intent-filter>
+        </service>
     </application>
 </manifest>

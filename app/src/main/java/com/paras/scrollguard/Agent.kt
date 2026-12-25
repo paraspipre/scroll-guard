@@ -4,8 +4,8 @@ import android.content.Context
 import android.content.Intent
 import kotlinx.coroutines.runBlocking
 
-/** One thing on the screen that can be pressed, written into or read. */
-class Item(val label: String, val box: Boolean = false, val filled: String = "", val on: Boolean? = null) {
+/** One thing on the screen that can be pressed, written into or read. [title] is the first text on a row, and [id] is the app's own name for it. */
+class Item(val label: String, val box: Boolean = false, val filled: String = "", val on: Boolean? = null, val title: String = label, val id: String = "") {
     fun line(n: Int) = when {
         box -> "$n box \"$label\" (${filled.ifEmpty { "empty" }})"
         on != null -> "$n switch \"$label\" (${if (on) "on" else "off"})"

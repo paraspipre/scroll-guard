@@ -67,7 +67,7 @@ open class Download(private val url: () -> String, private val bytes: () -> Long
                 }
                 return if (part.renameTo(model)) "" else "The model downloaded but could not be saved. Check your free space."
             } catch (e: WrongFile) {
-                return "The file on the server has changed, so I didn't download it. Check for new rules in More, then try again."
+                return "The file on the server has changed, so I didn't download it. Check for new rules in Settings, then try again."
             } catch (e: ServerRefused) {
                 return "The server refused the download (code ${e.code}). Try the browser instead."
             } catch (e: IOException) {

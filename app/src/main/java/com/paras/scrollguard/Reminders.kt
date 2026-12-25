@@ -55,12 +55,12 @@ class ReminderReceiver : BroadcastReceiver() {
         when (intent.action) {
             "protection" -> Reminders.notify(context, 1, "Turn Play Protect back on", "If you paused it to install Pixie AI, switch scanning on again.", Intent(context, GuideActivity::class.java))
             "weekly" -> {
-                Reminders.notify(context, 2, "Your week is ready", "See what you skipped and learned.", Intent(context, RecapActivity::class.java))
+                if (Features.on(context, Feature.FEED)) Reminders.notify(context, 2, "Your week is ready", "See what you skipped and learned.", Intent(context, RecapActivity::class.java))
                 Reminders.weekly(context)
             }
             Intent.ACTION_BOOT_COMPLETED -> {
                 Reminders.weekly(context)
-                if (Prefs(context).sp.getBoolean(WakeService.KEY, false)) WakeService.askToOpen(context)
+                if (Prefs(context).sp.getBoolean(WakeService.KEY, false) && Features.on(context, Feature.PIXIE)) WakeService.askToOpen(context)
             }
         }
     }
@@ -70,7 +70,7 @@ class ReminderReceiver : BroadcastReceiver() {
 class CallWarning : CallScreeningService() {
     override fun onScreenCall(details: Call.Details) {
         respondToCall(details, CallResponse.Builder().build())
-        if (details.callDirection != Call.Details.DIRECTION_INCOMING) return
+        if (details.callDirection != Call.Details.DIRECTION_INCOMING || !Features.on(this, Feature.SCAM)) return
         Reminders.notify(this, 3, "Unknown caller", "Never share an OTP or PIN. Police never arrest anyone on a call. Unsure? Hang up and tap here.", Intent(this, ScamActivity::class.java))
     }
 }

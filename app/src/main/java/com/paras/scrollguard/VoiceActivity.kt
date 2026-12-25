@@ -6,8 +6,6 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.speech.RecognitionListener
-import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.view.Window
@@ -17,15 +15,16 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 
 /** A small popup: it listens once, does what was asked, answers aloud and closes. */
-class VoiceActivity : ComponentActivity(), RecognitionListener {
-    private lateinit var heard: TextView
+class VoiceActivity : ComponentActivity(), Listener {
+    private lateinit var headline: TextView
     private lateinit var reply: TextView
     private lateinit var again: TextView
     private lateinit var list: LinearLayout
-    private var recognizer: SpeechRecognizer? = null
-    private var onDevice = false
+    private val hearing by lazy { Hearing(this, this) }
     private var speech: TextToSpeech? = null
     private var speechReady = false
+    private var speechKnown = false
+    private var unsaid: Pair<String, String>? = null
     private val handler = Handler(Looper.getMainLooper())
     private val close = Runnable { finish() }
     private var pending: List<Option> = emptyList()
@@ -44,7 +43,7 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
         requestWindowFeature(Window.FEATURE_NO_TITLE)
         super.onCreate(savedInstanceState)
         val pad = Ui.dp(this, 24)
-        heard = Ui.text(this, "", 26f, bold = true)
+        headline = Ui.text(this, "", 26f, bold = true)
         reply = Ui.text(this, "", 17f, Ui.MUTED)
         list = Ui.column(this)
         again = Ui.button(this, "Talk again", primary = true) { start() }
@@ -53,21 +52,28 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
             minimumWidth = Ui.dp(this@VoiceActivity, 320)
             background = Ui.shape(this@VoiceActivity, Ui.CARD, 28)
             setPadding(pad, pad, pad, pad)
-            addView(heard, Ui.full(this@VoiceActivity))
+            addView(headline, Ui.full(this@VoiceActivity))
             addView(reply, Ui.full(this@VoiceActivity, 10))
             addView(list, Ui.full(this@VoiceActivity))
             addView(again, Ui.full(this@VoiceActivity, 22))
         })
-        speech = TextToSpeech(this) { status -> speechReady = status == TextToSpeech.SUCCESS }
+        speech = TextToSpeech(this) { status -> handler.post { speechKnown = true; speechReady = status == TextToSpeech.SUCCESS; unsaid?.let { (text, id) -> unsaid = null; if (speechReady) speak(text, id) else spoken(id) } } }
         speech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) { handler.removeCallbacks(close) }
-            override fun onDone(utteranceId: String?) { if (utteranceId == "reply") handler.postDelayed(close, 1200); if (utteranceId == "ask") handler.post { if (pending.isNotEmpty() && !isFinishing) listen(keep = true) } }
+            override fun onDone(utteranceId: String?) = spoken(utteranceId)
             @Deprecated("Required by Android")
             override fun onError(utteranceId: String?) { handler.postDelayed(close, 3000) }
         })
         if (!Prefs(this).consented) {
             startActivity(Intent(this, MainActivity::class.java))
             finish()
+            return
+        }
+        if (!Features.on(this, Feature.PIXIE)) {
+            headline.text = "${Config.assistantName} is switched off"
+            reply.text = "Switch it on to talk to me."
+            again.text = "Switch it on"
+            again.setOnClickListener { Features.set(this, Feature.PIXIE, true); again.text = "Talk again"; again.setOnClickListener { start() }; start() }
             return
         }
         WakeService.pause()
@@ -80,6 +86,7 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (!Features.on(this, Feature.PIXIE)) return
         val typed = intent.getStringExtra("say")
         if (Trace.on && typed != null) answer(typed) else start()
     }
@@ -89,52 +96,46 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
         speech?.stop()
         pending = emptyList()
         list.removeAllViews()
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            onDevice = SpeechRecognizer.isOnDeviceRecognitionAvailable(this)
-            listen()
-        } else {
-            onDevice = SpeechRecognizer.isOnDeviceRecognitionAvailable(this)
-            askForMic.launch(Manifest.permission.RECORD_AUDIO)
-        }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) listen() else askForMic.launch(Manifest.permission.RECORD_AUDIO)
     }
 
     /** With [keep], the question stays on screen while listening for its answer. */
     private fun listen(keep: Boolean = false) {
-        recognizer?.destroy()
-        if (!onDevice && !SpeechRecognizer.isRecognitionAvailable(this)) {
-            heard.text = "No speech service found"
-            reply.text = "Install or enable Speech Services by Google, then try again."
-            return
-        }
         if (!keep) {
-            heard.text = "Listening..."
+            headline.text = "Listening..."
             reply.text = "Try: find my Aadhaar card, or message hi to Rahul"
         }
-        recognizer = (if (onDevice) SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
-        else SpeechRecognizer.createSpeechRecognizer(this)).apply {
-            setRecognitionListener(this@VoiceActivity)
-            startListening(Ears.intent(this@VoiceActivity))
-        }
+        hearing.start()
     }
 
-    private fun words(results: Bundle?): String =
-        results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+    override fun words(soFar: String) { headline.text = soFar }
+    override fun heard(said: String) = answer(said)
+    override fun silence() = missed("Tap Talk again and speak after it says Listening.")
+    override fun failed(why: String) = missed(why)
 
-    override fun onPartialResults(partialResults: Bundle?) {
-        words(partialResults).takeIf { it.isNotEmpty() }?.let { heard.text = it }
+    private fun missed(why: String) {
+        // The buttons still work.
+        if (pending.isNotEmpty()) return
+        headline.text = "I didn't catch that"
+        reply.text = why
     }
 
-    override fun onResults(results: Bundle?) {
-        val said = Ears.best(this, Ears.all(results))
-        if (said.isEmpty()) { onError(SpeechRecognizer.ERROR_NO_MATCH); return }
-        answer(said)
+    private fun speak(text: String, id: String) {
+        if (speechReady) speech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) else if (speechKnown) spoken(id) else unsaid = text to id
+    }
+
+    /** Runs once something was said, or straight away if this phone has no voice. */
+    private fun spoken(id: String?) {
+        if (id == "reply") handler.postDelayed(close, 1200)
+        if (id == "ask") handler.post { if (pending.isNotEmpty() && !isFinishing) listen(keep = true) }
     }
 
     /** Looking through files can take a moment, so it happens off the main thread. */
     private fun answer(said: String) {
         handler.removeCallbacks(close)
         speech?.stop()
-        heard.text = said
+        hearing.stop()
+        headline.text = said
         reply.text = "One moment..."
         list.removeAllViews()
         val chosen = pending.takeIf { it.isNotEmpty() }?.let { Answers.pick(said, it) }
@@ -192,14 +193,14 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
         result.choices.forEach { found -> list.addView(FoundRow.of(this, found) { go(Finder.view(found)); handler.postDelayed(close, 500) }, Ui.full(this, 10)) }
         if (result.needs.isNotEmpty()) {
             list.addView(Ui.button(this, "Allow", primary = true) { askFor.launch(result.needs.toTypedArray()) }, Ui.full(this, 14))
-            if (speechReady) speech?.speak(result.say, TextToSpeech.QUEUE_FLUSH, null, "list")
+            speak(result.say, "list")
             return
         }
         if (result.options.isNotEmpty()) {
             pending = result.options
             result.options.forEach { o -> list.addView(Ui.button(this, o.label, primary = o.yes) { answer(o.label) }, Ui.full(this, 10)) }
             // Listens for the answer once the question has been spoken.
-            if (speechReady) speech?.speak(result.say, TextToSpeech.QUEUE_FLUSH, null, "ask")
+            speak(result.say, "ask")
             return
         }
         if (result.then != null && result.open == null) {
@@ -210,7 +211,7 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
         }
         // A list waits for a tap.
         if (result.choices.isEmpty() && !result.stay) handler.postDelayed(close, if (result.open != null) 2500 else 6000)
-        if (speechReady) speech?.speak(result.say, TextToSpeech.QUEUE_FLUSH, null, if (result.choices.isEmpty() && !result.stay) "reply" else "list")
+        speak(result.say, if (result.choices.isEmpty() && !result.stay) "reply" else "list")
         result.open?.let(::go)
         result.then?.let { GuardService.current?.perform(it) }
     }
@@ -219,30 +220,9 @@ class VoiceActivity : ComponentActivity(), RecognitionListener {
         runCatching { startActivity(open) }.onFailure { reply.text = "No app on this phone can open that." }
     }
 
-    override fun onError(error: Int) {
-        if (onDevice && error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
-            // Usually the offline language is not installed. Use the phone's normal speech service instead.
-            onDevice = false
-            listen()
-            return
-        }
-        // The buttons still work.
-        if (pending.isNotEmpty()) return
-        heard.text = "I didn't catch that"
-        reply.text = if (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT)
-            "Offline speech isn't installed and there's no internet." else "Tap Talk again and speak after it says Listening."
-    }
-
-    override fun onReadyForSpeech(params: Bundle?) = Unit
-    override fun onBeginningOfSpeech() = Unit
-    override fun onRmsChanged(rmsdB: Float) = Unit
-    override fun onBufferReceived(buffer: ByteArray?) = Unit
-    override fun onEndOfSpeech() = Unit
-    override fun onEvent(eventType: Int, params: Bundle?) = Unit
-
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
-        recognizer?.destroy()
+        hearing.stop()
         speech?.shutdown()
         if (!TalkActivity.active) WakeService.resume()
         super.onDestroy()

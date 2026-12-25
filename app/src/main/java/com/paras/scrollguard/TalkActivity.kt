@@ -10,8 +10,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.speech.RecognitionListener
-import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.view.Gravity
@@ -64,26 +62,29 @@ class Orb(context: Context) : View(context) {
 }
 
 /** A hands-free conversation: it listens, thinks on the phone, answers aloud and listens again. */
-class TalkActivity : ComponentActivity(), RecognitionListener {
+class TalkActivity : ComponentActivity(), Listener {
     private lateinit var orb: Orb
     private lateinit var state: TextView
     private lateinit var lines: LinearLayout
     private lateinit var scroll: ScrollView
     private lateinit var talker: Talker
     private var live: TextView? = null
-    private var recognizer: SpeechRecognizer? = null
-    private var onDevice = false
+    private val hearing by lazy { Hearing(this, this) }
     private var speech: TextToSpeech? = null
     private var speechReady = false
+    /** Said before the voice was ready. */
+    private val unsaid = ArrayList<String>()
     private var speaksHindi = false
     private var speaking = 0
     private var generating = false
     private var turn = 0
     private var silences = 0
     private var ready = false
+    private val opened = SystemClock.elapsedRealtime()
     private var problem: String? = null
-    private var waiting: String? = null
     private var job: Job? = null
+    private var loading: Job? = null
+    private var left = false
     private val scope = MainScope()
     private var pending: List<Option> = emptyList()
     private var lastSaid = ""
@@ -98,7 +99,7 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!Prefs(this).consented || !TalkModel.ready(this)) { startActivity(Intent(this, PixieActivity::class.java)); finish(); return }
+        if (!Prefs(this).consented || !TalkModel.ready(this) || !Features.on(this, Feature.PIXIE)) { startActivity(Intent(this, PixieActivity::class.java)); finish(); return }
         val pad = Ui.dp(this, 20)
         orb = Orb(this).apply { isClickable = true; isFocusable = true; setOnClickListener { tapped() } }
         state = Ui.text(this, "", 17f, Ui.MUTED).apply { gravity = Gravity.CENTER; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
@@ -120,7 +121,18 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
             addView(Ui.button(this@TalkActivity, "End talk") { finish() }, Ui.full(this@TalkActivity, 16))
         })
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        speech = TextToSpeech(this) { status -> speechReady = status == TextToSpeech.SUCCESS; if (speechReady) voice() }
+        speech = TextToSpeech(this) { status -> 
+            handler.post {
+                speechReady = status == TextToSpeech.SUCCESS
+                if (speechReady) voice()
+                val held = unsaid.toList()
+                unsaid.clear()
+                held.forEach(::say)
+                if (held.isNotEmpty() && job?.isActive != true) settle()
+            }
+        }
+        // A phone without a voice still shows the answers and keeps listening.
+        handler.postDelayed({ if (!speechReady && unsaid.isNotEmpty()) { unsaid.clear(); if (job?.isActive != true) settle() } }, 5000)
         speech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) = Unit
             override fun onDone(utteranceId: String?) = spoken(utteranceId)
@@ -128,36 +140,30 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
             override fun onError(utteranceId: String?) = spoken(utteranceId)
             override fun onStop(utteranceId: String?, interrupted: Boolean) = spoken(utteranceId)
         })
-        onDevice = SpeechRecognizer.isOnDeviceRecognitionAvailable(this)
         talker = Talker.shared(this)
         mood(Mood.LOADING)
-        waiting = intent.getStringExtra(SAID)
-        if (waiting?.let(Talker::goodbye) == true) { finish(); return }
-        waiting?.let { bubble(it, true) }
-        waiting?.takeIf { Talker.inDanger(it) }?.let { waiting = null; answer(Talker.HELP) }
+        val first = intent.getStringExtra(SAID)
+        if (first?.let(Talker::goodbye) == true) { finish(); return }
         load()
+        // It listens at once. The model wakes up in the meantime, and simple requests don't need it at all.
+        if (first != null) heard(first) else { bubble("Hi, I'm ${Config.assistantName}. What's on your mind?", false); handler.post { listen() } }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        val said = intent.getStringExtra(SAID) ?: return
-        // Danger, commands and goodbye need no model, so they never wait for it.
-        if (ready || problem != null || Talker.inDanger(said) || Talker.goodbye(said)) heard(said) else { waiting = said; bubble(said, true) }
+        left = false
+        heard(intent.getStringExtra(SAID) ?: return)
     }
 
     private fun load() {
-        scope.launch {
+        val began = SystemClock.elapsedRealtime()
+        loading = scope.launch {
             problem = talker.load()
             ready = problem == null
-            if (isDestroyed) return@launch
-            val first = waiting
-            waiting = null
-            when {
-                problem != null -> { bubble(problem!!, false); rest() }
-                first != null -> think(first)
-                lines.childCount > 0 -> settle()
-                else -> { bubble("Hi, I'm ${Config.assistantName}. What's on your mind?", false); say("Hi, I'm ${Config.assistantName}. What's on your mind?"); settle() }
-            }
+            Trace.log("talk loaded ready=$ready ms=${SystemClock.elapsedRealtime() - began}")
+            problem?.let { Trouble.note(this@TalkActivity, "talk couldn't start: $it") }
+            // Whoever is waiting for an answer hears it there. Otherwise it is shown, and simple requests go on.
+            if (problem != null && orb.mood != Mood.THINKING) bubble(problem!!, false)
         }
     }
 
@@ -193,8 +199,9 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
 
     /** Interrupts the answer, or starts listening again. */
     private fun tapped() {
-        if (!ready) { if (problem != null) { problem = null; mood(Mood.LOADING); load() }; return }
-        if (orb.mood == Mood.LISTENING) { recognizer?.cancel(); rest(); return }
+        // A problem such as too little memory may have passed, so every tap tries again.
+        if (problem != null) { problem = null; load() }
+        if (orb.mood == Mood.LISTENING) { hearing.stop(); rest(); return }
         quiet()
         silences = 0
         listen()
@@ -206,6 +213,7 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
         talker.stop()
         generating = false
         speaking = 0
+        unsaid.clear()
         speech?.stop()
     }
 
@@ -214,35 +222,24 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
     private fun listen() {
         if (isFinishing || !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) return
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { askForMic.launch(Manifest.permission.RECORD_AUDIO); return }
-        if (!onDevice && !SpeechRecognizer.isRecognitionAvailable(this)) { rest("Install or enable Speech Services by Google, then tap."); return }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         mood(Mood.LISTENING)
-        recognizer?.destroy()
-        recognizer = (if (onDevice) SpeechRecognizer.createOnDeviceSpeechRecognizer(this) else SpeechRecognizer.createSpeechRecognizer(this)).apply {
-            setRecognitionListener(this@TalkActivity)
-            startListening(Ears.intent(this@TalkActivity))
-        }
+        hearing.start()
     }
 
-    private fun words(results: Bundle?) = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty().trim()
-
-    override fun onPartialResults(partialResults: Bundle?) { words(partialResults).takeIf { it.isNotEmpty() && orb.mood == Mood.LISTENING }?.let { state.text = it } }
-    override fun onResults(results: Bundle?) { Ears.best(this, Ears.all(results)).let { if (it.isEmpty()) onError(SpeechRecognizer.ERROR_NO_MATCH) else heard(it) } }
-    override fun onRmsChanged(rmsdB: Float) { orb.loudness = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f) }
-
-    override fun onError(error: Int) {
+    override fun words(soFar: String) { if (orb.mood == Mood.LISTENING) { silences = 0; state.text = soFar } }
+    override fun loud(level: Float) { orb.loudness = level }
+    override fun silence() {
         if (orb.mood != Mood.LISTENING) return
-        val nothing = error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
-        if (nothing) { if (++silences < 2) handler.postDelayed({ if (orb.mood == Mood.LISTENING) listen() }, 300) else rest(); return }
-        // Usually the offline language is not installed. Use the phone's normal speech service instead.
-        if (onDevice) { onDevice = false; listen(); return }
-        rest(if (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) "Offline speech isn't installed and there's no internet." else "I couldn't hear you. Tap to try again.")
+        if (++silences < 3) handler.postDelayed({ if (orb.mood == Mood.LISTENING) listen() }, 300) else { hearing.stop(); rest() }
     }
+    override fun failed(why: String) { if (orb.mood == Mood.LISTENING) rest(why) }
 
     // ---- Answering ----
 
-    private fun heard(said: String) {
+    override fun heard(said: String) {
         silences = 0
+        hearing.stop()
         quiet()
         bubble(said, true)
         think(said)
@@ -261,6 +258,8 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
             val action = kotlinx.coroutines.withContext(Dispatchers.IO) { runCatching { chosen?.run?.invoke() ?: Assistant(this@TalkActivity).action(said, talking = true) }.getOrNull() }
             if (mine != turn) return@launch
             if (action != null && !(action.unsure && ready)) { act(action); return@launch }
+            // The model may still be waking up. What was said is kept and answered as soon as it is ready.
+            if (loading?.isActive == true) { state.text = Mood.LOADING.label; loading?.join(); if (mine != turn) return@launch; state.text = Mood.THINKING.label }
             // No fixed pattern fits. If it could be a request, the model works out which one.
             val understand = Understand(this@TalkActivity)
             if (ready && chosen == null && (action != null || understand.maybe(said))) {
@@ -268,7 +267,7 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
                 if (mine != turn) return@launch
                 (meant?.takeUnless { it.unsure && action != null } ?: action)?.let { act(it); return@launch }
             }
-            problem?.let { answer(it); rest(); return@launch }
+            problem?.let { answer(it); settle(); return@launch }
             live = bubble("...", false)
             generating = true
             var shown = ""
@@ -317,7 +316,8 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
 
     private fun say(text: String) {
         val clean = Talker.speakable(text)
-        if (clean.isEmpty() || !speechReady) return
+        if (clean.isEmpty()) return
+        if (!speechReady) { if (SystemClock.elapsedRealtime() - opened < 5000) unsaid += text; return }
         val hindi = Regex("[\\u0900-\\u097F]").containsMatchIn(clean)
         if (hindi != speaksHindi) { speaksHindi = hindi; if (hindi) runCatching { speech?.language = Locale.forLanguageTag("hi-IN") } else voice() }
         if (speech?.speak(clean, TextToSpeech.QUEUE_ADD, null, "$turn") == TextToSpeech.SUCCESS) { speaking++; if (orb.mood != Mood.RESTING) mood(Mood.TALKING) }
@@ -329,16 +329,10 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
 
     /** Listens again once everything has been said. */
     private fun settle() {
-        if (generating || speaking > 0 || orb.mood == Mood.RESTING || orb.mood == Mood.LISTENING) return
+        if (generating || speaking > 0 || unsaid.isNotEmpty() || orb.mood == Mood.RESTING || orb.mood == Mood.LISTENING) return
         Trace.log("talk listens again")
         handler.postDelayed({ if (!generating && speaking == 0 && orb.mood != Mood.RESTING && orb.mood != Mood.LISTENING) listen() }, 250)
     }
-
-    override fun onReadyForSpeech(params: Bundle?) = Unit
-    override fun onBeginningOfSpeech() { silences = 0 }
-    override fun onBufferReceived(buffer: ByteArray?) = Unit
-    override fun onEndOfSpeech() = Unit
-    override fun onEvent(eventType: Int, params: Bundle?) = Unit
 
     private val leave = Runnable { finish() }
 
@@ -347,6 +341,8 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
         handler.removeCallbacks(leave)
         active = true
         WakeService.pause()
+        // Coming back, for example from an app that was opened for them, goes on listening.
+        if (left) { left = false; silences = 0; handler.postDelayed({ if (orb.mood == Mood.RESTING) listen() }, 400) }
     }
 
     /** Never listens in the background, and gives the memory back if nobody returns. */
@@ -355,12 +351,12 @@ class TalkActivity : ComponentActivity(), RecognitionListener {
         active = false
         WakeService.resume()
         handler.postDelayed(leave, 2 * 60_000L)
-        if (::orb.isInitialized && ready) { recognizer?.cancel(); quiet(); rest() }
+        if (::orb.isInitialized) { hearing.stop(); quiet(); rest(); left = true }
     }
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
-        recognizer?.destroy()
+        hearing.stop()
         speech?.shutdown()
         scope.cancel()
         if (::talker.isInitialized) { talker.stop(); CoroutineScope(Dispatchers.Default).launch { talker.forget() } }

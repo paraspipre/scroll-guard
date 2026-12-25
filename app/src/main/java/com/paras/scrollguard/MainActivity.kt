@@ -1,8 +1,6 @@
 package com.paras.scrollguard
 
 import android.appwidget.AppWidgetManager
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Intent
@@ -13,28 +11,22 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
 import android.provider.Settings
-import android.text.Editable
-import android.text.TextWatcher
 import android.view.Gravity
-import android.widget.EditText
+import android.view.View
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
-import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 
-class MainActivity : ComponentActivity() {
-    private enum class Tab(val label: String) { TODAY("Today"), RULES("Rules"), SAVED("Saved"), LAB("Lab"), MORE("More") }
+/** The first page: everything the app can do, each with its own page and its own switch. The second tab holds the settings. */
+class MainActivity : PageActivity() {
+    private enum class Tab(val label: String) { HOME("Home"), SETTINGS("Settings") }
 
-    private lateinit var prefs: Prefs
-    private lateinit var store: Store
-    private lateinit var page: LinearLayout
-    private lateinit var scroll: ScrollView
     private lateinit var tabs: LinearLayout
-    private var tab = Tab.TODAY
+    private var tab = Tab.HOME
 
     private var modelStatus: TextView? = null
     private var modelBar: ProgressBar? = null
@@ -60,27 +52,21 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        prefs = Prefs(this)
-        store = Store(this)
         intent.getStringExtra("tab")?.let { name -> tab = Tab.entries.firstOrNull { it.name == name } ?: tab }
+        tabs = LinearLayout(this).apply { setPadding(Ui.dp(context, 16), Ui.dp(context, 8), Ui.dp(context, 16), Ui.dp(context, 10)) }
+        super.onCreate(savedInstanceState)
         Config.refresh(this)
         Reminders.weekly(this)
-        page = Ui.column(this).apply { setPadding(dp(20), dp(20), dp(20), dp(28)) }
-        scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(page) }
-        tabs = LinearLayout(this).apply { setPadding(dp(16), dp(8), dp(16), dp(10)) }
-        setContentView(Ui.column(this).apply {
-            fitsSystemWindows = true
-            setBackgroundColor(Ui.BACKGROUND)
-            addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-            addView(tabs, Ui.full(this@MainActivity))
-        })
+    }
+
+    override fun frame(scroll: ScrollView): View = Ui.column(this).apply {
+        addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        addView(tabs, Ui.full(context))
     }
 
     override fun onResume() {
         super.onResume()
         WakeService.startIfOn(this)
-        render()
         startPolling()
     }
 
@@ -94,38 +80,31 @@ class MainActivity : ComponentActivity() {
         handler.post(poll)
     }
 
-    private fun render() {
-        val position = scroll.scrollY
-        page.removeAllViews()
+    private fun render() = refresh()
+
+    override fun build() {
         tabs.removeAllViews()
         modelStatus = null
         modelBar = null
         talkStatus = null
         talkBar = null
         if (!prefs.consented) { renderWelcome(); return }
-        when (tab) {
-            Tab.TODAY -> renderToday()
-            Tab.RULES -> renderRules()
-            Tab.SAVED -> renderSaved()
-            Tab.LAB -> renderLab()
-            Tab.MORE -> renderMore()
-        }
+        if (tab == Tab.HOME) home() else settings()
         Tab.entries.forEach { t ->
             val selected = t == tab
             tabs.addView(Ui.text(this, t.label, 15f, if (selected) Ui.ACCENT else Ui.MUTED, bold = true).apply {
                 gravity = Gravity.CENTER
                 minHeight = dp(48)
                 isSelected = selected
-                background = Ui.pressable(this@MainActivity, if (selected) Ui.CARD else Ui.BACKGROUND, 16)
+                background = Ui.pressable(context, if (selected) Ui.CARD else Ui.BACKGROUND, 16)
                 setOnClickListener {
                     tab = t
                     render()
-                    scroll.scrollTo(0, 0)
+                    scroll.post { scroll.scrollTo(0, 0) }
                     startPolling()
                 }
             }, Ui.share(this))
         }
-        scroll.post { scroll.scrollTo(0, position) }
     }
 
     // ---- First open ----
@@ -138,7 +117,7 @@ class MainActivity : ComponentActivity() {
         )
         val facts = card("How it uses Accessibility")
         fact(facts, "Reads", "Text on screen in YouTube, Instagram and X, and the address and text of pages in your browser. This can include other text in those apps. It gets no events from any other app.")
-        fact(facts, "Looks at", "Pictures in those apps, to find adult content. They are checked on this phone, then forgotten. Chats are left out where they can be recognised. You can turn this off in Rules.")
+        fact(facts, "Looks at", "Pictures in those apps, to find adult content. They are checked on this phone, then forgotten. Chats are left out where they can be recognised. You can turn this off under Block adult content.")
         fact(facts, "Does", "Swipes past posts you chose to skip, goes back from adult content, and shows full-screen reminders. This may go against those apps' terms, so there could be a risk to your account.")
         fact(facts, "When you ask ${Config.assistantName}", "Reads the screen that's open, taps, scrolls and types, fills in forms, replies, sends messages, makes calls and reads your notifications. It checks with you before it sends, submits or calls, unless you switch that off. It never deletes, and stays out of payment apps.")
         fact(facts, "Keeps", "A tag and time per post, and the text of posts it saves for you. All on this phone.")
@@ -156,11 +135,10 @@ class MainActivity : ComponentActivity() {
         card.addView(Ui.text(this, body, 15f), Ui.full(this, 2))
     }
 
-    // ---- Today ----
+    // ---- Home ----
 
-    private fun renderToday() {
+    private fun home() {
         val guardOn = serviceEnabled()
-        val recap = store.recap()
         val state = when {
             !guardOn -> "Guard is off" to Ui.ALERT
             prefs.isFocused -> "Focus is on" to Ui.ACCENT
@@ -169,47 +147,56 @@ class MainActivity : ComponentActivity() {
         }
         page.addView(LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(Ui.text(this@MainActivity, "Pixie AI", 22f, bold = true), Ui.share(this@MainActivity))
-            addView(Ui.text(this@MainActivity, state.first, 13f, state.second, bold = true).apply {
-                background = Ui.shape(this@MainActivity, Ui.CARD, 20)
+            addView(Ui.text(context, "Pixie AI", 28f, bold = true), Ui.share(context))
+            addView(Ui.text(context, state.first, 13f, state.second, bold = true).apply {
+                background = Ui.shape(context, Ui.CARD, 20)
                 setPadding(dp(14), dp(7), dp(14), dp(7))
             })
         }, Ui.full(this))
 
         val installed = packageManager.getPackageInfo(packageName, 0).longVersionCode
-        if (Config.latestCode > installed) {
-            val card = card("Update ready: ${Config.latestName}")
-            note(card, "If your phone says it can't be installed, go to Rules, save copies of the AI models to Downloads, uninstall this version, and then install the new one.")
-            card.addView(Ui.button(this, "Get the update", primary = true) {
-                runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Config.apkUrl))) }
-            }, Ui.full(this, 14))
+        if (Config.latestCode > installed) card("Update ready: ${Config.latestName}").apply {
+            note("If your phone says it can't be installed, go to Settings, save copies of the AI models to Downloads, uninstall this version, and then install the new one.")
+            action("Get the update", true) { open(Intent(Intent.ACTION_VIEW, Uri.parse(Config.apkUrl))) }
         }
-        if (Config.message.isNotEmpty()) note(card("News"), Config.message)
+        if (Config.message.isNotEmpty()) card("News").note(Config.message)
         if (!guardOn) renderGuardSetup()
-        if (!prefs.modelFile.exists()) renderModel()
-        renderTalk()
-        renderDay(recap)
-        renderGoal(recap)
-        renderFocus()
-        renderUnlock()
+        val on = Feature.entries.filter { Features.on(this, it) }
+        if (Feature.FEED in on && !prefs.modelFile.exists()) renderModel()
+        if (on.any { it in setOf(Feature.PIXIE, Feature.JOBS, Feature.FILES, Feature.LAB, Feature.DESK) }) renderTalk()
+        if (Feature.PIXIE in on && TalkModel.ready(this)) page.addView(Ui.button(this, "Talk to ${Config.assistantName}", primary = true) { open(TalkActivity.best(this)) }, Ui.full(this, 16))
+        Feature.entries.forEach(::row)
     }
 
-    /** For testing. Shown only while a feed is closed. */
-    private fun renderUnlock() {
-        val until = maxOf(prefs.focusUntil, prefs.lockUntil(false), prefs.lockUntil(true))
-        if (System.currentTimeMillis() >= until) return
-        val card = card("Testing")
-        note(card, "Feeds are closed until ${android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date(until))}.")
-        card.addView(Ui.button(this, "Unlock now") {
-            prefs.unlockAll()
-            GuardWidget.refresh(this)
-            render()
-        }, Ui.full(this, 14))
+    /** One group: tap it for its page, or switch it off right here. */
+    private fun row(f: Feature) {
+        val on = Features.on(this, f)
+        page.addView(LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            background = Ui.pressable(context, Ui.CARD, 22)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            minimumHeight = dp(76)
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Open ${f.title}"
+            setOnClickListener { open(Intent(context, f.page)) }
+            addView(ImageView(context).apply {
+                setImageResource(f.icon)
+                imageTintList = ColorStateList.valueOf(if (on) Ui.ACCENT else Ui.MUTED)
+                background = Ui.shape(context, Ui.RAISED, 14)
+                setPadding(dp(11), dp(11), dp(11), dp(11))
+            }, LinearLayout.LayoutParams(dp(46), dp(46)))
+            addView(Ui.column(context).apply {
+                addView(Ui.text(context, f.title, 17f, if (on) Ui.TEXT else Ui.MUTED, bold = true))
+                addView(Ui.text(context, Features.status(context, f), 14f, Ui.MUTED))
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(14); marginEnd = dp(8) })
+            addView(groupSwitch(f), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(52)))
+        }, Ui.full(this, if (f == Feature.entries.first()) 16 else 10))
     }
 
     private fun renderGuardSetup() {
         val card = card("Turn on the guard")
-        note(card, "Find Pixie AI in the list and switch it on.")
+        note(card, "Pixie needs it to see and act in other apps. Find Pixie AI in the list and switch it on.")
         card.addView(Ui.button(this, "Open Accessibility", primary = true) {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }, Ui.full(this, 14))
@@ -220,292 +207,46 @@ class MainActivity : ComponentActivity() {
         }, Ui.full(this, 12))
     }
 
-    private fun renderDay(recap: Recap) {
-        val learning = recap.seconds(Verdict.LEARNING)
-        val useful = recap.seconds(Verdict.USEFUL)
-        val scrolling = recap.total - learning - useful
-        val limit = prefs.number(Prefs.DAILY_MINUTES)
-        val used = (recap.total - learning) / 60
-        val card = card(null)
-        card.addView(LinearLayout(this).apply {
-            gravity = Gravity.BOTTOM
-            addView(Ui.text(this@MainActivity, "$used", 64f, if (used > limit) Ui.ALERT else Ui.TEXT, bold = true))
-            addView(Ui.text(this@MainActivity, "min scrolled\nof $limit today", 15f, Ui.MUTED).apply {
-                setPadding(dp(12), 0, 0, dp(8))
-            })
-        }, Ui.full(this))
-        card.addView(Strip(this).apply {
-            set(listOf(learning to Ui.LEARN, useful to Ui.USEFUL, scrolling to Ui.ALERT), limit * 60)
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(16)).apply { topMargin = dp(18) })
-        legend(card, Ui.LEARN, "Learning", time(learning), 16)
-        legend(card, Ui.USEFUL, "Useful", time(useful), 8)
-        legend(card, Ui.ALERT, "Everything else", time(scrolling), 8)
-        legend(card, Ui.RAISED, "Skipped for you", "${recap.skipped} posts", 8)
-    }
+    // ---- Settings ----
 
-    private fun time(seconds: Int) = if (seconds < 60) "$seconds sec" else "${seconds / 60} min"
-
-    private fun legend(card: LinearLayout, color: Int, label: String, value: String, top: Int) {
-        card.addView(LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            addView(android.view.View(this@MainActivity).apply { background = Ui.shape(this@MainActivity, color, 6) },
-                LinearLayout.LayoutParams(dp(12), dp(12)).apply { marginEnd = dp(10) })
-            addView(Ui.text(this@MainActivity, label, 15f, Ui.MUTED), Ui.share(this@MainActivity))
-            addView(Ui.text(this@MainActivity, value, 15f, bold = true))
-        }, Ui.full(this, top))
-    }
-
-    private fun renderGoal(recap: Recap) {
-        val card = card(if (prefs.goal.isEmpty()) "Set a goal by talking" else prefs.goal)
-        if (prefs.goal.isEmpty()) {
-            note(card, "Say: my goal is to learn Python for 30 minutes a day.")
-        } else {
-            val done = prefs.goalDone(recap)
-            note(card, "$done of ${prefs.goalMinutes} min today")
-            card.addView(Strip(this).apply { set(listOf(minOf(done, prefs.goalMinutes) to Ui.LEARN), prefs.goalMinutes) },
-                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(10)).apply { topMargin = dp(12) })
+    private fun settings() {
+        page.addView(Ui.text(this, "Settings", 28f, bold = true), Ui.full(this))
+        card("AI models").apply {
+            val feed = prefs.modelFile.exists()
+            val talk = TalkModel.ready(context)
+            note("Feed model: ${if (feed) "on this phone" else "not downloaded"}\nTalking model, Gemma 4: ${if (talk) "on this phone" else if (TalkModel.fits(context)) "not downloaded" else "needs a phone with 6 GB of memory"}", Ui.TEXT)
+            note("App updates keep them. Uninstalling deletes them, so save copies first if you plan to reinstall. A copy needs as much space again.")
+            if (feed) action("Save the feed model to Downloads") { saveCopy(prefs.modelFile, "PixieAI-model.litertlm") }
+            if (talk) {
+                action("Save the talking model to Downloads") { saveCopy(TalkModel.file(context), "PixieAI-talking-model.litertlm") }
+                var sure = false
+                lateinit var button: TextView
+                button = Ui.button(context, "Remove the talking model") { if (!sure) { sure = true; button.text = "Tap again to remove ${"%.1f GB".format(Config.talkBytes / 1e9)}" } else { TalkModel.file(context).delete(); render() } }
+                addView(button, Ui.full(context, 14))
+            }
         }
-        card.addView(Ui.button(this, "Talk", primary = true) {
-            startActivity(TalkActivity.best(this))
-        }, Ui.full(this, 16))
-        note(card, "Also try: focus for 1 hour, stop after 10 reels, show me more fitness, I did 20 minutes.")
+        card("The app").apply {
+            link("Setup guide", "Animated, step by step") { open(Intent(context, GuideActivity::class.java)) }
+            link("Privacy", "What it reads, and how to delete it") { open(Intent(context, PrivacyActivity::class.java)) }
+            link("Report a problem", "Tell us what broke") { open(Intent(context, ReportActivity::class.java)) }
+            link("Plans", "Free and Plus") { open(Intent(context, PlansActivity::class.java)) }
+        }
         val manager = getSystemService(AppWidgetManager::class.java)
-        if (manager.isRequestPinAppWidgetSupported) {
-            card.addView(Ui.button(this, "Add widget to home screen") {
-                manager.requestPinAppWidget(ComponentName(this, GuardWidget::class.java), null, null)
-            }, Ui.full(this, 12))
+        if (manager.isRequestPinAppWidgetSupported) card("Widget").apply {
+            note("Your goal, focus and talk on the home screen.")
+            action("Add widget to home screen") { manager.requestPinAppWidget(ComponentName(context, GuardWidget::class.java), null, null) }
         }
-    }
-
-    private fun renderFocus() {
-        val card = card("Close the feeds")
-        note(card, "Messages and search in YouTube and Instagram keep working.")
-        val commands = Commands(this)
-        fun run(action: () -> String): () -> Unit = {
-            Toast.makeText(this, action(), Toast.LENGTH_LONG).show()
-            GuardWidget.refresh(this)
-            render()
+        card("Testing").apply {
+            note("Turn this on if the guard does nothing in Reels, Shorts or X. Open that feed for a few seconds, come back and share the report. It lists view names, never what you were watching.")
+            action(if (prefs.testing) "Turn testing off" else "Turn testing on") { prefs.testing = !prefs.testing; Trace.on = prefs.testing; render() }
+            if (prefs.report.isNotEmpty()) action("Share report") { open(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, prefs.report), "Share report")) }
         }
-        card.addView(LinearLayout(this).apply {
-            addView(Ui.button(this@MainActivity, "30 min", action = run { commands.focus(30) }), Ui.share(this@MainActivity))
-            addView(Ui.button(this@MainActivity, "1 hour", action = run { commands.focus(60) }), Ui.share(this@MainActivity, 10))
-            addView(Ui.button(this@MainActivity, "2 hours", action = run { commands.focus(120) }), Ui.share(this@MainActivity, 10))
-        }, Ui.full(this, 14))
-        card.addView(
-            if (prefs.isPaused) Ui.button(this, "Resume the guard", action = run { commands.resume() })
-            else Ui.button(this, "Pause the guard for 10 min", action = run { commands.pause(10) }),
-            Ui.full(this, 10)
-        )
-    }
-
-    // ---- Rules ----
-
-    private fun renderRules() {
-        page.addView(Ui.text(this, "Rules", 30f, bold = true), Ui.full(this))
-
-        val apps = card("Guard these apps")
-        Prefs.APPS.forEach { (key, label) -> toggle(apps, key, label) }
-
-        val adult = card("Adult content")
-        note(adult, "Goes back in browsers and YouTube videos, scrolls past in Instagram, X and lists, and tells you why. It works even while the guard is paused.")
-        toggle(adult, Prefs.BLOCK_ADULT)
-        toggle(adult, Prefs.CHECK_PICTURES)
-        note(adult, "Pictures take about a second to check, and private browser tabs can't be checked for pictures. For a stronger block, also use a family DNS: it stops adult sites in every app before they load.")
-        adult.addView(Ui.button(this, "Copy DNS name and open settings") {
-            getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("DNS", "family.cloudflare-dns.com"))
-            Toast.makeText(this, "Copied. Open Private DNS, choose provider hostname, and paste.", Toast.LENGTH_LONG).show()
-            runCatching { startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) }
-        }, Ui.full(this, 12))
-
-        val skip = card("Skip for me")
-        listOf(Prefs.SKIP_JUNK, Prefs.SKIP_RAGE, Prefs.SKIP_COMPARE, Prefs.SKIP_ADS, Prefs.SKIP_SPOILERS)
-            .forEach { toggle(skip, it) }
-
-        val stop = card("Help me stop")
-        toggle(stop, Prefs.INTENT_CHECK)
-        toggle(stop, Prefs.FINITE_FEED)
-        stepper(stop, Prefs.FEED_LIMIT, "Posts", 5, 5..200)
-        stepper(stop, Prefs.LEARN_LIMIT, "Learning posts", 5, 5..200)
-        toggle(stop, Prefs.FRICTION)
-        toggle(stop, Prefs.LOOP_BREAKER)
-        stepper(stop, Prefs.LOOP_MINUTES, "Interrupt after", 5, 5..120) { "$it min" }
-
-        val strict = card("Get stricter")
-        note(strict, "In strict mode, only learning and useful posts get through.")
-        stepper(strict, Prefs.DAILY_MINUTES, "After scrolling", 5, 5..300) { "$it min" }
-        toggle(strict, Prefs.LATE_NIGHT)
-        stepper(strict, Prefs.LATE_HOUR, "Late night starts", 1, 18..23) { "${it - 12} PM" }
-
-        val taste = card("Your taste")
-        field(taste, Prefs.TOPICS, "Keep posts about", "fitness, finance")
-        field(taste, Prefs.SPOILERS, "Hide spoilers for", "show or match names")
-
-        val extras = card("Extras")
-        toggle(extras, Prefs.QUIZ)
-        toggle(extras, Prefs.SAVE_GOOD)
-
-        if (prefs.modelFile.exists()) {
-            val model = card("AI model")
-            note(model, "Already on this phone. App updates keep it. Uninstalling deletes it, so save a copy first if you plan to reinstall. The copy needs as much space again.")
-            model.addView(Ui.button(this, "Save a copy to Downloads") { saveCopy(prefs.modelFile, "PixieAI-model.litertlm") }, Ui.full(this, 14))
-            if (TalkModel.ready(this)) model.addView(Ui.button(this, "Save the talking model too") { saveCopy(TalkModel.file(this), "Pixie AI-talking-model.litertlm") }, Ui.full(this, 10))
+        card("Rules from GitHub").apply {
+            note("Version ${Config.revision}. New ones arrive by themselves.")
+            action("Check now") { Config.refresh(context, force = true) { answer -> runOnUiThread { say(answer); render() } } }
         }
-
-        val test = card("Testing")
-        note(test, "Turn this on if the guard does nothing in Reels, Shorts or X. Open that feed for a few seconds, come back and share the report. It lists view names, never what you were watching.")
-        test.addView(Ui.button(this, if (prefs.testing) "Turn testing off" else "Turn testing on") {
-            prefs.testing = !prefs.testing
-            Trace.on = prefs.testing
-            render()
-        }, Ui.full(this, 14))
-        if (prefs.report.isNotEmpty()) {
-            test.addView(Ui.button(this, "Share report") {
-                startActivity(Intent.createChooser(
-                    Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, prefs.report), "Share report"
-                ))
-            }, Ui.full(this, 10))
-        }
-    }
-
-    @Suppress("UseSwitchCompatOrMaterialCode")
-    private fun toggle(card: LinearLayout, key: String, label: String = Prefs.TOGGLES.getValue(key)) {
-        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
-        card.addView(Switch(this).apply {
-            text = label
-            textSize = 16f
-            setTextColor(Ui.TEXT)
-            minHeight = dp(52)
-            switchPadding = dp(16)
-            thumbTintList = ColorStateList(states, intArrayOf(Ui.ACCENT, Ui.MUTED))
-            trackTintList = ColorStateList(states, intArrayOf(android.graphics.Color.rgb(124, 84, 78), Ui.RAISED))
-            isChecked = prefs.on(key)
-            setOnCheckedChangeListener { _, checked -> prefs.sp.edit().putBoolean(key, checked).apply() }
-        }, Ui.full(this, 4))
-    }
-
-    private fun stepper(
-        card: LinearLayout, key: String, label: String, step: Int, range: IntRange, show: (Int) -> String = { "$it" }
-    ) {
-        val value = Ui.text(this, show(prefs.number(key)), 16f, bold = true).apply { gravity = Gravity.CENTER; minWidth = dp(72) }
-        fun change(by: Int) {
-            val next = (prefs.number(key) + by).coerceIn(range)
-            prefs.sp.edit().putInt(key, next).apply()
-            value.text = show(next)
-        }
-        val size = { LinearLayout.LayoutParams(dp(48), dp(48)) }
-        card.addView(LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            addView(Ui.text(this@MainActivity, label, 15f, Ui.MUTED), Ui.share(this@MainActivity))
-            addView(Ui.button(this@MainActivity, "−") { change(-step) }.apply { contentDescription = "Less, $label" }, size())
-            addView(value)
-            addView(Ui.button(this@MainActivity, "+") { change(step) }.apply { contentDescription = "More, $label" }, size())
-        }, Ui.full(this, 8))
-    }
-
-    private fun field(card: LinearLayout, key: String, label: String, hint: String) {
-        card.addView(Ui.text(this, label, 14f, Ui.MUTED), Ui.full(this, 14))
-        card.addView(EditText(this).apply {
-            setSingleLine()
-            textSize = 16f
-            setTextColor(Ui.TEXT)
-            setHintTextColor(Ui.MUTED)
-            this.hint = hint
-            contentDescription = label
-            background = Ui.shape(this@MainActivity, Ui.RAISED, 14)
-            setPadding(dp(14), dp(14), dp(14), dp(14))
-            setText(prefs.sp.getString(key, "").orEmpty())
-            addTextChangedListener(object : TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-                override fun afterTextChanged(s: Editable?) = prefs.sp.edit().putString(key, s.toString()).apply()
-            })
-        }, Ui.full(this, 6))
-    }
-
-    // ---- More ----
-
-    private fun renderMore() {
-        page.addView(Ui.text(this, "More", 30f, bold = true), Ui.full(this))
-        fun link(card: LinearLayout, title: String, body: String, screen: Class<*>) = card.addView(Ui.column(this).apply {
-            background = Ui.pressable(this@MainActivity, Ui.CARD, 14)
-            minimumHeight = dp(56)
-            gravity = Gravity.CENTER_VERTICAL
-            isClickable = true
-            isFocusable = true
-            addView(Ui.text(this@MainActivity, title, 17f, bold = true))
-            addView(Ui.text(this@MainActivity, body, 14f, Ui.MUTED))
-            setOnClickListener { startActivity(Intent(this@MainActivity, screen)) }
-        }, Ui.full(this, 10))
-        val pixie = card("Assistant")
-        link(pixie, Config.assistantName, "Finds your files, searches the web, opens apps", PixieActivity::class.java)
-        link(pixie, "AI server for RetailMind", "Answers its questions with Gemma 4 on this phone", DeskActivity::class.java)
-        val you = card("You")
-        link(you, "Your week", "A picture of your week to share", RecapActivity::class.java)
-        link(you, "Buddy", "Compare weeks with a friend", BuddyActivity::class.java)
-        link(you, "Scam check", "Check a call or message", ScamActivity::class.java)
-        val app = card("The app")
-        link(app, "Setup guide", "Animated, step by step", GuideActivity::class.java)
-        link(app, "Privacy", "What it reads, and how to delete it", PrivacyActivity::class.java)
-        link(app, "Plans", "Free and Plus", PlansActivity::class.java)
-        link(app, "Report a problem", "Tell us what broke", ReportActivity::class.java)
-        val rules = card("Rules from GitHub")
-        note(rules, "Version ${Config.revision}. New ones arrive by themselves.")
-        rules.addView(Ui.button(this, "Check now") {
-            Config.refresh(this, force = true) { answer -> runOnUiThread { Toast.makeText(this, answer, Toast.LENGTH_LONG).show(); render() } }
-        }, Ui.full(this, 14))
-        val safe = card("Phone safety")
-        note(safe, Safety(this).restReason(loading = false)?.let { "$it, so the AI model is resting. Simple rules are used." }
+        card("Phone safety").note(Safety(this).restReason(loading = false)?.let { "$it, so the AI model is resting. Simple rules are used." }
             ?: "The AI model rests by itself when the phone is warm, below 15% battery, in battery saver or low on memory.")
-    }
-
-    // ---- Lab ----
-
-    private fun renderLab() {
-        page.addView(Ui.text(this, "Lab", 30f, bold = true), Ui.full(this))
-        note(card("Play with the AI on your phone"), "${Trial.entries.size} experiments. Everything runs on this phone. Mark the ones worth building into an app.")
-        Trial.entries.forEach { t ->
-            val card = card(t.title)
-            note(card, t.pitch)
-            val mark = LabNotes.get(this, t)
-            if (mark.isNotEmpty()) card.addView(Ui.text(this, if (mark == "yes") "Worth building" else "Not useful", 13f, if (mark == "yes") Ui.USEFUL else Ui.MUTED, bold = true), Ui.full(this, 8))
-            if (t.needsModel && !TalkModel.ready(this)) note(card, "Needs the talking model. Get it on Today.")
-            else card.addView(Ui.button(this, "Try it") { startActivity(Intent(this, TrialActivity::class.java).putExtra("trial", t.name)) }.apply { contentDescription = "Try ${t.title}" }, Ui.full(this, 14))
-        }
-    }
-
-    // ---- Saved ----
-
-    private fun renderSaved() {
-        page.addView(Ui.text(this, "Saved", 30f, bold = true), Ui.full(this))
-        val posts = store.saved()
-        if (posts.isEmpty()) {
-            val card = card("Nothing saved yet")
-            note(card, "Watch a learning or useful post for 8 seconds and it lands here.")
-            return
-        }
-        posts.forEach { post ->
-            val card = card(null)
-            card.addView(Ui.text(this, Prefs.APPS[post.app].orEmpty(), 13f, Ui.ACCENT, bold = true), Ui.full(this))
-            card.addView(Ui.text(this, post.text.substringBefore(" | "), 16f).apply {
-                maxLines = 4
-                ellipsize = android.text.TextUtils.TruncateAt.END
-            }, Ui.full(this, 6))
-            card.addView(LinearLayout(this).apply {
-                addView(Ui.button(this@MainActivity, "Find it again") { openSearch(post) }, Ui.share(this@MainActivity))
-                addView(Ui.button(this@MainActivity, "Remove") { store.deleteSaved(post.id); render() }, Ui.share(this@MainActivity, 10))
-            }, Ui.full(this, 14))
-        }
-    }
-
-    /** Android does not expose the post's link, so this searches for its caption. */
-    private fun openSearch(post: SavedPost) {
-        val query = Uri.encode(post.text.substringBefore(" | ").take(90))
-        val url = when (post.app) {
-            Prefs.YOUTUBE -> "https://www.youtube.com/results?search_query=$query"
-            Prefs.X -> "https://x.com/search?q=$query"
-            else -> "https://www.google.com/search?q=" + Uri.encode("instagram reel ") + query
-        }
-        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
     }
 
     // ---- AI model ----
@@ -549,9 +290,10 @@ class MainActivity : ComponentActivity() {
         if (Config.talkFile.isEmpty() || !TalkModel.fits(this)) return
         val name = Config.assistantName
         if (TalkModel.ready(this)) {
-            val card = card("Talk with $name")
-            note(card, if (TalkModel.isBroken(this)) "The talking model couldn't start last time. You can try again." else "Discuss anything, or ask for a file, a web search or an app.")
-            card.addView(Ui.button(this, "Start talking", primary = true) { startActivity(TalkActivity.open(this)) }, Ui.full(this, 14))
+            if (!TalkModel.isBroken(this)) return
+            val card = card("The talking model couldn't start")
+            note(card, "That was the last time. You can try again.")
+            card.addView(Ui.button(this, "Try again") { startActivity(TalkActivity.open(this)) }, Ui.full(this, 14))
             return
         }
         if (talkImporting) { note(card("Copying the talking model"), "Keep this screen open. It's a big file, so this can take a few minutes."); return }
@@ -692,15 +434,6 @@ class MainActivity : ComponentActivity() {
         val mine = ComponentName(this, GuardService::class.java)
         return Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
             .split(":").any { ComponentName.unflattenFromString(it) == mine }
-    }
-
-    private fun dp(value: Int) = Ui.dp(this, value)
-
-    private fun card(title: String?): LinearLayout = Ui.column(this).apply {
-        background = Ui.shape(this@MainActivity, Ui.CARD, 24)
-        setPadding(dp(20), dp(20), dp(20), dp(20))
-        if (title != null) addView(Ui.text(this@MainActivity, title, 19f, bold = true), Ui.full(this@MainActivity))
-        page.addView(this, Ui.full(this@MainActivity, 16))
     }
 
     private fun note(card: LinearLayout, value: String) =

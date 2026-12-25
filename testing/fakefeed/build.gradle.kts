@@ -16,6 +16,7 @@ android {
         create("youtube") { dimension = "app"; manifestPlaceholders["label"] = "YouTube"; applicationId = "com.google.android.youtube" }
         create("browser") { dimension = "app"; manifestPlaceholders["label"] = "Brave"; applicationId = "com.brave.browser" }
         create("jobs") { dimension = "app"; manifestPlaceholders["label"] = "LinkedIn"; applicationId = "com.linkedin.android" }
+        create("food") { dimension = "app"; manifestPlaceholders["label"] = "Swiggy"; applicationId = "in.swiggy.android" }
         create("whatsapp") { dimension = "app"; manifestPlaceholders["label"] = "WhatsApp"; applicationId = "com.whatsapp" }
         create("x") { dimension = "app"; manifestPlaceholders["label"] = "X"; applicationId = "com.twitter.android" }
     }
