@@ -77,16 +77,35 @@ with litert_lm.Engine(G,backend=litert_lm.Backend.CPU(),vision_backend=litert_lm
         b=time.time()
         with e.create_conversation(**({'messages':[{'role':'system','content':[T(sys)]}]} if sys else {})) as c: a=''.join(y.get('text','') for y in c.send_message({'role':'user','content':parts})['content']).strip()
         return a,time.time()-b
-    tm=[]
-    def note(f):
-        a,s=ask([I(f),T('Write the three lines for this picture.')],SYS); tm.append(s); g=lambda k:(re.search(k+r':\s*(.*)',a,re.I) or [0,''])[1].lower(); return g('KIND'),g('TEXT'),g('SHOWS'),a.replace('\n',' / '),s
-    ok=0
-    for n,_ in DOC: k,x,w,a,s=note(n.replace(' ','_')+'.jpg'); g=n in k; ok+=g; print('OK  ' if g else 'MISS','DOC',n,'->',a[:260],f'[{s:.0f}s]',flush=True)
-    print('DOCS',ok,len(DOC)); ok=0
-    for n,w,_ in OTH: k,x,o,a,s=note(n+'.jpg'); g=w in (x+o).replace('-',''); ok+=g; print('OK  ' if g else 'MISS','TEXT',n,'->',a[:260],f'[{s:.0f}s]',flush=True)
-    print('HINDI ->',note('hindi.jpg')[3][:260],flush=True); print('OTHER',ok,len(OTH)); ok=0; false=0
-    for k0,w,f in PH: k,x,o,a,s=note(f); g=bool(re.search(r'\b('+w+r')s?\b',o)); ok+=g; wrong=k not in('photo','other','screenshot'); false+=wrong; print('OK  ' if g else 'MISS','WRONG KIND' if wrong else '','PHOTO',k0,'->',a[:200],f'[{s:.0f}s]',flush=True)
-    print('PHOTOS',ok,len(PH),'called a document',false,'| seconds per picture',round(sum(tm)/len(tm),1),flush=True)
+    DC=json.load(open('config.json'))['documents']
+    def tag(x):
+        x=re.sub(r'\s+',' ',x.lower())
+        for d in DC:
+            if any(y in x for y in d['text']) or (d.get('pattern') and re.search(d['pattern'],x) and any(y in x for y in d.get('with',[]))): return d['name'].lower()
+        return ''
+    TX='Copy the printed text in this picture, line by line. Write only the text. If there is no printed text, write only NONE.'
+    TH='Now list 8 single English words, separated by commas, for the things, the place and the activity that this picture shows. Write only the words.'
+    B1='Write search notes for this picture. First line: "Things:" and 8 single English words, separated by commas, for what it shows. After that: "Text:" and a copy of the printed text in it, or NONE. Write nothing else.'
+    def two(f):
+        b=time.time()
+        with e.create_conversation() as c:
+            g=lambda p:''.join(y.get('text','') for y in c.send_message({'role':'user','content':p})['content']).strip()
+            x=g([I(f),T(TX)]); o=g([T(TH)])
+        return ('' if re.fullmatch(r'(?i)none\.?',x) else x),o,time.time()-b
+    def one(f):
+        a,s=ask([I(f),T(B1)]); m=re.split(r'(?i)\**text:\**',a,maxsplit=1); x=m[1].strip() if len(m)>1 else ''
+        return ('' if re.match(r'(?i)none',x) else x),re.sub(r'(?i)\**things:\**','',m[0]).strip(),s
+    for name,fn in (('TWO TURNS',two),('ONE TURN',one)):
+        tm=[]; r=dict(doc=0,text=0,photo=0,falsedoc=0,madeup=0)
+        for n,_ in DOC: x,o,s=fn(n.replace(' ','_')+'.jpg'); tm.append(s); g=tag(x)==n; r['doc']+=g; g or print('MISS DOC',n,'got',tag(x),'|',x[:200].replace('\n',' / '),'|',o[:80],flush=True)
+        for n,w,_ in OTH: x,o,s=fn(n+'.jpg'); tm.append(s); g=w in (x+' '+o).lower().replace('-',''); r['text']+=g; r['falsedoc']+=bool(tag(x)); g or print('MISS TEXT',n,x[:150],flush=True)
+        x,o,s=fn('hindi.jpg'); print('HINDI',x.replace('\n',' / ')[:160],'|',o[:100],flush=True)
+        for k,w,f in PH:
+            x,o,s=fn(f); tm.append(s); g=bool(re.search(r'\b('+w+r')s?\b',o.lower())); r['photo']+=g; r['falsedoc']+=bool(tag(x)); r['madeup']+=len(x)>60
+            if not g or tag(x): print('MISS PHOTO',k,f,'|',o[:120],'|',x[:80].replace('\n',' / '),flush=True)
+        print(name,r,'of',len(DOC),len(OTH),len(PH),'| seconds',round(sum(tm)/len(tm),1),'longest',round(max(tm)),flush=True)
+    if 0: pass
+    import sys; sys.exit()
     W=lambda s:re.findall(r'[\w.@+]+',s.lower()); true=W(' '.join(CV))
     for n in (1,2,3,4):
         out=[]; s=0; h=1980/n
