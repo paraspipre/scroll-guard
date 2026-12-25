@@ -394,6 +394,7 @@ class PrivacyActivity : PageActivity() {
         card("Lab").note("Pictures, recordings and text that you try in the Lab are used for that one answer on this phone. They are not saved or sent. If you teach a job, its taps and typed words are kept on this phone until you tap Forget. Passwords and payment apps are left out.")
         card("Missions").note("When you ask for research or prices, the app opens web pages like a browser does. The search engine, the websites and the shops see your search and your internet address. What the model reads and writes stays on this phone. Notifications are read only when you ask, one-time codes are left out, and they are never sent to anyone.")
         card("About me and applications").note("The facts you write, the answers you give and the list of applications stay on this phone. Pixie types them only into the form that is open when you ask for it. The website or app you apply on then receives them, as if you had typed them.")
+        card("AI server").note("Off until you start it. The phone then asks the server address you entered for questions, answers them with its own model, and sends the answers back there. Questions can't use your apps, files or contacts, and are not saved.")
         card("Turn things off").apply {
             action("Turn the guard off") { open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
             action("Choose apps and rules") { open(Intent(this@PrivacyActivity, MainActivity::class.java).putExtra("tab", "RULES")) }
@@ -410,6 +411,7 @@ class PrivacyActivity : PageActivity() {
                     Finder.stop()
                     Finder(this@PrivacyActivity).use { it.forget() }
                     WakeService.turnOff(this@PrivacyActivity)
+                    DeskService.turn(this@PrivacyActivity, false)
                     prefs.sp.edit().clear().apply()
                     GuardWidget.refresh(this@PrivacyActivity)
                     say("Deleted.")

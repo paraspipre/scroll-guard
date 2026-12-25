@@ -10,6 +10,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- Only for the optional AI server: answers questions for the owner's own RetailMind. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Finding photos and videos. Read access only: no permission to write or manage files is ever requested. -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
@@ -128,6 +131,15 @@
             android:name=".MissionService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <activity android:name=".DeskActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <service
+            android:name=".DeskService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Answers questions for the owner's own server with the AI model on this phone, until they stop it" />
+        </service>
         <service
             android:name=".FinderJob"
             android:exported="false"

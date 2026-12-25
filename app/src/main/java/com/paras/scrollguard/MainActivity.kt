@@ -438,6 +438,7 @@ class MainActivity : ComponentActivity() {
         }, Ui.full(this, 10))
         val pixie = card("Assistant")
         link(pixie, Config.assistantName, "Finds your files, searches the web, opens apps", PixieActivity::class.java)
+        link(pixie, "AI server for RetailMind", "Answers its questions with Gemma 4 on this phone", DeskActivity::class.java)
         val you = card("You")
         link(you, "Your week", "A picture of your week to share", RecapActivity::class.java)
         link(you, "Buddy", "Compare weeks with a friend", BuddyActivity::class.java)
