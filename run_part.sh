@@ -12,6 +12,7 @@ forms) $P huggingface_hub litert-lm-api 1>&2; python3 forms.py;;
 graphC) $P huggingface_hub litert-lm-api 1>&2; python3 graph.py C;;
 graphD) $P huggingface_hub litert-lm-api 1>&2; python3 graph.py D;;
 graphE) $P huggingface_hub litert-lm-api 1>&2; python3 graph2.py;;
+graphF) $P huggingface_hub litert-lm-api 1>&2; python3 graph3.py F;;
 learnA) $P huggingface_hub litert-lm-api 1>&2; python3 learn.py A;;
 learnB) $P huggingface_hub litert-lm-api 1>&2; python3 learn.py B;;
 photos) fonts; sudo apt-get install -y -q fonts-noto-core >/dev/null 2>&1; $P huggingface_hub litert-lm-api pillow 1>&2; python3 photos.py;;
