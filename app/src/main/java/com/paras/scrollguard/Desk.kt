@@ -46,7 +46,7 @@ object Desk {
     const val CHARGING = "desk_only_charging"
     private const val KEY = "desk_key"
     private const val ADDRESS = "desk_address"
-    const val DEFAULT_ADDRESS = "https://retailmind-api.onrender.com/v1"
+    const val DEFAULT_ADDRESS = "https://retailmind-api-yp4j.onrender.com/v1"
     const val MODEL = "gemma-4-e2b"
     /** The model reads 4,096 tokens, answer included. The server sends longer questions to its other model. */
     private const val MOST_LETTERS = 11_000
