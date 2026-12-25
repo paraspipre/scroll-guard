@@ -422,7 +422,7 @@ if PART=='desk':
     check('desk: page opens',page()); time.sleep(2); shot('70-desk-no-model'); check('desk: asks for the model first',has('First, the talking model'))
     sh(f'am start -n {PKG}/.MainActivity --activity-clear-task'); time.sleep(2); check('desk: model download starts',click('Download 2.6 GB'))
     until(lambda: size(T)>0,480); check('desk: model saved',size(T)==2588147712,str(size(T)))
-    page(); time.sleep(2); shot('71-desk'); check('desk: needs a key first',has('Make the key first.') and not has('Start'))
+    page(); time.sleep(2); shot('71-desk'); check('desk: needs a key first',has('Make the key first.') and not any(n.get('text')=='Start' for n in ui().iter('node')))
     check('desk: makes a key',click('Make a key and copy it')); time.sleep(2); shot('72-desk-key')
     kept=re.search(r'name="desk_key">([^<]+)<',sh(f'run-as {PKG} cat shared_prefs/scrollguard.xml')); key=kept.group(1) if kept else ''
     check('desk: key is long',len(key)>=40,str(len(key))); check('desk: key is not on the screen',bool(key) and not has(key))

@@ -6,7 +6,7 @@ on:
     branches: [server-on-virtual-phone]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   desk:
@@ -56,8 +56,11 @@ jobs:
         if: always()
         run: |
           cat results/out.txt; ! grep -q "^FAIL\|^stopped" results/out.txt
-      - uses: actions/upload-artifact@v4
+      # The same way the other tests keep their pictures.
+      - name: Keep the results
         if: always()
-        with:
-          name: desk-results
-          path: results
+        run: |
+          mkdir -p /tmp/r && cp -r results/. /tmp/r/ || true
+          git config user.name "test" && git config user.email "test@users.noreply.github.com"
+          git checkout --orphan results-desk && git rm -rfq --cached . && rm -rf ./* .github .gitignore
+          cp -r /tmp/r/. . && git add -A && git commit -qm "Test results" && git push -f origin results-desk
