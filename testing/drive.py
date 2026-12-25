@@ -437,6 +437,31 @@ if PART in ('brain','takeover','lab','work','team','jobs'):
         tryit('Fix my message'); clear(); field('send me the report now you are always late'); clear(); check('lab: polite button',click('Polite')); r=lab(); shot('55-rewrite'); check('lab: rewrites','problem=null' in r and 'report' in r.lower(),r)
         tryit('Text to calendar'); field('dinner with Neha tomorrow at 8 pm at Toit'); clear(); click('Find the event'); r=lab(); time.sleep(3); shot('56-calendar'); check('lab: finds the event','T20:00' in r and 'Neha' in r,r)
         sh(f"am start -n {BR}/fakefeed.FeedActivity -a android.intent.action.VIEW -d https://example.com/plan --es text 'Your free trial ends today.|From tomorrow you pay 499 rupees every week.|Cancel at least two days before the end of the trial.'"); time.sleep(3); clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'explain this screen'"); r=lab(260); shot('57-screen'); check('lab: explains the screen','problem=null' in r and ('499' in r or 'trial' in r.lower()),r)
+if PART=='hidden':
+    import json as J
+    st=lambda l='',i='',**k: dict(app=FOOD,label=l,id=i,**k)
+    RT=[dict(name='dinner order',steps=[st('Search for restaurants and food'),st(typed='kadai paneer'),st('Kadai Paneer Dish',title='Kadai Paneer'),st('ADD Kadai Paneer'),st('1 item ₹290 View cart',title='1 item')]),dict(name='lost job',steps=[st('Something that is not there'),st('Nor this')])]
+    prefs(routines=J.dumps(RT).replace('"','&quot;'))
+    files=lambda: sh('ls -lR /sdcard/Download /sdcard/Pictures /sdcard/Documents /sdcard/DCIM 2>/dev/null; pm list packages | sort')
+    before=files(); TOP='dumpsys activity activities | grep -m1 topResumedActivity'
+    adb('push','ghost.jar','/data/local/tmp/ghost.jar')
+    ghost=subprocess.Popen(['adb','shell','CLASSPATH=/data/local/tmp/ghost.jar app_process / Ghost'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    lines=[]
+    import threading; threading.Thread(target=lambda:[lines.append(l) for l in ghost.stdout],daemon=True).start()
+    end=time.time()+25
+    while time.time()<end and not any('hidden screen' in l for l in lines): time.sleep(.5)
+    print(''.join(lines)[:3000],flush=True); m=re.search(r'hidden screen (\d+)',''.join(lines)); check('hidden: a second screen exists',bool(m)); N=m[1] if m else '0'
+    sh(f'am start -n {BR}/fakefeed.FeedActivity'); time.sleep(3)
+    clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'do dinner order' --ei hidden {N}"); tops=[]; end=time.time()+90
+    while time.time()<end and 'job end' not in log():
+        tops.append(re.findall(r'u0 (\S+?)/',sh(TOP))); time.sleep(1.5)
+        if len(tops)==4: shot('90-meanwhile')
+    L=log(); print('\n'.join(re.findall(r'(?:job|food pressed|food cart|label|error|hands).*',L))[:3000],tops,flush=True); print(sh('dumpsys activity activities | grep -E "^Display|topResumedActivity|mResumedActivity"')[:1500])
+    check('hidden: the job was done there','food cart [Kadai Paneer]' in L and 'job end ok=true' in L); seen=[x for t in tops for x in t]; check('hidden: Swiggy never came to the front',bool(seen) and FOOD not in seen,str(set(seen))); shot('91-after')
+    clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'do lost job' --ei hidden {N}"); b=wait(r'button \[Stop\] (\d+) (\d+)',30); time.sleep(3); shot('92-stop'); b=re.findall(r'button \[Stop\] (\d+) (\d+)',log()); tap(*b[-1]) if b else None; r=wait(r'(hidden screen: stop)',8); check('hidden: Stop ends it',bool(r)); time.sleep(6); check('hidden: and nothing goes on',not re.search('job .*(same|found|help)',log().split('hidden screen: stop')[-1]))
+    try: ghost.stdin.write('stop\n'); ghost.stdin.flush()
+    except Exception as e: print(e)
+    time.sleep(3); check('hidden: the screen is gone','pixie-hidden' not in sh('dumpsys display | grep -m3 pixie-hidden')); after=files(); check('hidden: no file or app was removed or changed',before==after and len(before)>200)
 if PART=='talk':
     prefs(); sh(f'pm grant {PKG} android.permission.RECORD_AUDIO')
     TOP='dumpsys activity activities | grep -m1 topResumedActivity'; T='gemma-4-e2b-talk.litertlm'

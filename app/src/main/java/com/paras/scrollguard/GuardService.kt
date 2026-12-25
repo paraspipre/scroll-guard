@@ -84,9 +84,12 @@ class GuardService : AccessibilityService() {
     @Volatile private var askedUntil = 0L
 
     /** Does one thing on screen. A new request ends an unfinished one. */
+    /** The hidden screen, while there is one. Jobs then run there, and the person keeps their own screen. */
+    @Volatile var hidden = 0
+
     fun perform(step: Step) {
         hands?.stopped = true
-        val mine = Hands(this).also { hands = it }
+        val mine = Hands(this, hidden).also { hands = it }
         // Pixie was asked to open this app, so "why are you here" is already answered.
         askedUntil = android.os.SystemClock.elapsedRealtime() + 20_000
         Thread({
@@ -101,12 +104,13 @@ class GuardService : AccessibilityService() {
         // After Stop, nothing may look as if it still went on.
         if (text != null && hands?.stopped == true) return
         if (text != null) Trace.log("banner [$text]")
-        handler.post { if (::overlay.isInitialized) if (text == null) overlay.clearBanner() else overlay.banner(text, listOf("Stop" to ::halt)) }
+        handler.post { if (::overlay.isInitialized) if (text == null) overlay.clearBanner() else if (hidden != 0) overlay.handle("In the background: $text", listOf("Stop" to ::halt)) else overlay.banner(text, listOf("Stop" to ::halt)) }
     }
 
     /** Ends whatever Pixie is doing on screen and gives the phone back. */
     fun halt() {
         Trace.log("hands stopped by the person")
+        if (hidden != 0) { hidden = 0; Trace.log("hidden screen: stop") }
         letGo()
         Crew.stop()
         overlay.hint("Stopped. It's all yours.", 2500)
@@ -127,19 +131,19 @@ class GuardService : AccessibilityService() {
         val wait = java.util.concurrent.CompletableFuture<Boolean>().also { answer = it }
         Trace.log("confirm [$question]")
         val buttons = listOf(yes.take(14) to { wait.complete(true); Unit }, "Stop" to ::halt)
-        handler.post { if (small) overlay.handle(question, buttons) else overlay.banner(question, buttons) }
+        handler.post { if (small || hidden != 0) overlay.handle(question, buttons) else overlay.banner(question, buttons) }
         return runCatching { wait.get(180, java.util.concurrent.TimeUnit.SECONDS) }.getOrDefault(false).also { answer = null }
     }
 
     fun tell(text: String) { handler.post { if (::overlay.isInitialized) overlay.hint(text, 2500) } }
 
-    fun tapAt(x: Float, y: Float): Boolean = dispatchGesture(
-        GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(android.graphics.Path().apply { moveTo(x, y) }, 0, 60)).build(), null, null)
+    fun tapAt(x: Float, y: Float, display: Int = 0): Boolean = dispatchGesture(
+        GestureDescription.Builder().setDisplayId(display).addStroke(GestureDescription.StrokeDescription(android.graphics.Path().apply { moveTo(x, y) }, 0, 60)).build(), null, null)
 
-    fun swipeScreen(down: Boolean): Boolean {
+    fun swipeScreen(down: Boolean, display: Int = 0): Boolean {
         val screen = resources.displayMetrics
         val path = android.graphics.Path().apply { moveTo(screen.widthPixels / 2f, screen.heightPixels * if (down) 0.7f else 0.35f); lineTo(screen.widthPixels / 2f, screen.heightPixels * if (down) 0.3f else 0.75f) }
-        return dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, 250)).build(), null, null)
+        return dispatchGesture(GestureDescription.Builder().setDisplayId(display).addStroke(GestureDescription.StrokeDescription(path, 0, 250)).build(), null, null)
     }
 
     /** Frees memory for a conversation. The next feed loads the small model again. */

@@ -14,7 +14,8 @@ typealias Step = Hands.() -> Unit
  * Taps, scrolls and types in the app that is open. It acts only on a request that was just made,
  * and never on delete, account or payment buttons.
  */
-class Hands(val service: GuardService) {
+/** [display] is the screen it works on: 0 is the one the person sees, and any other is the hidden one. */
+class Hands(val service: GuardService, val display: Int = 0) {
     @Volatile var stopped = false
 
     fun say(text: String) { Trace.log("hands [$text]"); service.tell(text) }
@@ -23,7 +24,8 @@ class Hands(val service: GuardService) {
     private fun front(): AccessibilityNodeInfo? {
         // Android sends no change notices for most apps here, so its remembered copy of the screen can be old.
         if (Build.VERSION.SDK_INT >= 33) service.clearCache() else service.serviceInfo?.let { service.serviceInfo = it }
-        return service.windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && !it.isInPictureInPictureMode }
+        val windows = if (display == 0) service.windows else service.windowsOnAllDisplays[display].orEmpty()
+        return windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && !it.isInPictureInPictureMode }
             .maxByOrNull { it.layer }?.root?.takeIf { it.packageName != service.packageName }
     }
 
@@ -58,7 +60,7 @@ class Hands(val service: GuardService) {
         var n: AccessibilityNodeInfo? = node
         while (n != null) { if (n.isClickable && n.isEnabled) return n.performAction(AccessibilityNodeInfo.ACTION_CLICK); n = n.parent }
         val r = Rect().also(node::getBoundsInScreen)
-        return !r.isEmpty && service.tapAt(r.exactCenterX(), r.exactCenterY())
+        return !r.isEmpty && service.tapAt(r.exactCenterX(), r.exactCenterY(), display)
     }
 
     // ---- WhatsApp ----
@@ -344,7 +346,7 @@ class Hands(val service: GuardService) {
             if (stopped) return false
             val round = if (times > 1) "${n + 1} of $times, " else ""
             service.banner("${round}opening $name")
-            service.startActivity(open.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            service.startActivity(open.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK), if (display == 0) null else android.app.ActivityOptions.makeBasic().setLaunchDisplayId(display).toBundle())
             rest(1500)
             val fingers = Fingers()
             val graph = JobGraph(wants, fingers, brain, company(talker, fingers, round), job.rules)
@@ -403,7 +405,7 @@ class Hands(val service: GuardService) {
             if (stopped) return
             val list = wait(2) { nodes -> nodes.filter { it.isScrollable }.maxByOrNull { n -> Rect().also(n::getBoundsInScreen).let { it.width() * it.height() } } }
             val moved = list?.performAction(if (down) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) == true
-            if (!moved) service.swipeScreen(down)
+            if (!moved) service.swipeScreen(down, display)
             Trace.log("hands scrolled down=$down")
             Thread.sleep(700)
         }
@@ -447,7 +449,8 @@ class Hands(val service: GuardService) {
         }
     }
 
-    fun back() { service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); Trace.log("hands back") }
+    /** Android's Back belongs to the screen the person is using, so on the hidden one it does nothing. */
+    fun back() { if (display == 0) service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); Trace.log("hands back") }
     fun home() { service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME) }
     fun recents() { service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_RECENTS) }
     fun notifications() { service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS) }

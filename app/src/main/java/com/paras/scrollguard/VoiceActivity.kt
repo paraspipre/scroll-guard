@@ -81,6 +81,7 @@ class VoiceActivity : ComponentActivity(), Listener {
         if (TalkActivity.ready(this)) Thread { runCatching { kotlinx.coroutines.runBlocking { Talker.shared(this@VoiceActivity).load(talking = false) } } }.start()
         // Automatic tests have no voice. This works only while testing is switched on.
         val typed = intent.getStringExtra("say")
+        if (Trace.on && intent.hasExtra("hidden")) GuardService.current?.hidden = intent.getIntExtra("hidden", 0)
         if (Trace.on && typed != null) answer(typed) else start()
     }
 
@@ -88,6 +89,7 @@ class VoiceActivity : ComponentActivity(), Listener {
         super.onNewIntent(intent)
         if (!Features.on(this, Feature.PIXIE)) return
         val typed = intent.getStringExtra("say")
+        if (Trace.on && intent.hasExtra("hidden")) GuardService.current?.hidden = intent.getIntExtra("hidden", 0)
         if (Trace.on && typed != null) answer(typed) else start()
     }
 

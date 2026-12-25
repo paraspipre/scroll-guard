@@ -2,7 +2,7 @@ name: Test on a virtual phone
 
 on:
   push:
-    branches: [testing]
+    branches: [testing, hidden]
   workflow_dispatch:
 
 concurrency:
@@ -51,6 +51,11 @@ jobs:
           mkdir -p results; for i in 1 2 3; do gradle -Pemulator=1 :app:testDebugUnitTest > results/unit.txt 2>&1 && break; grep -q "Could not resolve\|MavenArtifactFetcher\|Could not GET" results/unit.txt || break; done
           tail -60 results/unit.txt
       - run: mkdir -p results; for i in 1 2 3; do gradle -Pemulator=1 :app:assembleDebug :fakefeed:assembleDebug && break; done
+      - name: Build the hidden screen helper
+        if: matrix.part == 'hidden'
+        run: |
+          J=$(ls -d $ANDROID_HOME/platforms/android-3[4-9]/android.jar | sort -V | tail -1); B=$(ls -d $ANDROID_HOME/build-tools/3* | sort -V | tail -1)
+          mkdir -p g && javac -source 11 -target 11 -cp "$J" -d g testing/ghost/Ghost.java && "$B/d8" --min-api 31 --output ghost.zip g/*.class && mv ghost.zip ghost.jar && ls -la ghost.jar
       - name: Allow hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
