@@ -440,6 +440,7 @@ class LogicTest {
     @Test fun resumeFactsAreTidied() {
         assertEquals("Name: Asha Rao\nSkills: SQL\nTotal experience: \nNotice period: \nLooking for: ", Me.tidy("Name: Asha Rao\nTotal experience: June 2024 to present\nSkills: SQL\nLanguages:\n"))
         assertEquals("Total experience: 2 years\nNotice period: 60 days\nLooking for: ", Me.tidy("Total experience: 2 years\nNotice period: 60 days"))
+    }
 
     /** Answers each request with the next reply and remembers what the phone sent. */
     private fun fakeServer(vararg replies: Pair<Int, String>): Pair<ServerSocket, MutableList<String>> {
