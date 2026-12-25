@@ -21,6 +21,7 @@ build) git clone -q --depth 1 -b testing https://github.com/paraspipre/scroll-gu
   tail -5 ../b.log; grep -E "^e: |^w: .*deprecat|FAILED|What went|429|Could not" ../b.log | head -40 | cut -c1-300;;
 graphI) $P huggingface_hub litert-lm-api 1>&2; python3 graph6.py;;
 meaning) $P huggingface_hub litert-lm-api 1>&2; python3 meaning.py;;
+super) $P huggingface_hub litert-lm-api 1>&2; python3 super.py;;
 learnA) $P huggingface_hub litert-lm-api 1>&2; python3 learn.py A;;
 learnB) $P huggingface_hub litert-lm-api 1>&2; python3 learn.py B;;
 photos) fonts; sudo apt-get install -y -q fonts-noto-core >/dev/null 2>&1; $P huggingface_hub litert-lm-api pillow 1>&2; python3 photos.py;;
