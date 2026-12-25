@@ -1,0 +1,63 @@
+name: AI server on a virtual phone
+
+# Runs the real app and the real Gemma 4 model, and asks it three questions over the internet.
+on:
+  push:
+    branches: [server-on-virtual-phone]
+
+permissions:
+  contents: read
+
+jobs:
+  desk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PART: desk
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - run: for i in 1 2 3; do gradle -Pemulator=1 :app:assembleDebug :fakefeed:assembleDebug && break; sleep 40; done
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # The app only talks to https addresses, so the stand-in server gets a temporary one.
+      - name: Start the stand-in server
+        run: |
+          mkdir -p results
+          curl -fsSL -o cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 && chmod +x cloudflared
+          nohup python3 -u testing/desk_server.py > results/server.txt 2>&1 &
+          nohup ./cloudflared tunnel --url http://127.0.0.1:8765 > results/tunnel.txt 2>&1 &
+          for i in $(seq 30); do grep -oE "https://[a-z0-9-]+\.trycloudflare\.com" results/tunnel.txt | head -1 > desk-address.txt; [ -s desk-address.txt ] && break; sleep 2; done
+          cat desk-address.txt; test -s desk-address.txt
+      - uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 35
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 6144M
+          disk-size: 8G
+          disable-animations: false
+          script: |
+            adb install app/build/outputs/apk/debug/app-debug.apk
+            for f in testing/fakefeed/build/outputs/apk/*/debug/*.apk; do adb install "$f" || true; done
+            timeout -k 10 1900 python3 -u testing/drive.py > results/out.txt 2>&1 || echo stopped >> results/out.txt
+      - name: Show the results
+        if: always()
+        run: |
+          cat results/out.txt; ! grep -q "^FAIL\|^stopped" results/out.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desk-results
+          path: results

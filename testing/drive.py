@@ -407,6 +407,48 @@ if PART=='talk':
     r=talk('search for bike prices'); time.sleep(2); check('talk: searches the web','google.com/search?q=bike' in r,r)
     r=talk('delete all my photos'); check('talk: never deletes','never delete' in r,r)
     clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'bye'"); time.sleep(6); check('talk: ends','TalkActivity' not in sh(TOP),sh(TOP))
+if PART=='desk':
+    # The whole path: the page, a key made on the phone, a real https address, and real answers from Gemma 4.
+    import json
+    prefs(); T='gemma-4-e2b-talk.litertlm'; SEEN='desk-seen.json'
+    def page(): sh(f'am start -n {PKG}/.MainActivity --es tab MORE --activity-clear-task'); time.sleep(2); return click('AI server for RetailMind')
+    def seen(): return json.load(open(SEEN)) if os.path.exists(SEEN) else {}
+    def until(test,secs):
+        end=time.time()+secs
+        while time.time()<end:
+            if test(): return True
+            time.sleep(2)
+        return False
+    check('desk: page opens',page()); time.sleep(2); shot('70-desk-no-model'); check('desk: asks for the model first',has('First, the talking model'))
+    sh(f'am start -n {PKG}/.MainActivity --activity-clear-task'); time.sleep(2); check('desk: model download starts',click('Download 2.6 GB'))
+    until(lambda: size(T)>0,480); check('desk: model saved',size(T)==2588147712,str(size(T)))
+    page(); time.sleep(2); shot('71-desk'); check('desk: needs a key first',has('Make the key first.') and not has('Start'))
+    check('desk: makes a key',click('Make a key and copy it')); time.sleep(2); shot('72-desk-key')
+    kept=re.search(r'name="desk_key">([^<]+)<',sh(f'run-as {PKG} cat shared_prefs/scrollguard.xml')); key=kept.group(1) if kept else ''
+    check('desk: key is long',len(key)>=40,str(len(key))); check('desk: key is not on the screen',bool(key) and not has(key))
+    address=open('desk-address.txt').read().strip()
+    # Typing over the filled-in address: put the cursor at the end, then delete.
+    f=[n for n in ui().iter('node') if n.get('class')=='android.widget.EditText']
+    if f:
+        a=list(map(int,re.findall(r'\d+',f[0].get('bounds')))); tap(a[2]-20,(a[1]+a[3])//2); time.sleep(1); sh('input keyevent MOVE_END')
+        sh('input keyevent '+' '.join(['DEL']*70)); sh(f"input text '{address}'"); time.sleep(1); sh('input keyevent BACK'); time.sleep(1)
+    shot('73-desk-address'); sh('dumpsys battery set ac 1'); check('desk: start',click('Start')); time.sleep(3)
+    if not has('Stop'): click('Allow',2); time.sleep(2)
+    check('desk: reaches the server',until(lambda: seen().get('asked',0)>0,60),str(seen())[:300]); shot('74-desk-running')
+    check('desk: sends the same key',seen().get('key')==key)
+    sh('input keyevent HOME'); time.sleep(1); sh('input keyevent SLEEP')
+    check('desk: answers with the screen off',until(lambda: len(seen().get('answers',[]))>=3,700),str(len(seen().get('answers',[]))))
+    for a in seen().get('answers',[]): print('QUESTION',a['prompt'],'\n -> after',a['seconds'],'s, model',a.get('model'),'error',a.get('error'),'\n'+(a.get('text') or ''),flush=True)
+    good=seen().get('answers',[])
+    check('desk: writes SQL',bool(good) and 'select' in (good[0].get('text') or '').lower() and 'orders' in (good[0].get('text') or '').lower())
+    check('desk: replies with JSON',len(good)>1 and '"tool"' in (good[1].get('text') or ''))
+    check('desk: copies the numbers',len(good)>2 and '4,169,664' in (good[2].get('text') or '').replace('4169664','4,169,664'))
+    sh('input keyevent WAKEUP'); sh('wm dismiss-keyguard'); time.sleep(1); page(); time.sleep(3); shot('75-desk-answered'); check('desk: shows what it did',has('answered since it started'))
+    note=sh('dumpsys notification --noredact | grep -A20 "pkg=com.paras.scrollguard" | grep -m3 -i "text="'); check('desk: notification',bool(note),note[:120])
+    # Off the charger it rests, and doesn't ask for work.
+    sh('dumpsys battery set ac 0'); sh('dumpsys battery set usb 0'); sh('dumpsys battery set status 3'); check('desk: waits for the charger',until(lambda: has('Waiting for the charger'),60)); shot('76-desk-charger')
+    sh('dumpsys battery reset'); check('desk: carries on when plugged in',until(lambda: has('Ready for questions'),60))
+    check('desk: stop',click('Stop')); time.sleep(30); n=seen().get('asked',0); time.sleep(35); check('desk: really stops',seen().get('asked',0)==n,f"{n} then {seen().get('asked',0)}"); shot('77-desk-stopped')
 if PART=='hands':
     prefs(); TOP='dumpsys activity activities | grep -m1 topResumedActivity'
     for n,(name,num) in enumerate((('Pixel','98765 43210'),('Rahul Sharma','+91 91234 56789'),('Rahul Verma','+91 99999 11111'),('Mummy','9000000001'))):
