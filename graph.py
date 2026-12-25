@@ -1,5 +1,5 @@
 import re,sys,time
-src=open('learn.py').read(); exec(src[:src.index("LEARN=")].replace('import re,sys,time,litert_lm','import re,sys,time').replace('from huggingface_hub import hf_hub_download',''))
+src=open('learn.py').read(); cut=src.index('def replay('); exec(src[cut:src.index('with litert_lm.Engine',cut)]); exec(src[:src.index("LEARN=")].replace('import re,sys,time,litert_lm','import re,sys,time').replace('from huggingface_hub import hf_hub_download',''))
 VAR=sys.argv[1] if len(sys.argv)>1 else 'C'
 class Clock(App):
     name='Clock'
