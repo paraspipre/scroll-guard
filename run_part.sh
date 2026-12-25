@@ -15,6 +15,10 @@ graphE) $P huggingface_hub litert-lm-api 1>&2; python3 graph2.py;;
 graphF) $P huggingface_hub litert-lm-api 1>&2; python3 graph3.py F;;
 graphG) $P huggingface_hub litert-lm-api 1>&2; python3 graph4.py;;
 graphH) $P huggingface_hub litert-lm-api 1>&2; python3 graph5.py;;
+build) git clone -q --depth 1 -b testing https://github.com/paraspipre/scroll-guard sg 1>&2; cd sg; date
+  (timeout 900 gradle :app:compileDebugKotlin > ../b.log 2>&1; echo "exit $?" >> ../b.log; date >> ../b.log) &
+  for i in $(seq 1 45); do sleep 10; grep -q "^exit" ../b.log && break; [ $i = 30 ] && for p in $(jps -q); do timeout 20 jstack $p 2>/dev/null | grep -E '"(main|Execution worker|RMI|.*[Cc]ompile)' -A45 | grep -E "^\"|at (org.jetbrains|java.util.regex)" | head -60; done; done
+  tail -5 ../b.log; grep -E "^e: |^w: .*deprecat|FAILED|What went|429|Could not" ../b.log | head -40 | cut -c1-300;;
 graphI) $P huggingface_hub litert-lm-api 1>&2; python3 graph6.py;;
 learnA) $P huggingface_hub litert-lm-api 1>&2; python3 learn.py A;;
 learnB) $P huggingface_hub litert-lm-api 1>&2; python3 learn.py B;;
