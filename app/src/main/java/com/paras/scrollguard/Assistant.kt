@@ -65,6 +65,11 @@ class Assistant(private val context: Context) {
         fun jobsOff() = !Features.on(context, Feature.JOBS)
         // The wish keeps its own spelling, because it may be a message or an address. What comes after "then" is for the team.
         val own = spoken.trim().replace(Regex("^((hey|hi|ok|okay)[, ]+)?(${Regex.escape(Config.assistantName)}|pixi|pixy|picsy)\\b( ai\\b)?[, ]*", RegexOption.IGNORE_CASE), "")
+        if (Runs.again.matches(Hands.squash(own))) Runs.all(context).lastOrNull { Routines.get(context, it.name) != null }?.let { r ->
+            if (jobsOff()) return Features.off(context, Feature.JOBS)
+            val job = Routines.get(context, r.name)!!
+            return onScreen("Doing ${r.name} again${if (r.changes.isEmpty()) "" else ", ${r.changes}"}.") { replay(job, like = r.values) }
+        }
         if (!Plans.more.containsMatchIn(own)) Routines.asked(own, Routines.all(context))?.let { a -> if (jobsOff()) return Features.off(context, Feature.JOBS); return onScreen("Doing ${a.routine.name}.") { replay(a.routine, a.wish, a.times) } }
         if (Plans.isOne(spoken)) return team(spoken)
         val request = Reach.parse(spoken) ?: return null
@@ -195,7 +200,7 @@ class Assistant(private val context: Context) {
             "tap" -> one.ifEmpty { null }?.let { what -> onScreen("Tapping $what.") { tap(what) } }
             "type" -> one.ifEmpty { null }?.let { what -> onScreen("Typing.") { type(what) } }
             "focus" -> Reply(Commands(context).focus(Regex("\\d+").find(one)?.value?.toIntOrNull()?.let { if (Regex("hour|ghant").containsMatchIn(one.lowercase())) it * 60 else it } ?: 30))
-            "do" -> (Reach.parse(said) as? Reach.Jobs)?.let(::jobs) ?: takeOver(one, arg(2).ifEmpty { said })
+            "do" -> (Reach.parse(said) as? Reach.Jobs)?.let(::jobs) ?: byMeaning(said) { takeOver(one, arg(2).ifEmpty { said }) } ?: takeOver(one, arg(2).ifEmpty { said })
             "team" -> team(said)
             // "My reply made her angry" is a story. So each of these needs its own word, and nothing told in the past counts.
             "reply" -> if (answers) smart(Reach.Smart("Let me read the chat.") { reply(one) }) else null
@@ -204,6 +209,17 @@ class Assistant(private val context: Context) {
             "apply" -> if (told || !Regex("\\b(apply|jobs?|naukri|roles?)\\b").containsMatchIn(t)) null else if (one.isEmpty() || Hands.squash(one) == "this") (Reach.parse("apply to this job") as Reach.Smart).let(::smart) else jobs(Reach.Jobs(one, arg(2), arg(3).lowercase().takeIf { it in Config.jobSites }, 5))
             else -> null
         }
+    }
+
+    /** Looks through the taught jobs for one that means the same, and asks before it is done. Runs off the main thread. */
+    private fun byMeaning(said: String, otherwise: () -> Reply): Reply? {
+        val jobs = Routines.all(context).takeLast(12)
+        if (jobs.isEmpty() || !Features.on(context, Feature.JOBS) || !TalkActivity.ready(context)) return null
+        val answer = kotlinx.coroutines.runBlocking { Talker.shared(context).quick(Skills.JOB.system, jobs.withIndex().joinToString("\n") { (i, r) -> "${i + 1} ${r.name}: ${r.goal.ifEmpty { r.steps.lastOrNull()?.line().orEmpty() }}" } + "\nSentence: $said", 6, Skills.JOB.shots) }.orEmpty()
+        val job = Regex("\\d+").find(answer)?.value?.toIntOrNull()?.let { jobs.getOrNull(it - 1) } ?: return null
+        Trace.log("job by meaning [$said] -> [${job.name}]")
+        return Reply("Shall I do your job \"${job.name}\" for that?", stay = true, options = listOf(
+            Option("Yes", yes = true) { onScreen("Doing ${job.name}.") { replay(job, said) } }, Option("No, another way") { otherwise() }, Option("Cancel") { Reply("Okay, I didn't.") }))
     }
 
     /** Lets the model use an app step by step. The person watches and can stop it. */

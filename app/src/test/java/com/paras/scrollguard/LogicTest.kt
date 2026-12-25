@@ -621,6 +621,30 @@ class LogicTest {
         assertTrue(Plans.more.containsMatchIn("do dinner order and then message Paras")); assertFalse(Plans.more.containsMatchIn("do dinner order with thenga chutney"))
     }
 
+    @Test fun jobsRememberWhatWorked() {
+        val pages = mapOf("p" to items("Home", "Go to basket"), "q" to items("Bill"))
+        fun phone() = ToyPhone(pages, "p") { _, l -> if (l == "Go to basket") "q" else "" }
+        val job = Routine("cart", listOf(tap("View cart")))
+        val graph = JobGraph(wants(job), phone(), brain("Operator: Go to basket" to "2", "Checker: Go to basket" to "YES"), Friends())
+        assertTrue(graph.run().ok); assertEquals(mapOf(0 to "Go to basket"), graph.names)
+        val wiser = job.remember(graph.names)
+        assertEquals(listOf("Go to basket"), wiser.steps[0].also); assertEquals(listOf("Go to basket"), Shown.from(wiser.steps[0].json()).also); assertEquals(1, wiser.remember(graph.names).steps[0].also.size)
+        // The next time it works without the model.
+        assertTrue(JobGraph(wants(wiser), phone(), null, Friends()).run().ok)
+    }
+
+    @Test fun jobsAreDoneAgain() {
+        listOf("do it again", "Do that again please", "same again", "repeat the last job", "do the same thing again").forEach { assertTrue(it, Runs.again.matches(Hands.squash(it))) }
+        listOf("again", "say it again", "do you want to do it again tomorrow", "I did it again").forEach { assertFalse(it, Runs.again.matches(Hands.squash(it))) }
+        assertNull(Assistant(context).action("do it again", talking = true))
+        Routines.save(context, dinner)
+        Runs.add(context, Run("dinner order", listOf("butter chicken"), "dish: butter chicken", true, "Done.", 5L))
+        Runs.all(context).last().let { assertEquals(listOf("butter chicken"), it.values); assertEquals("dish: butter chicken", it.changes); assertTrue(it.ok) }
+        assertTrue("guard" in Assistant(context).action("do it again", talking = true)!!.say)
+        Routines.forget(context, "dinner order"); assertTrue(Runs.all(context).isEmpty())
+        assertEquals(listOf("butter chicken"), JobPlan(dinner, "").run { read("1 dish: kadai paneer", "order butter chicken") })
+    }
+
     // ---- Switches and listening ----
 
     @Test fun switchedOffMeansOff() {

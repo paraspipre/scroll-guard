@@ -89,6 +89,8 @@ class JobGraph(private val wants: List<Want>, private val phone: Phone, private 
     private var filled = false
     private var backs = 0
     val path = ArrayList<String>()
+    /** Buttons that were found under another name, by step. */
+    val names = LinkedHashMap<Int, String>()
 
     private val want get() = wants[at]
     private val next get() = wants.getOrNull(at + 1)
@@ -175,6 +177,9 @@ class JobGraph(private val wants: List<Want>, private val phone: Phone, private 
         return Node.HELPER
     }
 
+    /** Another name for a plain button is worth keeping. A choice has a new name every time anyway. */
+    private fun learn(item: Item) { if (want.pick == null) names[at] = Label.clean(item.label).take(60) }
+
     private fun right(label: String): Boolean = brain!!.ask(Skills.CHECK, "Wanted: ${wanted(want)}\nOther: \"$label\"", 4).orEmpty().trim().uppercase().startsWith("YES")
 
     /** A second look at every pick. What doesn't fit goes back to the Operator, up to three times. */
@@ -204,6 +209,7 @@ class JobGraph(private val wants: List<Want>, private val phone: Phone, private 
             if (now.key == before && item.on == null && soon != null && pick == null) { skip += item.label; refused.clear(); return Node.LOOK }
             // What was really meant may only be there now, for example after a question about the size.
             if (now.key != before && known(want, now.items) != null) { skip.clear(); refused.clear(); return Node.LOOK }
+            learn(item)
         }
         return forward()
     }
@@ -227,7 +233,7 @@ class JobGraph(private val wants: List<Want>, private val phone: Phone, private 
             did += "\"${item.label.take(60)}\""; typedNow = false; filled = false
             val now = phone.look { items -> known(want, items) != null } ?: return Node.LOOK
             if (now.key == before) skip += item.label
-            if (isIt && known(want, now.items) == null && (now.key != before || want.pick != null)) return forward()
+            if (isIt && known(want, now.items) == null && (now.key != before || want.pick != null)) { learn(item); return forward() }
             return Node.LOOK
         }
         if ("BACK" in answer.uppercase() && did.isNotEmpty() && backs == 0) { backs++; note("back"); phone.back(); return Node.LOOK }
@@ -262,6 +268,7 @@ class JobGraph(private val wants: List<Want>, private val phone: Phone, private 
             for ((i, x) in items.withIndex()) {
                 if (x.box) continue
                 if (w.pick != null && !Label.has(x.label, w.pick)) continue
+                if (w.pick == null && w.step.also.any { Label.sq(it) == Label.sq(Label.clean(x.label)) }) return i
                 if (Label.sq(x.label) == label || Label.sq(Label.clean(x.label)) == label || w.pick != null && Label.sq(x.title) == Label.sq(w.pick)) return i
                 val a = Label.words(Label.clean(x.label))
                 val b = Label.words(w.label)
@@ -329,6 +336,13 @@ Last, write GOAL: and what is true when the job is finished, in one short senten
         check("choose \"airport\"", "Airport Hotel ₹2,400") to "NO", check("choose \"auto\"", "Rickshaw 4 min") to "YES",
         check("\"Save\"", "Done") to "YES", check("\"Save\"", "Submit rating") to "NO",
         check("\"New post\"", "Create") to "YES", check("\"New post\"", "Posts") to "NO"))
+
+    val JOB = Skill("Librarian", "A person taught their phone some jobs. You get the list of jobs and a sentence. Which job does the sentence ask for? The sentence may use other words and may change a detail, such as another dish or another person. It must be about the same kind of thing in the same way. Reply with only the number of the job, or NONE if no job fits.", listOf(
+        "1 morning cab: an Uber Go ride to the office is booked\n2 note for mom: mom has a message on WhatsApp\n3 table: a table at Toit is booked for 4 people\nSentence: get me a cab to the airport" to "1",
+        "1 morning cab: an Uber Go ride to the office is booked\n2 note for mom: mom has a message on WhatsApp\n3 table: a table at Toit is booked for 4 people\nSentence: book us a place to eat for 6 people" to "3",
+        "1 morning cab: an Uber Go ride to the office is booked\n2 note for mom: mom has a message on WhatsApp\nSentence: turn on dark mode" to "NONE",
+        "1 morning cab: an Uber Go ride to the office is booked\n2 table: a table at Toit is booked for 4 people\nSentence: how much does a cab to the airport cost" to "NONE",
+        "1 battery: battery saver is on\n2 note for mom: mom has a message on WhatsApp\nSentence: save some battery" to "1"))
 
     val HELP = Skill("Helper", """You help someone repeat a job on a phone. The button they need isn't on this screen, so something else has to happen first. Choose what gets them closer to it.
 A question that belongs to the job, such as a size, a kind or a confirmation: take the usual choice and then the button that goes on, such as Continue, Next, Add or OK.

@@ -92,10 +92,11 @@ class Hearing(private val context: Context, private val screen: Listener) {
                 override fun onPartialResults(partialResults: Bundle?) { if (mine == round) Ears.all(partialResults).firstOrNull()?.let(screen::words) }
                 override fun onResults(results: Bundle?) {
                     if (mine != round) return
+                    started = true
                     val said = Ears.best(context, Ears.all(results))
                     if (said.isEmpty()) screen.silence() else screen.heard(said)
                 }
-                override fun onError(error: Int) { if (mine == round) trouble(error, offline) }
+                override fun onError(error: Int) { if (mine == round) { started = true; trouble(error, offline) } }
                 override fun onBufferReceived(buffer: ByteArray?) = Unit
                 override fun onEndOfSpeech() = Unit
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit

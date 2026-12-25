@@ -40,8 +40,9 @@ class Food(private val activity: Activity, private val content: FrameLayout) {
             setOnClickListener { Log.i("FakeFeed", "food pressed [${parts.joinToString(" ")}]"); run() }
         }
         page.addView(row)
-        // Only once the page has settled. Before that the rows still move.
-        row.postDelayed({ if (row.isAttachedToWindow) { val at = IntArray(2).also(row::getLocationOnScreen); Log.i("FakeFeed", "food button [${parts.joinToString(" ")}] ${at[0] + 90} ${at[1] + row.height / 2}") } }, 900)
+        // Again and again, because rows still move while the app is starting.
+        val tell = object : Runnable { override fun run() { if (row.isAttachedToWindow) { val at = IntArray(2).also(row::getLocationOnScreen); Log.i("FakeFeed", "food button [${parts.joinToString(" ")}] ${at[0] + 90} ${at[1] + row.height / 2}"); row.postDelayed(this, 1000) } } }
+        row.postDelayed(tell, 700)
     }
 
     private fun ask() { clean("ask"); page.addView(text("Turn on notifications for offers", 24f)); row("Allow") { Log.i("FakeFeed", "food allowed"); home() }; row("Not now") { home() } }

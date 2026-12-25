@@ -315,7 +315,7 @@ class Hands(val service: GuardService) {
     }
 
     /** Does a job that was shown once. A [wish] changes what is chosen, and the agents in [JobGraph] find their way on screens that look different. */
-    fun replay(shown: Routine, wish: String = "", times: Int = 1): Boolean {
+    fun replay(shown: Routine, wish: String = "", times: Int = 1, like: List<String>? = null): Boolean {
         fun stop(why: String): Boolean { service.banner(null); if (why.isNotEmpty()) say(why); return false }
         val app = shown.steps.firstOrNull { it.app.isNotEmpty() }?.app ?: return stop("There are no steps in this job.")
         val open = service.packageManager.getLaunchIntentForPackage(app) ?: return stop("That app isn't on this phone.")
@@ -328,7 +328,7 @@ class Hands(val service: GuardService) {
             job = Learner.learn(job, name, brain).also { if (it.marks != null) Routines.save(service, it) }
         }
         val plan = JobPlan(job, name)
-        var values = plan.last
+        var values = like?.takeIf { it.size == plan.choices.size } ?: plan.last
         if (wish.isNotEmpty()) {
             if (brain == null) return stop("I need the talking model to change something. Without a wish I can do it like last time.")
             service.banner("Thinking about \"${wish.take(40)}\"")
@@ -347,11 +347,13 @@ class Hands(val service: GuardService) {
             service.startActivity(open.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
             rest(1500)
             val fingers = Fingers()
-            val end = JobGraph(wants, fingers, brain, company(talker, fingers, round), job.rules).run()
-            Trace.log("job end ok=${end.ok} [${end.why}]")
+            val graph = JobGraph(wants, fingers, brain, company(talker, fingers, round), job.rules)
+            val end = graph.run()
+            Runs.add(service, Run(job.name, values, plan.changes(values), end.ok, if (stopped) "You stopped it." else end.why, System.currentTimeMillis()))
+            Trace.log("job end ok=${end.ok} [${end.why}] new names ${graph.names}")
             if (!end.ok) return stop(end.why)
-            // The next time it is known that this can be chosen.
-            if (plan.found.isNotEmpty()) { Routines.save(service, job.with(marks = plan.marks + plan.found)); plan.found.clear() }
+            // What was found out is kept: options nobody knew about, and new names of old buttons.
+            if (plan.found.isNotEmpty() || graph.names.isNotEmpty()) { job = (Routines.get(service, job.name) ?: job).with(marks = plan.marks + plan.found).remember(graph.names); Routines.save(service, job); plan.found.clear() }
         }
         service.banner(null)
         say("Done.")

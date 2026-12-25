@@ -9,13 +9,15 @@ import org.json.JSONObject
 /**
  * One press or one text, as it was shown to Pixie. [title] is the name on a row without its details, [beside] is what else
  * could have been pressed there, [down] means that it was found by scrolling, and [on] is what a switch was set to.
+ * [also] holds other names that turned out to be the same button.
  */
 class Shown(
     val app: String, val label: String, val id: String, val typed: String? = null, val ai: String? = null,
     val title: String = label, val beside: List<String> = emptyList(), val down: Boolean = false, val on: Boolean? = null, val oneOf: Boolean = false,
+    val also: List<String> = emptyList(),
 ) {
     fun line() = if (ai != null) when (ai) { JUDGE -> "Read and decide"; FILL -> "Answer the questions"; else -> "Write a reply" } else if (typed != null) "Type \"${typed.take(30)}\"" else "Tap ${label.ifEmpty { id }.take(40)}"
-    fun with(title: String = this.title, beside: List<String> = this.beside, on: Boolean? = this.on, oneOf: Boolean = this.oneOf) = Shown(app, label, id, typed, ai, title, beside, down, on, oneOf)
+    fun with(title: String = this.title, beside: List<String> = this.beside, on: Boolean? = this.on, oneOf: Boolean = this.oneOf, also: List<String> = this.also) = Shown(app, label, id, typed, ai, title, beside, down, on, oneOf, also)
 
     fun json(): JSONObject = JSONObject().put("app", app).put("label", label).put("id", id).apply {
         if (typed != null) put("typed", typed)
@@ -25,13 +27,15 @@ class Shown(
         if (down) put("down", true)
         if (on != null) put("on", on)
         if (oneOf) put("oneOf", true)
+        if (also.isNotEmpty()) put("also", JSONArray(also))
     }
 
     companion object {
         const val JUDGE = "judge"; const val FILL = "fill"; const val REPLY = "reply"
+        private fun list(o: JSONObject, name: String) = o.optJSONArray(name)?.let { a -> (0 until a.length()).map(a::getString) }.orEmpty()
         fun from(o: JSONObject) = o.optString("label").let { label ->
             Shown(o.getString("app"), label, o.optString("id"), if (o.has("typed")) o.getString("typed") else null, if (o.has("ai")) o.getString("ai") else null,
-                o.optString("title", label), o.optJSONArray("beside")?.let { a -> (0 until a.length()).map(a::getString) }.orEmpty(), o.optBoolean("down"), if (o.has("on")) o.getBoolean("on") else null, o.optBoolean("oneOf"))
+                o.optString("title", label), list(o, "beside"), o.optBoolean("down"), if (o.has("on")) o.getBoolean("on") else null, o.optBoolean("oneOf"), list(o, "also"))
         }
     }
 }
@@ -41,7 +45,28 @@ class Mark(val kind: String, val value: String)
 
 /** A job that was shown once. [marks] says which steps can be different next time. They are null until the Learner has looked at it. */
 class Routine(val name: String, val steps: List<Shown>, val goal: String = "", val marks: Map<Int, Mark>? = null, val rules: String = "") {
-    fun with(goal: String = this.goal, marks: Map<Int, Mark>? = this.marks, rules: String = this.rules) = Routine(name, steps, goal, marks, rules)
+    fun with(goal: String = this.goal, marks: Map<Int, Mark>? = this.marks, rules: String = this.rules, steps: List<Shown> = this.steps) = Routine(name, steps, goal, marks, rules)
+
+    /** Keeps the names under which buttons were found this time, so that next time it needs no thinking. */
+    fun remember(names: Map<Int, String>) = with(steps = steps.mapIndexed { i, s -> names[i]?.takeIf { n -> (s.also + s.label).none { Label.sq(it) == Label.sq(n) } }?.let { s.with(also = (s.also + it).takeLast(4)) } ?: s })
+}
+
+/** One time a job was done: with which choices, and how it ended. Kept on this phone only. */
+class Run(val name: String, val values: List<String>, val changes: String, val ok: Boolean, val why: String, val at: Long)
+
+object Runs {
+    private const val KEY = "runs"
+    fun all(context: Context): List<Run> = runCatching {
+        JSONArray(Prefs(context).sp.getString(KEY, "[]")).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i).let { o -> Run(o.getString("name"), o.getJSONArray("values").let { v -> (0 until v.length()).map(v::getString) }, o.optString("changes"), o.getBoolean("ok"), o.optString("why"), o.getLong("at")) } } }
+    }.getOrDefault(emptyList())
+    fun add(context: Context, run: Run) = store(context, (all(context) + run).takeLast(40))
+    fun forget(context: Context, name: String) = store(context, all(context).filterNot { it.name == name })
+    private fun store(context: Context, list: List<Run>) = Prefs(context).sp.edit().putString(KEY, JSONArray().apply {
+        list.forEach { put(JSONObject().put("name", it.name).put("values", JSONArray(it.values)).put("changes", it.changes).put("ok", it.ok).put("why", it.why).put("at", it.at)) }
+    }.toString()).apply()
+
+    /** "Do it again". */
+    val again = Regex("(please )?((do|repeat|run) (it|that|this|the same|the last (job|one))( job| thing)?( once)?( again| once more)|(the )?same again( please)?|repeat (the )?last (job|one)|phir se (karo|kar do)|wahi (phir se )?(karo|kar do))( please)?")
 }
 
 /** Jobs that a person showed once. Kept on this phone only. */
@@ -71,7 +96,7 @@ object Routines {
         val i = list.indexOfFirst { Hands.squash(it.name) == Hands.squash(routine.name) }
         store(context, if (i < 0) list + routine else list.mapIndexed { n, r -> if (n == i) routine else r })
     }
-    fun forget(context: Context, name: String) = store(context, all(context).filterNot { it.name == name })
+    fun forget(context: Context, name: String) { store(context, all(context).filterNot { it.name == name }); Runs.forget(context, name) }
 
     class Asked(val routine: Routine, val wish: String, val times: Int)
 
@@ -302,7 +327,7 @@ class JobPlan(private val job: Routine, private val app: String) {
         private val small = "with but for to at by on of in the a an this time instead please that saying say tell and make it do play use take choose using from via as only now again message send put called go get order book watch".split(' ').toSet()
         /** Words on nearly every screen. They are never an option, even if a wish happens to contain them. */
         private val functions = "back cancel close search share save send call message done more menu home next profile settings help edit".split(' ').toSet()
-        private fun bare(wish: String) = wish.replace(Regex("^((with|but|for|to|at|saying|say|that|play|by|on|of|make it|this time|instead)\\b\\s*)+", RegexOption.IGNORE_CASE), "").replace(Regex("\\s*\\b(this time|instead|please)$", RegexOption.IGNORE_CASE), "").trim()
+        private fun bare(wish: String) = wish.replace(Regex("^((please|can you|could you|i want( to)?|get( me)?|order|book|with|but|for|to|at|saying|say|that|play|by|on|of|some|make it|this time|instead)\\b\\s*)+", RegexOption.IGNORE_CASE), "").replace(Regex("\\s*\\b(this time|instead|please)$", RegexOption.IGNORE_CASE), "").trim()
     }
 }
 

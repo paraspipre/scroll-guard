@@ -357,8 +357,8 @@ if PART in ('brain','takeover','lab','work','team','jobs'):
             time.sleep(7); clear(); tap(*mid(go[0])) if go else None
             return wait(r'(teaching)',8)
         def food(label,secs=12):
-            m=wait(r'food button \['+re.escape(label)+r'\] (\d+) (\d+)',secs)
-            if m: time.sleep(1.6); tap(*m); time.sleep(1.2)
+            rx=r'food button \['+re.escape(label)+r'\] (\d+) (\d+)'; m=wait(rx,secs)
+            if m: time.sleep(2.4); tap(*re.findall(rx,log())[-1]); time.sleep(1.5)
             return bool(m)
         def do(t,secs=420):
             clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say '{t}'"); r=wait(r'job end ok=(\w+)|confirm \[(?!Press)',secs); L=log(); r=r if r=='true' else ''; print('DO',t,'\n'.join(re.findall(r'(?:job|learned|quick ms|food pressed|food cart|confirm|reply|error).*',L))[:3500],flush=True); return r=='true',(re.findall(r'food cart \[(.*?)\]',L) or [''])[-1],L
@@ -371,7 +371,9 @@ if PART in ('brain','takeover','lab','work','team','jobs'):
         good,cart,L=do('do dinner order with butter chicken'); shot('76-wish'); check('jobs: does it with a wish',good and cart=='Butter Chicken',cart); home()
         sh(f'am start -n {FOOD}/fakefeed.FeedActivity --ez changed true'); time.sleep(2); home()
         good,cart,L=do('do dinner order but masala dosa this time',600); shot('77-changed'); check('jobs: finds its way when everything looks different',good and cart=='Masala Dosa',cart); check('jobs: allows nothing by itself','food allowed' not in L); open(f'{OUT}/log-jobs.txt','w').write(L); home()
-        check('jobs: never pays','PAID' not in log())
+        good,cart,L2=do('do it again',300); check('jobs: do it again repeats the last choice',good and cart=='Masala Dosa',cart); check('jobs: remembered the new names',L2.count('found [')<L.count('found [') or 'found [' not in L2,f"{L.count('found [')} then {L2.count('found [')}"); check('jobs: never pays','PAID' not in L+L2); home()
+        r=say('order veg biryani for me',secs=200); shot('77-meaning'); check('jobs: finds the job by its meaning','dinner order' in r and 'options=3' in r,r)
+        if 'options=3' in r: good,cart,L=do('yes',420); check('jobs: and does it',good and cart=='Veg Biryani',cart); home()
         r=say('do dinner order and then message Paras that food is coming',r'(mission plan .*)',200); time.sleep(2); shot('78-team'); check('jobs: works inside a bigger job','Do "dinner order"' in r and 'Message Paras' in r,r); home()
         sh(f'am start -n {PKG}/.MainActivity --activity-clear-task'); time.sleep(2.5); check('jobs: switch off',flip('Jobs')); shot('79-off'); time.sleep(7); r=say('do dinner order'); shot('79-off-said'); check('jobs: off means off','switched off' in r and 'job end' not in log(),r); r=say('switch it on'); check('jobs: on again by voice',"It's on" in r or 'on.' in r,r)
     if PART=='work':
@@ -445,8 +447,8 @@ if PART=='talk':
     while time.time()<end and not size(T): time.sleep(5)
     shot('91-talk-saved'); check('talk: model saved',size(T)==2588147712,str(size(T))); check('small model still there',size(M)==347251840)
     def talk(t,secs=90): clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say '{t}'"); r=wait(r'(talk answer \[.*|talk action \[.*|reply \[.*)',secs); time.sleep(1); print('YOU',t,'\n ->',r,flush=True); return r or ''
-    sh(f'settings put secure voice_recognition_service {BR}/fakefeed.Ears'); sh(f'pm grant {BR} android.permission.RECORD_AUDIO')
-    feature('Pixie assistant'); time.sleep(1.5); clear(); check('talk: Talk to Pixie button',click('Talk to Pixie')); h=wait(r'ears heard (\[.*)',40); print('\n'.join(re.findall(r'(?:ears|listening|talk).*',log())),flush=True); check('talk: hears the first sentence, although the speech service fails twice',bool(h) and 'offline=true' not in log(),str(re.findall('ears.*|listening error.*',log()))); check('talk: listens before the model is ready','works=true' not in log().split('ears heard')[0]); r=wait(r'(talk answer \[.*)',240); check('talk: answers what was said while it woke up',bool(r) and len(r)>30,str(r)); w=wait(r'talk on (\w+) works=true',150); check('talk: starts',bool(w),str(re.findall('talk .*',log())))
+    sh(f'settings put secure voice_recognition_service {BR}/fakefeed.Ears'); sh(f'pm grant {BR} android.permission.RECORD_AUDIO'); print('EARS',sh(f'cmd appops set --uid {BR} RECORD_AUDIO allow'),sh(f'cmd appops get {BR} RECORD_AUDIO'),sh('settings get secure voice_recognition_service'),flush=True)
+    feature('Pixie assistant'); time.sleep(1.5); clear(); check('talk: Talk to Pixie button',click('Talk to Pixie')); h=wait(r'ears heard (\[.*)',40); print('\n'.join(re.findall(r'(?:ears|listening|talk).*',log())),flush=True); open(f'{OUT}/log-ears.txt','w').write('\n'.join(l for l in adb('logcat','-d','-t','6000').splitlines() if re.search('ecogni|AppOps|RECORD_AUDIO|Ears',l))[:60000]); check('talk: hears the first sentence, although the speech service fails twice',bool(h) and 'offline=true' not in log(),str(re.findall('ears.*|listening error.*',log()))); check('talk: listens before the model is ready','works=true' not in log().split('ears heard')[0]); r=wait(r'(talk answer \[.*)',240); check('talk: answers what was said while it woke up',bool(r) and len(r)>30,str(r)); w=wait(r'talk on (\w+) works=true',150); check('talk: starts',bool(w),str(re.findall('talk .*',log())))
     time.sleep(4); shot('92-talk'); check('talk: opens full screen','TalkActivity' in sh(TOP),sh(TOP))
     r=talk('My name is Rahul and I had a bad day at work'); check('talk: answers','talk answer' in r and len(r)>40 and not re.search('[\u0900-\u097f]',r),r)
     sh('cmd thermalservice override-status 2'); print('HEAT',re.findall('Thermal Status: .*',sh('dumpsys thermalservice'))[:1])

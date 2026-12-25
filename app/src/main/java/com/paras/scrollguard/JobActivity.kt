@@ -44,6 +44,14 @@ class JobActivity : PageActivity() {
             }
             note("Or say: \"Hey ${Config.assistantName}, do ${job.name}${if (example == null) "" else " with $example"}\".")
         }
+        val runs = Runs.all(this).filter { it.name == job.name }.takeLast(4).reversed()
+        if (runs.isNotEmpty()) card("Last times").apply {
+            runs.forEach { r ->
+                val at = android.text.format.DateUtils.getRelativeTimeSpanString(r.at, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS)
+                note("$at: ${r.changes.ifEmpty { "as you showed it" }}. ${if (r.ok) "It worked." else r.why.ifEmpty { "It was stopped." }}", if (r.ok) Ui.TEXT else Ui.MUTED)
+            }
+            action("Do the last one again") { val r = runs.first(); GuardService.current?.perform { replay(job, like = r.values) } ?: say("Turn on the guard first.") }
+        }
         card("What you can change").apply {
             if (plan.choices.isEmpty()) note("Nothing yet. Tap a step below if it should be different sometimes.")
             plan.choices.forEach { note("${it.kind}: ${it.value}", Ui.TEXT) }
@@ -52,7 +60,8 @@ class JobActivity : PageActivity() {
             note("Tap a step to change how I treat it.")
             job.steps.forEachIndexed { i, s ->
                 val mark = plan.marks[i]
-                val how = when { s.ai != null -> "I think here by myself"; s.typed != null -> "You can say other words"; mark != null -> "Can change (${mark.kind})"; else -> "Always this button" }
+                val names = if (s.also.isEmpty()) "" else ". Also called ${s.also.joinToString(", ")}"
+                val how = when { s.ai != null -> "I think here by myself"; s.typed != null -> "You can say other words"; mark != null -> "Can change (${mark.kind})"; else -> "Always this button$names" }
                 link("${i + 1}. ${s.line()}", how) {
                     if (s.ai != null || s.typed != null) return@link
                     val marks = plan.marks.toMutableMap()

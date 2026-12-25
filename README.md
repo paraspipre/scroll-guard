@@ -15,13 +15,27 @@ Needs Android 12 or newer and a 64-bit phone.
 - With Android's Advanced Protection on, this app can't be installed.
 - Then open the app. Its setup guide shows the remaining steps.
 
-## What Pixie, the assistant, can do
+## What it can do
 
-Everything needs the talking model (2.6 GB, optional) and runs on the phone.
+The first page lists every group of features. Each has its own page and its own switch, and a group that is off does nothing at all.
 
-- **Missions:** a team of agents for bigger jobs. The lead makes a plan and shows it, then a researcher reads web pages, a shopper compares prices, an inbox agent sorts notifications, and others send messages, set reminders or use apps. A checker drops every figure that is not on the page it came from. Research and prices run in the background.
-- **Think and do:** judges a job post against the facts under "About me", fills in forms, replies in chats and applies for jobs. It answers only from those facts, asks when it doesn't know, and never ticks an agreement by itself.
-- **Teach Pixie:** show a job once and repeat it by name, with other words if you like. A step can be "decide", "answer" or "write a reply".
+- **Stop doomscrolling:** skips junk in YouTube Shorts, Instagram and X, ends the feed, and keeps score of your day and week.
+- **Block adult content:** takes you out of adult pages and scrolls past adult posts.
+- **Pixie assistant:** talk, or ask for a message, a call, a video, an app or a tap. "Hey Pixie" is optional.
+- **Jobs:** say what you want, or show it once. More about it below.
+- **Find my files:** finds photos and documents by what is in them. Read only.
+- **Scam check:** checks what a caller or a message told you.
+- **AI server:** answers questions for RetailMind with this phone's own model.
+- **Lab:** small experiments with the model.
+
+## Jobs
+
+Jobs need the talking model (2.6 GB, optional), which runs on the phone.
+
+- **Show it once:** do a job yourself while Pixie watches. A Learner works out which steps were buttons and which were your own choice, and you can correct it. Then say "do dinner order with butter chicken".
+- **The team:** a Planner puts your wish in its place, an Operator finds the right button even if it has another name now, a Checker sends wrong picks back, and a Helper deals with offers and small questions. If nobody finds a way, it asks you to do that one step and goes on from there. See `Graph.kt`.
+- **Say it:** for bigger requests the lead makes a plan and shows it. A researcher reads web pages, a shopper compares prices, an inbox agent sorts notifications, and others send messages, set reminders or use apps. A checker drops every figure that is not on the page it came from. Research and prices run in the background.
+- **Questions on the way:** judges a job post against the facts under "About me", fills in forms, replies in chats and applies for jobs. It answers only from those facts, asks when it doesn't know, and never ticks an agreement by itself.
 
 It asks before it sends or submits anything unless you switch that off under "About me", and it never deletes, pays or types passwords.
 LinkedIn doesn't allow automated tools and may restrict accounts that use them.
@@ -29,7 +43,7 @@ LinkedIn doesn't allow automated tools and may restrict accounts that use them.
 ## Fix things without a new install
 
 Edit [`remote/config.json`](remote/config.json) on GitHub, raise `revision` by one, and commit to `main`.
-Phones check it every few hours, or at once with **More > Check now**. A broken file is ignored.
+Phones check it every few hours, or at once with **Settings > Check now**. A broken file is ignored.
 
 You can change: the view names used to find each feed, skip words, the AI model and its prompt, scam patterns, plans, a news message,
 and `disabled_apps` to switch the guard off in one app. Changes to the Kotlin code still need a new APK: raise `versionCode`,
@@ -53,7 +67,8 @@ scroll-guard/
       res/xml/accessibility_service.xml
       res/drawable/ic_launcher.xml
       java/com/paras/scrollguard/
-        MainActivity.kt    setup, settings, recap, saved posts
+        MainActivity.kt    the list of features, model downloads, settings
+        Features.kt        the groups, their switches and most of their pages
         GuardService.kt    sessions, limits, skipping, cards
         ScreenReader.kt    finds the current post in each app
         Rules.kt           instant keyword checks
@@ -70,16 +85,19 @@ scroll-guard/
         PictureCheck.kt    adult picture check
         Team.kt            the agents: lead, researcher, shopper, inbox, messenger, checker
         Web.kt             opens web pages and reads their text
-        MissionActivity.kt, MissionService.kt   the Missions page and its background work
+        MissionActivity.kt, MissionService.kt   the Jobs page and its background work
         Work.kt, Me.kt     judging, forms, replies, job applications, facts about you
         Hands.kt, Agent.kt taps, types and reads the screen; uses an app step by step
-        Routines.kt        jobs that were shown once
+        Routines.kt        jobs that were shown once: watching, learning, planning
+        Graph.kt           the agents that repeat a job on screens that look different
+        JobActivity.kt     the page of one taught job
+        Ears.kt            listening, with a second and third try
         Lab.kt             experiments
         Desk.kt            AI server: answers questions for RetailMind with the phone's own model
         Assistant.kt       understands requests, searches, opens apps
         Finder.kt          finds photos and files, read only
         Wake.kt            listens for the wake phrase
-        PixieActivity.kt   assistant setup
+        PixieActivity.kt   the assistant's page
         Talk.kt            conversation model (Gemma 4 E2B, optional, on the phone)
         TalkActivity.kt    hands-free conversation screen
         Prefs.kt           settings and defaults
@@ -121,7 +139,8 @@ Raise `versionCode` in `app/build.gradle.kts` for each update.
 - Scam check reads what you type, paste or say. It can't listen to calls.
 - No payments exist. `everything_unlocked` in `remote/config.json` gives everyone Plus.
 
-- Adult content is found by address, words and a picture check. It can still miss some, and now and then flag a harmless picture. Private tabs can't be picture-checked. Apps other than browsers, YouTube, Instagram and X are not covered: use the family DNS in Rules for those.
+- Adult content is found by address, words and a picture check. It can still miss some, and now and then flag a harmless picture. Private tabs can't be picture-checked. Apps other than browsers, YouTube, Instagram and X are not covered: use the family DNS on its page for those.
+- A taught job can fail where an app doesn't report its buttons, or where many buttons have the same name, such as a list full of "ADD".
 - The wake phrase works while the screen is on. After a restart, open the app once.
 
 ## Models and libraries
