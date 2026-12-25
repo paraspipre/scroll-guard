@@ -1,0 +1,28 @@
+PASS  agree button  
+PASS  download button  
+PASS  bytes arrive  35295449 then 58462425
+PASS  resume after app killed  kept 58904793
+PASS  model saved  347251840
+PASS  desk: page opens  
+PASS  desk: asks for the model first  
+PASS  desk: model download starts  
+PASS  desk: model saved  2588147712
+PASS  desk: needs a key first  
+PASS  desk: makes a key  
+PASS  desk: key is long  43
+PASS  desk: key is not on the screen  
+PASS  desk: start  
+PASS  desk: reaches the server  {'asked': 1, 'key': 'O-j0e2L7Amk437gJlbyBPbAbPg0K9u9NAfaBJMylk94', 'answers': [], 'query': 'name=Android+SDK+built+for+x86_64&model=gemma-4-e2b&max_chars=11000'}
+PASS  desk: sends the same key  
+PASS  desk: answers with the screen off  3
+PASS  desk: writes SQL  
+PASS  desk: replies with JSON  
+PASS  desk: copies the numbers  
+PASS  desk: shows what it did  
+PASS  desk: notification              tickerText=null
+
+PASS  desk: waits for the charger  
+PASS  desk: carries on when plugged in  
+PASS  desk: stop  
+PASS  desk: really stops  5 then 5
+PASS  no crashes  []
