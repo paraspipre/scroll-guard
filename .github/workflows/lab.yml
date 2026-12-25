@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [graphH]
+        part: [graphI]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
