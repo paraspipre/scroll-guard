@@ -129,18 +129,26 @@ class Agent(private val service: GuardService, private val hands: Hands, private
 /** Uses the on-device model to understand requests that no fixed pattern covers. */
 class Understand(private val context: Context) {
     /** Whether a sentence could be a request at all. Plain conversation skips the extra thinking. */
-    fun maybe(said: String): Boolean = !isTalk(said) && Config.requestWords.any { Regex("(?<![\\p{L}\\p{N}])" + Regex.escape(it) + "(?![\\p{L}\\p{N}])").containsMatchIn(said.lowercase()) }
+    fun maybe(said: String): Boolean = !isTalk(said) && (couldBeJob(said) && Routines.all(context).isNotEmpty() || Config.requestWords.any { Regex("(?<![\\p{L}\\p{N}])" + Regex.escape(it) + "(?![\\p{L}\\p{N}])").containsMatchIn(said.lowercase()) })
 
     /** What was asked, or null if it is conversation. Call it off the main thread. */
-    fun request(said: String): Reply? {
+    fun request(said: String, jobs: Boolean = true): Reply? {
+        // A taught job that means the same comes first, because it is known to work.
+        val tried = jobs && couldBeJob(said)
+        if (tried) Assistant(context).byMeaning(said) { request(said, jobs = false) ?: Reply("I don't know how to do that yet. You can show it to me under Jobs.") }?.let { return it }
         val answer = runBlocking { Talker.shared(context).quick(Config.requestSystem, said) } ?: return null
         val line = answer.lineSequence().firstOrNull().orEmpty().trim()
         Trace.log("understood [$line]")
-        return Assistant(context).understood(line, said).also { if (it == null) talk = said to android.os.SystemClock.elapsedRealtime() }
+        return Assistant(context).understood(line, said, jobs = jobs && !tried).also { if (it == null) talk = said to android.os.SystemClock.elapsedRealtime() }
     }
 
     private fun isTalk(said: String) = talk?.let { it.first == said && android.os.SystemClock.elapsedRealtime() - it.second < 30_000 } == true
 
     /** The popup hands ordinary talk over to talk mode. The same sentence needs no second look there. */
-    private companion object { @Volatile var talk: Pair<String, Long>? = null }
+    companion object {
+        @Volatile private var talk: Pair<String, Long>? = null
+        private val order = Regex("^(please |can you |could you |will you )*(i (want|need|would like)( you)?( to)?|get|order|book|reserve|mute|silence|quiet|stop the|play|put on|set|wake|take me|navigate|add|note|write|send|text|tell|let|start|turn|switch|make|do|find me|mangwa\\w*|laga|kar do)\\b")
+        /** Sentences that ask for something to be done. Questions are left to the conversation. */
+        fun couldBeJob(said: String) = Hands.squash(said).let { order.containsMatchIn(it) && !it.startsWith("tell me") && !it.startsWith("let s ") && it.split(' ').size in 2..20 }
+    }
 }

@@ -123,10 +123,11 @@ class GuardService : AccessibilityService() {
     @Volatile private var answer: java.util.concurrent.CompletableFuture<Boolean>? = null
 
     /** Asks before something reaches other people. No answer within three minutes means no. Call it off the main thread. */
-    fun confirm(question: String, yes: String, small: Boolean = false): Boolean {
+    fun confirm(question: String, yes: String, small: Boolean = false, careful: Boolean = false): Boolean {
         val wait = java.util.concurrent.CompletableFuture<Boolean>().also { answer = it }
         Trace.log("confirm [$question]")
-        val buttons = listOf(yes.take(14) to { wait.complete(true); Unit }, "Stop" to ::halt)
+        // When something looks wrong, stopping is the first choice.
+        val buttons = listOf<Pair<String, () -> Unit>>(yes.take(14) to { wait.complete(true); Unit }, "Stop" to ::halt).let { if (careful) it.reversed() else it }
         handler.post { if (small) overlay.handle(question, buttons) else overlay.banner(question, buttons) }
         return runCatching { wait.get(180, java.util.concurrent.TimeUnit.SECONDS) }.getOrDefault(false).also { answer = null }
     }

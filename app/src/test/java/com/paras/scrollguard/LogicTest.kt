@@ -670,6 +670,13 @@ class LogicTest {
         Routines.forget(context, "dinner order")
     }
 
+    @Test fun ordersAreToldFromQuestions() {
+        listOf("order veg biryani for me", "I want masala dosa for dinner", "please book 3 tickets for Dune", "mute the family group", "wake me at 5:30 tomorrow").forEach { assertTrue(it, Understand.couldBeJob(it)) }
+        listOf("how much is a movie ticket", "is paneer healthy", "tell me a joke", "let's talk about work", "I am tired", "what should I order").forEach { assertFalse(it, Understand.couldBeJob(it)) }
+        assertFalse(Understand(context).maybe("order veg biryani for me") && Config.requestWords.none { it == "order" })
+        Routines.save(context, dinner); assertTrue(Understand(context).maybe("order veg biryani for me")); Routines.forget(context, "dinner order")
+    }
+
     @Test fun jobsAreDoneAgain() {
         listOf("do it again", "Do that again please", "same again", "repeat the last job", "do the same thing again").forEach { assertTrue(it, Runs.again.matches(Hands.squash(it))) }
         listOf("again", "say it again", "do you want to do it again tomorrow", "I did it again").forEach { assertFalse(it, Runs.again.matches(Hands.squash(it))) }

@@ -46,7 +46,8 @@ class JobActivity : PageActivity() {
         if (thinking) card("One moment").note("I'm working out what you showed me. You can already use it.", Ui.ACCENT)
         card("Do it").apply {
             val example = plan.choices.firstOrNull()?.let { if (it.kind == "text") "something else" else "another ${it.kind}" }
-            wish = input(if (example == null) "Anything special this time?" else "Anything different this time? For example: with $example").apply { setText(typed) }
+            note(if (example == null) "Just like you showed it." else "Leave it empty to do it like you showed it.")
+            wish = input(if (example == null) "Anything special this time" else "For example: with $example").apply { setText(typed) }
             addView(wish, Ui.full(context, 12))
             action("Do it now", true) {
                 val said = wish?.text.toString().trim()
@@ -76,7 +77,7 @@ class JobActivity : PageActivity() {
             job.steps.forEachIndexed { i, s ->
                 val mark = plan.marks[i]
                 val names = if (s.also.isEmpty()) "" else ". Also called ${s.also.joinToString(", ")}"
-                val how = when { s.ai != null -> "I think here by myself"; s.typed != null -> "You can say other words"; mark != null -> "Can change (${mark.kind})"; else -> "Always this button$names" }
+                val how = when { s.ai != null -> "I think here by myself"; s.typed != null -> "You can say other words"; mark != null -> "Can change (${mark.kind})"; plan.kindOf(i) != null -> "Goes with the ${plan.kindOf(i)}"; else -> "Always this button$names" }
                 link("${i + 1}. ${s.line()}", how) {
                     if (s.ai != null || s.typed != null) return@link
                     val marks = plan.marks.toMutableMap()

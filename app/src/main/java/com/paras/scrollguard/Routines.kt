@@ -218,6 +218,8 @@ class JobPlan(private val job: Routine, private val app: String) {
     }
 
     val last: List<String> get() = choices.map { it.value }
+    /** The kind of choice that a step belongs to, or null for a plain button. */
+    fun kindOf(step: Int): String? = part[step]?.let { choices[it.first].kind }
 
     fun question(wish: String) = "Job: ${job.name}, $app\n" + choices.withIndex().joinToString("\n") { "${it.index + 1} ${it.value.kind}: ${it.value.value}" } + "\nWish: $wish"
 

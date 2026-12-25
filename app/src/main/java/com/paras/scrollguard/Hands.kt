@@ -371,7 +371,7 @@ class Hands(val service: GuardService) {
         override fun show(text: String) = service.banner(round + text)
         override fun allow(label: String) = Me.alone(service) || service.confirm(if (fingers.typed.isEmpty()) "Press ${label.take(20)}?" else "Press ${label.take(20)}? \"${fingers.typed.take(100)}\"", label)
         override fun wrote(entry: Entry) { Runs.live?.let { r -> Runs.live = Run(r.name, r.values, r.changes, r.ok, r.why, r.at, r.log + entry) } }
-        override fun worry(why: String): Boolean = service.confirm("This looks wrong: $why. Go on anyway?", "Go on", small = true)
+        override fun worry(why: String): Boolean = service.confirm("This looks wrong: $why. Go on anyway?", "Go on", small = true, careful = true)
         override fun byHand(what: String): Boolean = service.confirm("I'm stuck at: $what. Do that step yourself, then tap Go on.", "Go on", small = true)
         override fun think(kind: String): String? {
             if (!TalkActivity.ready(service)) return "This step needs the talking model."

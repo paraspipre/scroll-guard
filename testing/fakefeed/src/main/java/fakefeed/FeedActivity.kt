@@ -33,7 +33,6 @@ class FeedActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         content = FrameLayout(this)
-        if (intent.hasExtra("ears")) startForegroundService(android.content.Intent(this, EarsAwake::class.java))
         if (packageName == "com.brave.browser") { browser(); return }
         if (packageName == "com.whatsapp") { setContentView(content); chat(); return }
         if (packageName == "com.linkedin.android") { setContentView(content); posts(); return }
