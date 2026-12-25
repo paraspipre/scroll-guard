@@ -31,13 +31,19 @@ jobs:
             echo "$KEY" | base64 -d > ~/.android/debug.keystore
           fi
 
+      # The Android image for the tests. Kept, because the site it comes from limits downloads.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-4.14.1
+
       - name: Logic tests
         run: |
           # The test tool downloads an Android image, and that download sometimes fails. Only then is it worth another try.
-          for i in 1 2 3; do
+          for i in 1 2 3 4 5 6; do
             if gradle :app:testDebugUnitTest > unit.txt 2>&1; then tail -5 unit.txt; exit 0; fi
             grep -q "Could not resolve\|MavenArtifactFetcher\|Could not GET" unit.txt || break
-            sleep 20
+            sleep $((i * 40))
           done
           tail -80 unit.txt; exit 1
       - run: gradle :app:assembleDebug
