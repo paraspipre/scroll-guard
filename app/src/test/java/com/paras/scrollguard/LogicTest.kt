@@ -427,4 +427,59 @@ class LogicTest {
         val long = "Menu and other things you can click on\n".repeat(3) + "The best season for Coorg is October to March.\n" + (1..200).joinToString("\n") { "Some other sentence number $it that says very little about anything." }
         assertTrue("October to March" in Web.passages(long, "best time to visit Coorg", 600)); assertTrue(Web.passages(long, "best time to visit Coorg", 600).length <= 600)
     }
+
+    /** Answers each request with the next reply and remembers what the phone sent. */
+    private fun fakeServer(vararg replies: Pair<Int, String>): Pair<ServerSocket, MutableList<String>> {
+        val seen = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val server = ServerSocket(0)
+        Thread {
+            for ((code, body) in replies) {
+                val socket = runCatching { server.accept() }.getOrNull() ?: break
+                socket.use { s ->
+                    val input = s.getInputStream().bufferedReader()
+                    val head = generateSequence(input::readLine).takeWhile { it.isNotEmpty() }.toList()
+                    val length = head.firstOrNull { it.startsWith("Content-Length:", true) }?.substringAfter(":")?.trim()?.toInt() ?: 0
+                    val sent = CharArray(length).also { var at = 0; while (at < length) { val n = input.read(it, at, length - at); if (n < 0) break; at += n } }
+                    seen += (head + String(sent)).joinToString("\n")
+                    s.getOutputStream().apply { write("HTTP/1.1 $code X\r\nContent-Length: ${body.toByteArray().size}\r\nConnection: close\r\n\r\n$body".toByteArray()); flush() }
+                }
+            }
+        }.start()
+        return server to seen
+    }
+
+    @Test fun deskAnswersAQuestion() {
+        val (server, seen) = fakeServer(200 to """{"id":"abc1","system":"Write SQL.","prompt":"Sales?","max_tokens":300,"temperature":0}""", 200 to """{"accepted":true}""")
+        val step = Desk.step("http://127.0.0.1:${server.localPort}/v1", "secret") { job -> assertEquals("Sales?", job.getString("prompt")); "SELECT 1" to null }
+        server.close()
+        assertEquals(Desk.Step.ANSWERED, step)
+        assertTrue(seen[0].startsWith("GET /v1/device/work?") && "Bearer secret" in seen[0] && "model=gemma-4-e2b" in seen[0])
+        assertTrue(seen[1].startsWith("POST /v1/device/work/abc1") && "SELECT 1" in seen[1])
+    }
+
+    @Test fun deskSaysWhenItCannotAnswer() {
+        val (server, seen) = fakeServer(200 to """{"id":"abc2","system":"","prompt":"x"}""", 200 to "{}")
+        Desk.step("http://127.0.0.1:${server.localPort}/v1", "secret") { null to "The phone is hot" }
+        server.close()
+        assertTrue("The phone is hot" in seen[1])
+        assertEquals("The phone is hot", Desk.last)
+    }
+
+    @Test fun deskReadsTheServersMood() {
+        for ((code, step) in listOf(204 to Desk.Step.NOTHING, 401 to Desk.Step.REFUSED, 503 to Desk.Step.OFFLINE, 302 to Desk.Step.OFFLINE)) {
+            val (server, _) = fakeServer(code to "")
+            assertEquals(step, Desk.step("http://127.0.0.1:${server.localPort}/v1", "k") { error("no question was given") })
+            server.close()
+        }
+        assertEquals(Desk.Step.OFFLINE, Desk.step("http://127.0.0.1:1/v1", "k") { error("no question was given") })
+    }
+
+    @Test fun deskKeepsItsKeySafe() {
+        assertEquals(Desk.DEFAULT_ADDRESS, Desk.address(context))
+        assertTrue(Desk.setAddress(context, "http://example.com") != null)
+        assertNull(Desk.setAddress(context, " https://example.com/ "))
+        assertEquals("https://example.com/v1", Desk.address(context))
+        val key = Desk.newKey(context)
+        assertTrue(key.length >= 40 && key == Desk.key(context) && key != Desk.newKey(context))
+    }
 }

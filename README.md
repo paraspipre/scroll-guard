@@ -75,6 +75,7 @@ scroll-guard/
         Hands.kt, Agent.kt taps, types and reads the screen; uses an app step by step
         Routines.kt        jobs that were shown once
         Lab.kt             experiments
+        Desk.kt            AI server: answers questions for RetailMind with the phone's own model
         Assistant.kt       understands requests, searches, opens apps
         Finder.kt          finds photos and files, read only
         Wake.kt            listens for the wake phrase
