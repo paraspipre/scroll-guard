@@ -552,14 +552,17 @@ class LogicTest {
     /** A phone made of pages. [go] says which page follows a press, and "" means that nothing happens. */
     private class ToyPhone(private val pages: Map<String, List<Item>>, private var page: String, private val go: (String, String) -> String) : Phone {
         val log = ArrayList<String>()
-        override fun look(enough: (List<Item>) -> Boolean) = Look("com.a", pages.getValue(page))
+        override fun look(enough: (List<Item>) -> Boolean) = Look(if (page.startsWith("other")) "com.b" else "com.a", pages.getValue(page))
+        override fun text() = pages.getValue(page).joinToString("\n") { it.label }
         override fun press(index: Int): Boolean { val label = pages.getValue(page)[index].label; log += label; go(page, label).let { if (it.isNotEmpty()) page = it }; return true }
         override fun write(text: String): Boolean { log += "type $text"; go(page, "type").let { if (it.isNotEmpty()) page = it }; return true }
-        override fun enter() { log += "enter" }
+        override fun enter(): Boolean { log += "enter"; return true }
         override fun scroll() { log += "scroll"; go(page, "scroll").let { if (it.isNotEmpty()) page = it } }
         override fun back() { log += "back" }
     }
-    private class Friends(private val hand: Boolean = false, private val send: Boolean = true) : Company {
+    private class Friends(private val hand: Boolean = false, private val send: Boolean = true, private val goOn: Boolean = false) : Company {
+        val worries = ArrayList<String>()
+        override fun worry(why: String): Boolean { worries += why; return goOn }
         val asked = ArrayList<String>()
         override val stopped = false
         override fun show(text: String) = Unit
@@ -595,6 +598,9 @@ class LogicTest {
         // Sending asks first, and no means no.
         val send = Routine("b", listOf(typing("hi"), tap("Send")))
         ToyPhone(mapOf("p" to items("box Message", "Send")), "p") { _, _ -> "" }.let { p -> val f = Friends(send = false); assertFalse(JobGraph(wants(send), p, null, f).run().ok); assertEquals(listOf("Send"), f.asked); assertFalse("Send" in p.log) }
+        // After typing, the keyboard's own key is never pressed when the next step sends something. In some chats that key sends too.
+        ToyPhone(mapOf("p" to items("box Message", "Attach")), "p") { _, _ -> "" }.let { p -> JobGraph(wants(send), p, null, Friends()).run(); assertFalse("enter" in p.log) }
+        ToyPhone(mapOf("p" to items("box Search")), "p") { _, _ -> "" }.let { p -> JobGraph(wants(Routine("s", listOf(typing("tea"), tap("Green tea")))), p, null, Friends()).run(); assertTrue("enter" in p.log) }
         // It asks the person when nothing helps, and goes on from there.
         val metro = Routine("c", listOf(tap("Directions"), tap("Metro"), tap("Start")))
         fun phone() = ToyPhone(mapOf("p" to items("Directions"), "q" to items("Drive", "Start")), "p") { _, l -> if (l == "Directions") "q" else "" }
@@ -633,6 +639,47 @@ class LogicTest {
         assertTrue(JobGraph(wants(wiser), phone(), null, Friends()).run().ok)
     }
 
+    @Test fun supervisorStopsWhatGoesWrong() {
+        val job = Routine("cart", listOf(tap("Search"), tap("View cart")))
+        fun run(second: List<Item>, brain: Brain? = null, page: String = "q", f: Friends = Friends()) = (JobGraph(wants(job), ToyPhone(mapOf("p" to items("Search", "Home"), page to second), "p") { p, l -> if (p == "p" && l != "Home") page else "" }, brain, f)).let { g -> Triple(g.run(), f, g) }
+        // An error message, a sold-out dish and another app stop the job, and the reason is told.
+        run(items("Something went wrong", "Retry")).let { (end, f, _) -> assertFalse(end.ok); assertTrue(end.why, "Something went wrong" in end.why); assertEquals(1, f.worries.size) }
+        run(items("This item is sold out", "See others")).let { (end, _, _) -> assertTrue(end.why, "sold out" in end.why) }
+        run(items("Hello"), page = "other").let { (end, _, _) -> assertTrue(end.why, "another app" in end.why) }
+        // If the button is there, words on the page don't matter.
+        run(items("Chat: the OTP is 1234", "View cart")).let { (end, f, _) -> assertTrue(end.ok); assertTrue(f.worries.isEmpty()) }
+        // The person can say go on, and is not asked twice about the same thing.
+        run(items("Sorry, sold out", "Other dishes"), f = Friends(hand = true, goOn = true)).let { (end, f, _) -> assertTrue(end.ok); assertEquals(1, f.worries.size) }
+        // After a button that was found by thinking, the model looks at the screen as well.
+        val renamed = Routine("cart", listOf(tap("Search"), tap("View cart")))
+        val thinks = brain("Operator: Find food" to "1", "Checker: Find food" to "YES", "Supervisor: Get Premium" to "STOP: this is an offer to buy")
+        JobGraph(wants(renamed), ToyPhone(mapOf("p" to items("Find food"), "q" to items("Get Premium", "Terms")), "p") { _, l -> if (l == "Find food") "q" else "" }, thinks, Friends()).let { g ->
+            val end = g.run(); assertFalse(end.ok); assertTrue(end.why, "offer to buy" in end.why)
+            // Every step is written down with who did it.
+            assertEquals(listOf("Operator", "Supervisor", "Stopped"), g.log.map { it.who }); assertTrue("Find food" in g.log[0].what); assertEquals(1, g.log[0].step); assertEquals(2, g.log[1].step)
+        }
+        // "Done" is not said while the screen says that it failed.
+        val send = Routine("s", listOf(tap("Submit form")))
+        JobGraph(wants(send), ToyPhone(mapOf("p" to items("Finish"), "q" to items("Could not save your changes")), "p") { _, l -> if (l == "Finish") "q" else "" }, brain("Operator: Finish" to "1", "Checker: Finish" to "YES"), Friends()).run().let { assertFalse(it.ok); assertTrue(it.why, "Could not save" in it.why) }
+        // Going in circles ends.
+        ToyPhone(mapOf("p" to items("A", "B")), "p") { _, _ -> "" }.let { p -> assertFalse(JobGraph(wants(Routine("l", listOf(tap("Zebra"), tap("Yak")))), p, brain("Helper: Zebra" to "1", "Helper: Yak" to "1"), Friends()).run().ok) }
+    }
+
+    @Test fun stepLogsAreKept() {
+        Routines.save(context, dinner)
+        for (i in 1..15) Runs.add(context, Run("dinner order", listOf("x$i"), "", i % 2 == 0, "why", i * 1000L, listOf(Entry(i * 1000L, 1, "Memory", "Pressed \"Search\""), Entry(i * 1000L + 500, 2, "Operator", "Pressed \"Basket\""))))
+        val all = Runs.all(context); assertEquals(15, all.size); assertEquals(12, all.count { it.log.isNotEmpty() }); assertTrue(all.first().log.isEmpty())
+        assertTrue(all.last().text().contains("2  Operator: Pressed \"Basket\"")); assertEquals(2, all.last().text().lines().size)
+        Routines.forget(context, "dinner order")
+    }
+
+    @Test fun ordersAreToldFromQuestions() {
+        listOf("order veg biryani for me", "I want masala dosa for dinner", "please book 3 tickets for Dune", "mute the family group", "wake me at 5:30 tomorrow").forEach { assertTrue(it, Understand.couldBeJob(it)) }
+        listOf("how much is a movie ticket", "is paneer healthy", "tell me a joke", "let's talk about work", "I am tired", "what should I order").forEach { assertFalse(it, Understand.couldBeJob(it)) }
+        assertFalse(Understand(context).maybe("order veg biryani for me") && Config.requestWords.none { it == "order" })
+        Routines.save(context, dinner); assertTrue(Understand(context).maybe("order veg biryani for me")); Routines.forget(context, "dinner order")
+    }
+
     @Test fun jobsAreDoneAgain() {
         listOf("do it again", "Do that again please", "same again", "repeat the last job", "do the same thing again").forEach { assertTrue(it, Runs.again.matches(Hands.squash(it))) }
         listOf("again", "say it again", "do you want to do it again tomorrow", "I did it again").forEach { assertFalse(it, Runs.again.matches(Hands.squash(it))) }
@@ -643,6 +690,7 @@ class LogicTest {
         assertTrue("guard" in Assistant(context).action("do it again", talking = true)!!.say)
         Routines.forget(context, "dinner order"); assertTrue(Runs.all(context).isEmpty())
         assertEquals(listOf("butter chicken"), JobPlan(dinner, "").run { read("1 dish: kadai paneer", "order butter chicken") })
+        assertEquals("order veg biryani", JobPlan.tidy("Please order veg biryani for me please.")); assertEquals("saying wait for me at 5", JobPlan.tidy("saying wait for me at 5"))
     }
 
     // ---- Switches and listening ----

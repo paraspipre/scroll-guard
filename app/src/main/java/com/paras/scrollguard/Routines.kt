@@ -52,17 +52,27 @@ class Routine(val name: String, val steps: List<Shown>, val goal: String = "", v
 }
 
 /** One time a job was done: with which choices, and how it ended. Kept on this phone only. */
-class Run(val name: String, val values: List<String>, val changes: String, val ok: Boolean, val why: String, val at: Long)
+class Run(val name: String, val values: List<String>, val changes: String, val ok: Boolean, val why: String, val at: Long, val log: List<Entry> = emptyList()) {
+    /** The step log as text, one line for each step. */
+    fun text() = log.joinToString("\n") { e -> java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ENGLISH).format(java.util.Date(e.at)) + "  ${e.step}  ${e.who}: ${e.what}" }
+}
 
 object Runs {
     private const val KEY = "runs"
     fun all(context: Context): List<Run> = runCatching {
-        JSONArray(Prefs(context).sp.getString(KEY, "[]")).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i).let { o -> Run(o.getString("name"), o.getJSONArray("values").let { v -> (0 until v.length()).map(v::getString) }, o.optString("changes"), o.getBoolean("ok"), o.optString("why"), o.getLong("at")) } } }
+        JSONArray(Prefs(context).sp.getString(KEY, "[]")).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i).let { o -> Run(o.getString("name"), o.getJSONArray("values").let { v -> (0 until v.length()).map(v::getString) }, o.optString("changes"), o.getBoolean("ok"), o.optString("why"), o.getLong("at"),
+            o.optJSONArray("log")?.let { l -> (0 until l.length()).map { n -> l.getJSONObject(n).let { e -> Entry(e.getLong("at"), e.getInt("step"), e.getString("who"), e.getString("what")) } } }.orEmpty()) } } }
     }.getOrDefault(emptyList())
     fun add(context: Context, run: Run) = store(context, (all(context) + run).takeLast(40))
     fun forget(context: Context, name: String) = store(context, all(context).filterNot { it.name == name })
+
+    /** The job that is running right now, line by line. */
+    @Volatile var live: Run? = null
     private fun store(context: Context, list: List<Run>) = Prefs(context).sp.edit().putString(KEY, JSONArray().apply {
-        list.forEach { put(JSONObject().put("name", it.name).put("values", JSONArray(it.values)).put("changes", it.changes).put("ok", it.ok).put("why", it.why).put("at", it.at)) }
+        // The full step logs of the last twelve runs are kept, and only the result of the older ones.
+        list.forEachIndexed { i, r -> put(JSONObject().put("name", r.name).put("values", JSONArray(r.values)).put("changes", r.changes).put("ok", r.ok).put("why", r.why).put("at", r.at).apply {
+            if (i >= list.size - 12 && r.log.isNotEmpty()) put("log", JSONArray().apply { r.log.forEach { e -> put(JSONObject().put("at", e.at).put("step", e.step).put("who", e.who).put("what", e.what)) } })
+        }) }
     }.toString()).apply()
 
     /** "Do it again". */
@@ -208,6 +218,8 @@ class JobPlan(private val job: Routine, private val app: String) {
     }
 
     val last: List<String> get() = choices.map { it.value }
+    /** The kind of choice that a step belongs to, or null for a plain button. */
+    fun kindOf(step: Int): String? = part[step]?.let { choices[it.first].kind }
 
     fun question(wish: String) = "Job: ${job.name}, $app\n" + choices.withIndex().joinToString("\n") { "${it.index + 1} ${it.value.kind}: ${it.value.value}" } + "\nWish: $wish"
 
@@ -327,6 +339,8 @@ class JobPlan(private val job: Routine, private val app: String) {
         private val small = "with but for to at by on of in the a an this time instead please that saying say tell and make it do play use take choose using from via as only now again message send put called go get order book watch".split(' ').toSet()
         /** Words on nearly every screen. They are never an option, even if a wish happens to contain them. */
         private val functions = "back cancel close search share save send call message done more menu home next profile settings help edit".split(' ').toSet()
+        /** Leaves out what is only polite, so that "veg biryani for me please" is about veg biryani. */
+        fun tidy(wish: String) = wish.trim().trimEnd('.', '!', '?').replace(Regex("^((hey|hi|please|can you|could you|will you)\\b[, ]*)+", RegexOption.IGNORE_CASE), "").replace(Regex("(\\s+(for me|for us|please|right now|quickly|thanks|thank you))+$", RegexOption.IGNORE_CASE), "").trim()
         private fun bare(wish: String) = wish.replace(Regex("^((please|can you|could you|i want( to)?|get( me)?|order|book|with|but|for|to|at|saying|say|that|play|by|on|of|some|make it|this time|instead)\\b\\s*)+", RegexOption.IGNORE_CASE), "").replace(Regex("\\s*\\b(this time|instead|please)$", RegexOption.IGNORE_CASE), "").trim()
     }
 }

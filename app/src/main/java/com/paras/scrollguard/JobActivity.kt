@@ -12,9 +12,14 @@ class JobActivity : PageActivity() {
     private var rules: EditText? = null
     @Volatile private var thinking = false
     private var tried = false
+    private var opened = 0L
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val tick = object : Runnable { override fun run() { if (live || Runs.live?.name == name) refresh(); handler.postDelayed(this, 1500) } }
+    private var live = false
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent) }
-    override fun onPause() { keep(); super.onPause() }
+    override fun onResume() { super.onResume(); handler.postDelayed(tick, 1500) }
+    override fun onPause() { handler.removeCallbacks(tick); keep(); super.onPause() }
 
     private fun keep() {
         typed = wish?.text?.toString() ?: typed
@@ -32,10 +37,17 @@ class JobActivity : PageActivity() {
         if (job.marks == null && TalkActivity.ready(this)) learn(job, title)
         val plan = JobPlan(job, title)
 
+        val now = Runs.live?.takeIf { it.name == job.name }
+        live = now != null
+        if (now != null) card("Working on it").apply {
+            note(now.text().ifEmpty { "Opening the app" }, Ui.TEXT)
+            action("Stop") { GuardService.current?.halt() }
+        }
         if (thinking) card("One moment").note("I'm working out what you showed me. You can already use it.", Ui.ACCENT)
         card("Do it").apply {
             val example = plan.choices.firstOrNull()?.let { if (it.kind == "text") "something else" else "another ${it.kind}" }
-            wish = input(if (example == null) "Anything special this time?" else "Anything different this time? For example: with $example").apply { setText(typed) }
+            note(if (example == null) "Just like you showed it." else "Leave it empty to do it like you showed it.")
+            wish = input(if (example == null) "Anything special this time" else "For example: with $example").apply { setText(typed) }
             addView(wish, Ui.full(context, 12))
             action("Do it now", true) {
                 val said = wish?.text.toString().trim()
@@ -48,7 +60,11 @@ class JobActivity : PageActivity() {
         if (runs.isNotEmpty()) card("Last times").apply {
             runs.forEach { r ->
                 val at = android.text.format.DateUtils.getRelativeTimeSpanString(r.at, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS)
-                note("$at: ${r.changes.ifEmpty { "as you showed it" }}. ${if (r.ok) "It worked." else r.why.ifEmpty { "It was stopped." }}", if (r.ok) Ui.TEXT else Ui.MUTED)
+                link("$at: ${r.changes.ifEmpty { "as you showed it" }}", (if (r.ok) "It worked." else r.why.ifEmpty { "It was stopped." }) + if (r.log.isEmpty()) "" else if (opened == r.at) " Tap to close." else " Tap to see each step.") { opened = if (opened == r.at) 0L else r.at; refresh() }
+                if (opened == r.at && r.log.isNotEmpty()) {
+                    addView(Ui.text(context, r.text(), 13f, Ui.MUTED).apply { setTextIsSelectable(true) }, Ui.full(context, 6))
+                    action("Share these steps") { open(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "${job.name}, ${r.changes.ifEmpty { "as shown" }}\n${r.text()}"), "Share the steps")) }
+                }
             }
             action("Do the last one again") { val r = runs.first(); GuardService.current?.perform { replay(job, like = r.values) } ?: say("Turn on the guard first.") }
         }
@@ -61,7 +77,7 @@ class JobActivity : PageActivity() {
             job.steps.forEachIndexed { i, s ->
                 val mark = plan.marks[i]
                 val names = if (s.also.isEmpty()) "" else ". Also called ${s.also.joinToString(", ")}"
-                val how = when { s.ai != null -> "I think here by myself"; s.typed != null -> "You can say other words"; mark != null -> "Can change (${mark.kind})"; else -> "Always this button$names" }
+                val how = when { s.ai != null -> "I think here by myself"; s.typed != null -> "You can say other words"; mark != null -> "Can change (${mark.kind})"; plan.kindOf(i) != null -> "Goes with the ${plan.kindOf(i)}"; else -> "Always this button$names" }
                 link("${i + 1}. ${s.line()}", how) {
                     if (s.ai != null || s.typed != null) return@link
                     val marks = plan.marks.toMutableMap()

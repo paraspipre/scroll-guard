@@ -22,6 +22,7 @@ class Food(private val activity: Activity, private val content: FrameLayout) {
 
     fun start(intent: Intent) {
         if (intent.hasExtra("changed")) sp.edit().putBoolean("changed", intent.getBooleanExtra("changed", false)).apply()
+        if (intent.hasExtra("broken")) sp.edit().putBoolean("broken", intent.getBooleanExtra("broken", false)).apply()
         content.removeAllViews()
         content.setBackgroundColor(Color.WHITE)
         content.addView(ScrollView(activity).apply { addView(page) })
@@ -37,7 +38,8 @@ class Food(private val activity: Activity, private val content: FrameLayout) {
             isClickable = true
             setPadding(20, 34, 20, 34)
             parts.forEach { addView(text(it).apply { setPadding(0, 0, 26, 0) }) }
-            setOnClickListener { Log.i("FakeFeed", "food pressed [${parts.joinToString(" ")}]"); run() }
+            // The page changes a moment later, as in real apps. Otherwise Android never reports the tap.
+            setOnClickListener { Log.i("FakeFeed", "food pressed [${parts.joinToString(" ")}]"); postDelayed({ run() }, 60) }
         }
         page.addView(row)
         // Again and again, because rows still move while the app is starting.
@@ -87,6 +89,7 @@ class Food(private val activity: Activity, private val content: FrameLayout) {
 
     private fun menu(name: String) {
         clean("menu")
+        if (sp.getBoolean("broken", false)) { page.addView(text("Oops, something went wrong", 24f)); row("Retry") { }; row("Home page") { home() }; return }
         row("Back") { home() }
         page.addView(text(name, 26f))
         row("ADD $name") { dish = name; if (changed) size() else added() }

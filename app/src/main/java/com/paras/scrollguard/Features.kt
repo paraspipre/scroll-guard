@@ -74,7 +74,7 @@ object Features {
             Feature.FILES -> if (!Finder.allowed(context)) "Not set up yet" else Finder(context).let { x -> try { x.progress() } finally { x.close() } }.let { (done, all) -> if (all == 0) "Ready" else "$done of $all pictures read" }
             Feature.SCAM -> "Check a call or message"
             Feature.DESK -> Desk.status
-            Feature.LAB -> "${Trial.entries.size} experiments"
+            Feature.LAB -> "${Trial.entries.size + 1} experiments"
         }
     }
 }
@@ -301,6 +301,11 @@ class LabActivity : PageActivity() {
     override fun build() {
         if (!group(Feature.LAB, "Play with the AI on your phone. Mark the ones worth building into an app.")) return
         val ready = TalkModel.ready(this)
+        card("Hidden screen").apply {
+            note("Jobs run on a second screen that nobody sees, and you keep using your phone.")
+            if (HiddenScreen.on(context)) note(if (HiddenScreen.state(context) == HiddenScreen.State.READY) "On" else "Shizuku isn't running", Ui.USEFUL)
+            addView(Ui.button(context, "Look") { open(Intent(context, HiddenActivity::class.java)) }.apply { contentDescription = "Open Hidden screen" }, Ui.full(context, 14))
+        }
         Trial.entries.forEach { t ->
             card(t.title).apply {
                 note(t.pitch)

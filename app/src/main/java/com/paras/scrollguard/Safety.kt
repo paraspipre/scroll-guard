@@ -28,6 +28,13 @@ class Safety(private val context: Context, private val file: String = Config.mod
         return null
     }
 
+    /** Why work that nobody watches should end, or null if it may go on. Stricter than for something the person looks at. */
+    fun background(): String? {
+        if (power.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE) return "Your phone is getting hot"
+        val level = battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        return if (level in 1..14 && !battery.isCharging) "Battery is below 15%" else null
+    }
+
     // A crash inside the model library would end the whole app. So a note is saved before each start and
     // removed after it. A note still there next time means that this way of starting crashed, and it is not used again.
     private fun key(backend: String) = "crashed_${file}_$backend"

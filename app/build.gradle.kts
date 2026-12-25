@@ -25,6 +25,9 @@ android {
     // The same file the app reads from GitHub also ships inside it.
     sourceSets["main"].assets.srcDir("../remote")
 
+    // The hidden screen helper runs in a process of its own.
+    buildFeatures { aidl = true }
+
     testOptions { unitTests.isIncludeAndroidResources = true }
 
     compileOptions {
@@ -45,6 +48,10 @@ dependencies {
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.16.1")
     // Runs the picture check for adult content.
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
+
+    // Starts the hidden screen helper, if the person installs Shizuku and allows it.
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
 
     // Listens for the wake phrase, on the phone.
     implementation("com.alphacephei:vosk-android:0.3.47@aar")

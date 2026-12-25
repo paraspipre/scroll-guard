@@ -161,7 +161,7 @@ class Assistant(private val context: Context) {
     }
 
     /** Turns the model's line, such as "message|Pixel|hi", into an answer. The same checks apply as for fixed patterns. */
-    fun understood(line: String, said: String): Reply? {
+    fun understood(line: String, said: String, jobs: Boolean = true): Reply? {
         val part = line.split('|').map { it.trim().trim('"') }
         fun arg(n: Int) = part.getOrNull(n).orEmpty()
         val t = clean(said)
@@ -200,7 +200,7 @@ class Assistant(private val context: Context) {
             "tap" -> one.ifEmpty { null }?.let { what -> onScreen("Tapping $what.") { tap(what) } }
             "type" -> one.ifEmpty { null }?.let { what -> onScreen("Typing.") { type(what) } }
             "focus" -> Reply(Commands(context).focus(Regex("\\d+").find(one)?.value?.toIntOrNull()?.let { if (Regex("hour|ghant").containsMatchIn(one.lowercase())) it * 60 else it } ?: 30))
-            "do" -> (Reach.parse(said) as? Reach.Jobs)?.let(::jobs) ?: byMeaning(said) { takeOver(one, arg(2).ifEmpty { said }) } ?: takeOver(one, arg(2).ifEmpty { said })
+            "do" -> (Reach.parse(said) as? Reach.Jobs)?.let(::jobs) ?: (if (jobs) byMeaning(said) { takeOver(one, arg(2).ifEmpty { said }) } else null) ?: takeOver(one, arg(2).ifEmpty { said })
             "team" -> team(said)
             // "My reply made her angry" is a story. So each of these needs its own word, and nothing told in the past counts.
             "reply" -> if (answers) smart(Reach.Smart("Let me read the chat.") { reply(one) }) else null
@@ -212,7 +212,7 @@ class Assistant(private val context: Context) {
     }
 
     /** Looks through the taught jobs for one that means the same, and asks before it is done. Runs off the main thread. */
-    private fun byMeaning(said: String, otherwise: () -> Reply): Reply? {
+    fun byMeaning(said: String, otherwise: () -> Reply): Reply? {
         val jobs = Routines.all(context).takeLast(12)
         if (jobs.isEmpty() || !Features.on(context, Feature.JOBS) || !TalkActivity.ready(context)) return null
         val answer = kotlinx.coroutines.runBlocking { Talker.shared(context).quick(Skills.JOB.system, jobs.withIndex().joinToString("\n") { (i, r) -> "${i + 1} ${r.name}: ${r.goal.ifEmpty { r.steps.lastOrNull()?.line().orEmpty() }}" } + "\nSentence: $said", 6, Skills.JOB.shots) }.orEmpty()

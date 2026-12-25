@@ -14,8 +14,12 @@ typealias Step = Hands.() -> Unit
  * Taps, scrolls and types in the app that is open. It acts only on a request that was just made,
  * and never on delete, account or payment buttons.
  */
-/** [display] is the screen it works on: 0 is the one the person sees, and any other is the hidden one. */
-class Hands(val service: GuardService, val display: Int = 0) {
+class Hands(val service: GuardService) {
+    /** The screen it works on: 0 is the one the person sees, and any other is the hidden one. */
+    @Volatile var display = 0
+        private set
+    /** Why a job in the background ended by itself. */
+    @Volatile private var ended: String? = null
     @Volatile var stopped = false
 
     fun say(text: String) { Trace.log("hands [$text]"); service.tell(text) }
@@ -111,8 +115,9 @@ class Hands(val service: GuardService, val display: Int = 0) {
         if (root == null) return null
         val items = ArrayList<Item>()
         val nodes = ArrayList<AccessibilityNodeInfo>()
+        // An icon can carry a sign such as a dot as its text, and its real name as the description.
         fun textOf(n: AccessibilityNodeInfo, depth: Int): List<String> = if (depth > 6) emptyList() else
-            names(n).take(1) + (0 until n.childCount).mapNotNull(n::getChild).filter { it.isVisibleToUser && !it.isEditable }.flatMap { textOf(it, depth + 1) }
+            listOfNotNull(names(n).let { all -> all.firstOrNull { t -> t.any(Char::isLetterOrDigit) } ?: all.firstOrNull() }) + (0 until n.childCount).mapNotNull(n::getChild).filter { it.isVisibleToUser && !it.isEditable }.flatMap { textOf(it, depth + 1) }
         fun toggle(n: AccessibilityNodeInfo, depth: Int = 0): Boolean? = if (n.isCheckable) n.isChecked else if (depth > 5) null else (0 until n.childCount).firstNotNullOfOrNull { i -> n.getChild(i)?.let { toggle(it, depth + 1) } }
         for (n in all(root)) {
             if (items.size >= 40) break
@@ -311,13 +316,47 @@ class Hands(val service: GuardService, val display: Int = 0) {
 
         override fun press(index: Int) = (screen?.let { pressItem(it, index) } == true).also { rest(750) }
         override fun write(text: String): Boolean { typed = text; return this@Hands.write(text).also { rest(700) } }
-        override fun enter() { all(front() ?: return).firstOrNull { it.isEditable && it.isFocused }?.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id); rest(900) }
+        override fun enter(): Boolean {
+            val box = all(front() ?: return false).firstOrNull { it.isEditable && it.isFocused } ?: return false
+            val words = squash(box.hintText?.toString().orEmpty() + " " + box.contentDescription?.toString().orEmpty() + " " + id(box).replace('_', ' '))
+            if (box.isMultiLine || Regex("\\b(message|chat|reply|comment|send|compose|entry)\\b").containsMatchIn(words)) return false
+            return box.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id).also { rest(900) }
+        }
         override fun scroll() = this@Hands.scroll(true, 1)
         override fun back() { this@Hands.back(); rest(700) }
+        override fun text() = pageText()
     }
 
     /** Does a job that was shown once. A [wish] changes what is chosen, and the agents in [JobGraph] find their way on screens that look different. */
-    fun replay(shown: Routine, wish: String = "", times: Int = 1, like: List<String>? = null): Boolean {
+    fun replay(shown: Routine, wish: String = "", times: Int = 1, like: List<String>? = null): Boolean =
+        try { again(shown, wish, times, like) } finally { leaveHidden() }
+
+    private fun leaveHidden() { if (display != 0) { HiddenScreen.close(service); display = 0 } }
+
+    /** Opens the app on the hidden screen if that is wanted and possible, and on the normal one otherwise. */
+    private fun launch(open: android.content.Intent) {
+        fun go() = service.startActivity(open.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK), if (display == 0) null else android.app.ActivityOptions.makeBasic().setLaunchDisplayId(display).toBundle())
+        if (display == 0 && HiddenScreen.on(service)) { display = HiddenScreen.open(service); if (display == 0 && !stopped) { service.tell("The hidden screen isn't ready, so I work here."); rest(1200) } }
+        if (stopped) return
+        go()
+        rest(1500)
+        if (display == 0) return
+        // Some apps insist on the normal screen.
+        for (i in 0 until 14) { if (stopped || front() != null) return; Thread.sleep(500) }
+        Trace.log("hidden screen: the app doesn't open there")
+        leaveHidden(); go(); rest(1500)
+    }
+
+    /** From here on the person sees it, and the job goes on in front of them. */
+    private fun comeForward(app: String) {
+        if (display == 0) return
+        HiddenScreen.toFront(service, app)
+        rest(1200)
+        leaveHidden()
+        rest(600)
+    }
+
+    private fun again(shown: Routine, wish: String, times: Int, like: List<String>?): Boolean {
         fun stop(why: String): Boolean { service.banner(null); if (why.isNotEmpty()) say(why); return false }
         val app = shown.steps.firstOrNull { it.app.isNotEmpty() }?.app ?: return stop("There are no steps in this job.")
         val open = service.packageManager.getLaunchIntentForPackage(app) ?: return stop("That app isn't on this phone.")
@@ -331,6 +370,7 @@ class Hands(val service: GuardService, val display: Int = 0) {
         }
         val plan = JobPlan(job, name)
         var values = like?.takeIf { it.size == plan.choices.size } ?: plan.last
+        val wish = JobPlan.tidy(wish)
         if (wish.isNotEmpty()) {
             if (brain == null) return stop("I need the talking model to change something. Without a wish I can do it like last time.")
             service.banner("Thinking about \"${wish.take(40)}\"")
@@ -346,17 +386,24 @@ class Hands(val service: GuardService, val display: Int = 0) {
             if (stopped) return false
             val round = if (times > 1) "${n + 1} of $times, " else ""
             service.banner("${round}opening $name")
-            service.startActivity(open.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK), if (display == 0) null else android.app.ActivityOptions.makeBasic().setLaunchDisplayId(display).toBundle())
-            rest(1500)
+            launch(open)
+            if (stopped) return false
             val fingers = Fingers()
-            val graph = JobGraph(wants, fingers, brain, company(talker, fingers, round), job.rules)
-            val end = graph.run()
-            Runs.add(service, Run(job.name, values, plan.changes(values), end.ok, if (stopped) "You stopped it." else end.why, System.currentTimeMillis()))
+            val graph = JobGraph(wants, fingers, brain, company(talker, fingers, round, app), job.rules, "${job.name}, $name")
+            val began = System.currentTimeMillis()
+            Runs.live = Run(job.name, values, plan.changes(values), false, "", began)
+            val end = try { graph.run() } finally { Runs.live = null }
+            Runs.add(service, Run(job.name, values, plan.changes(values), end.ok, if (stopped) ended ?: "You stopped it." else end.why, began, graph.log.toList()))
             Trace.log("job end ok=${end.ok} [${end.why}] new names ${graph.names}")
-            if (!end.ok) return stop(end.why)
+            if (!end.ok) {
+                // On the hidden screen nobody saw where it stopped.
+                if (display != 0 && !stopped && service.choose("I stopped: ${end.why}", "Show me", "Close", 60)) comeForward(app).also { service.banner(null) } else return stop(end.why)
+                return false
+            }
             // What was found out is kept: options nobody knew about, and new names of old buttons.
             if (plan.found.isNotEmpty() || graph.names.isNotEmpty()) { job = (Routines.get(service, job.name) ?: job).with(marks = plan.marks + plan.found).remember(graph.names); Routines.save(service, job); plan.found.clear() }
         }
+        if (display != 0 && !stopped && service.choose("Done: ${job.name}${plan.changes(values).let { if (it.isEmpty()) "" else ", $it" }}.", "Show me", "Close", 60)) comeForward(app)
         service.banner(null)
         say("Done.")
         return true
@@ -364,12 +411,30 @@ class Hands(val service: GuardService, val display: Int = 0) {
 
     fun appName(app: String) = runCatching { service.packageManager.run { getApplicationLabel(getApplicationInfo(app, 0)).toString() } }.getOrDefault(app)
 
-    private fun company(talker: Talker, fingers: Fingers, round: String) = object : Company {
+    private fun company(talker: Talker, fingers: Fingers, round: String, app: String) = object : Company {
         private val worker by lazy { Worker(service, this@Hands, talker) }
-        override val stopped get() = this@Hands.stopped
+        private var checked = 0L
+        /** Nobody watches the hidden screen, so the phone's temperature and battery are checked all the time. */
+        override val stopped: Boolean get() {
+            val now = System.currentTimeMillis()
+            if (display != 0 && !this@Hands.stopped && now - checked > 1500) {
+                checked = now
+                HiddenScreen.trouble(service, display)?.let { Trace.log("hidden screen: $it"); ended = it; this@Hands.stopped = true; service.banner(null); say(it) }
+            }
+            return this@Hands.stopped
+        }
+        /** Questions that need a look at the app bring it to the person first. */
+        private fun shown(why: String): Boolean {
+            if (display == 0) return true
+            if (!service.confirm(why, "Show me", small = true, careful = true)) return false
+            comeForward(app)
+            return true
+        }
         override fun show(text: String) = service.banner(round + text)
         override fun allow(label: String) = Me.alone(service) || service.confirm(if (fingers.typed.isEmpty()) "Press ${label.take(20)}?" else "Press ${label.take(20)}? \"${fingers.typed.take(100)}\"", label)
-        override fun byHand(what: String): Boolean = service.confirm("I'm stuck at: $what. Do that step yourself, then tap Go on.", "Go on", small = true)
+        override fun wrote(entry: Entry) { Runs.live?.let { r -> Runs.live = Run(r.name, r.values, r.changes, r.ok, r.why, r.at, r.log + entry) } }
+        override fun worry(why: String): Boolean = shown("This looks wrong: $why. Look at it?") && service.confirm("This looks wrong: $why. Go on anyway?", "Go on", small = true, careful = true)
+        override fun byHand(what: String): Boolean = shown("I need you for one step: $what.") && service.confirm("I'm stuck at: $what. Do that step yourself, then tap Go on.", "Go on", small = true)
         override fun think(kind: String): String? {
             if (!TalkActivity.ready(service)) return "This step needs the talking model."
             when (kind) {

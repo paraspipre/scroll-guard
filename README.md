@@ -34,6 +34,8 @@ Jobs need the talking model (2.6 GB, optional), which runs on the phone.
 
 - **Show it once:** do a job yourself while Pixie watches. A Learner works out which steps were buttons and which were your own choice, and you can correct it. Then say "do dinner order with butter chicken".
 - **The team:** a Planner puts your wish in its place, an Operator finds the right button even if it has another name now, a Checker sends wrong picks back, and a Helper deals with offers and small questions. If nobody finds a way, it asks you to do that one step and goes on from there. See `Graph.kt`.
+- **The Supervisor:** watches the screen while a job runs. An error, a sign-in or payment page, another app, the wrong person or dish, or going in circles stops the job, and you hear why.
+- **Memory:** every run is written down step by step, with the agent that decided. You can read and share it on the job's page. New names of buttons are remembered, and "do it again" repeats the last run.
 - **Say it:** for bigger requests the lead makes a plan and shows it. A researcher reads web pages, a shopper compares prices, an inbox agent sorts notifications, and others send messages, set reminders or use apps. A checker drops every figure that is not on the page it came from. Research and prices run in the background.
 - **Questions on the way:** judges a job post against the facts under "About me", fills in forms, replies in chats and applies for jobs. It answers only from those facts, asks when it doesn't know, and never ticks an agreement by itself.
 

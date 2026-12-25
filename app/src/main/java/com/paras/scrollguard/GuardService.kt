@@ -83,13 +83,13 @@ class GuardService : AccessibilityService() {
     private var hands: Hands? = null
     @Volatile private var askedUntil = 0L
 
-    /** Does one thing on screen. A new request ends an unfinished one. */
-    /** The hidden screen, while there is one. Jobs then run there, and the person keeps their own screen. */
-    @Volatile var hidden = 0
+    /** A job runs on the hidden screen, and the person keeps their own. */
+    private val away get() = (hands?.display ?: 0) != 0
 
+    /** Does one thing on screen. A new request ends an unfinished one. */
     fun perform(step: Step) {
         hands?.stopped = true
-        val mine = Hands(this, hidden).also { hands = it }
+        val mine = Hands(this).also { hands = it }
         // Pixie was asked to open this app, so "why are you here" is already answered.
         askedUntil = android.os.SystemClock.elapsedRealtime() + 20_000
         Thread({
@@ -104,13 +104,13 @@ class GuardService : AccessibilityService() {
         // After Stop, nothing may look as if it still went on.
         if (text != null && hands?.stopped == true) return
         if (text != null) Trace.log("banner [$text]")
-        handler.post { if (::overlay.isInitialized) if (text == null) overlay.clearBanner() else if (hidden != 0) overlay.handle("In the background: $text", listOf("Stop" to ::halt)) else overlay.banner(text, listOf("Stop" to ::halt)) }
+        handler.post { if (::overlay.isInitialized) if (text == null) overlay.clearBanner() else if (away) overlay.handle("In the background: $text", listOf("Stop" to ::halt)) else overlay.banner(text, listOf("Stop" to ::halt)) }
     }
 
     /** Ends whatever Pixie is doing on screen and gives the phone back. */
     fun halt() {
         Trace.log("hands stopped by the person")
-        if (hidden != 0) { hidden = 0; Trace.log("hidden screen: stop") }
+        if (away) { Trace.log("hidden screen: stop"); Thread { HiddenScreen.close(this) }.start() }
         letGo()
         Crew.stop()
         overlay.hint("Stopped. It's all yours.", 2500)
@@ -127,12 +127,21 @@ class GuardService : AccessibilityService() {
     @Volatile private var answer: java.util.concurrent.CompletableFuture<Boolean>? = null
 
     /** Asks before something reaches other people. No answer within three minutes means no. Call it off the main thread. */
-    fun confirm(question: String, yes: String, small: Boolean = false): Boolean {
+    fun confirm(question: String, yes: String, small: Boolean = false, careful: Boolean = false): Boolean {
         val wait = java.util.concurrent.CompletableFuture<Boolean>().also { answer = it }
         Trace.log("confirm [$question]")
-        val buttons = listOf(yes.take(14) to { wait.complete(true); Unit }, "Stop" to ::halt)
-        handler.post { if (small || hidden != 0) overlay.handle(question, buttons) else overlay.banner(question, buttons) }
+        // When something looks wrong, stopping is the first choice.
+        val buttons = listOf<Pair<String, () -> Unit>>(yes.take(14) to { wait.complete(true); Unit }, "Stop" to ::halt).let { if (careful) it.reversed() else it }
+        handler.post { if (small || away) overlay.handle(question, buttons) else overlay.banner(question, buttons) }
         return runCatching { wait.get(180, java.util.concurrent.TimeUnit.SECONDS) }.getOrDefault(false).also { answer = null }
+    }
+
+    /** A choice that harms nobody either way. Without an answer it is the second one. Call it off the main thread. */
+    fun choose(text: String, first: String, second: String, seconds: Long): Boolean {
+        val wait = java.util.concurrent.CompletableFuture<Boolean>().also { answer = it }
+        Trace.log("choose [$text]")
+        handler.post { if (::overlay.isInitialized) overlay.handle(text, listOf(first to { wait.complete(true); Unit }, second to { wait.complete(false); Unit })) }
+        return runCatching { wait.get(seconds, java.util.concurrent.TimeUnit.SECONDS) }.getOrDefault(false).also { answer = null; handler.post { overlay.clearBanner() } }
     }
 
     fun tell(text: String) { handler.post { if (::overlay.isInitialized) overlay.hint(text, 2500) } }
@@ -188,6 +197,7 @@ class GuardService : AccessibilityService() {
     override fun onUnbind(intent: Intent?): Boolean {
         if (current === this) current = null
         hands?.stopped = true
+        if (away) Thread { HiddenScreen.close(this) }.start()
         watcher?.end()
         watcher = null
         return super.onUnbind(intent)
