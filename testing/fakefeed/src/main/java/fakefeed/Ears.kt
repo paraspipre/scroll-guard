@@ -37,3 +37,14 @@ class Ears : RecognitionService() {
 
     companion object { private var calls = 0 }
 }
+
+/** Android lets a service use the microphone behind another app only if it was started while its own app was open. */
+class EarsAwake : android.app.Service() {
+    override fun onBind(intent: Intent?) = null
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        getSystemService(android.app.NotificationManager::class.java).createNotificationChannel(android.app.NotificationChannel("ears", "ears", android.app.NotificationManager.IMPORTANCE_LOW))
+        startForeground(1, android.app.Notification.Builder(this, "ears").setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentTitle("ears").build(), android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+        Log.i("FakeFeed", "ears awake")
+        return START_STICKY
+    }
+}

@@ -66,6 +66,51 @@ class Overlay(private val service: AccessibilityService) {
         old?.let { runCatching { windows.removeView(it) } }
     }
 
+    /**
+     * A small card at the side that can be dragged away. For moments when the person needs the whole screen,
+     * because a bar at the top would cover the search field of most apps.
+     */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    fun handle(text: String, buttons: List<Pair<String, () -> Unit>>) {
+        val screen = service.resources.displayMetrics
+        val pad = Ui.dp(service, 10)
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL, PixelFormat.TRANSLUCENT
+        ).apply { gravity = Gravity.TOP or Gravity.END; x = place?.first ?: pad; y = place?.second ?: (screen.heightPixels * 0.62f).toInt() }
+        val card = Ui.column(service).apply {
+            background = Ui.shape(service, Ui.CARD, 20)
+            setPadding(pad, pad, pad, pad)
+            addView(Ui.text(service, "\u2630  $text", 13f, bold = true).apply { maxLines = 5; maxWidth = Ui.dp(service, 210); setPadding(pad / 2, pad / 2, pad / 2, pad); contentDescription = "$text. Drag to move." })
+            val row = LinearLayout(service).also { addView(it) }
+            buttons.forEachIndexed { i, (label, action) ->
+                row.addView(Ui.button(service, label, primary = i == 0, action).apply { minWidth = Ui.dp(service, 56); addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> v.post { if (Trace.on) { val at = IntArray(2); v.getLocationOnScreen(at); Trace.log("button [$label] ${at[0] + v.width / 2} ${at[1] + v.height / 2}") } } } },
+                    LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = if (i == 0) 0 else pad })
+            }
+        }
+        var fromX = 0f; var fromY = 0f; var x0 = 0; var y0 = 0
+        card.getChildAt(0).setOnTouchListener { _, e ->
+            when (e.action) {
+                android.view.MotionEvent.ACTION_DOWN -> { fromX = e.rawX; fromY = e.rawY; x0 = params.x; y0 = params.y }
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    // Counted from the right edge, so dragging to the left makes x larger.
+                    params.x = (x0 - (e.rawX - fromX).toInt()).coerceIn(0, (screen.widthPixels - card.width).coerceAtLeast(0))
+                    params.y = (y0 + (e.rawY - fromY).toInt()).coerceIn(0, (screen.heightPixels - card.height).coerceAtLeast(0))
+                    place = params.x to params.y
+                    runCatching { windows.updateViewLayout(card, params) }
+                }
+            }
+            true
+        }
+        removePill()
+        val old = bar
+        runCatching { windows.addView(card, params); bar = card }
+        old?.let { runCatching { windows.removeView(it) } }
+    }
+
+    /** Where the person dragged the small card to. */
+    private var place: Pair<Int, Int>? = null
+
     fun clearBanner() { bar?.let { runCatching { windows.removeView(it) } }; bar = null }
 
     private var cover: View? = null

@@ -98,7 +98,7 @@ class MissionActivity : PageActivity() {
 
     /** Shows a job by doing it. */
     private fun teach() = card("Teach me a job").run {
-        note("Give it a name, tap Start showing, and do the job yourself once. I work out what you wanted, so next time I can do it with other words and on screens that look different.")
+        note("Give it a name, tap Start showing, and do the job yourself once. A small card stays on screen, and you can drag it away. I work out what you wanted, so next time I can do it with other words and on screens that look different.")
         if (GuardService.current == null) { note("Turn on the guard first. It lets me see what you tap.", Ui.ACCENT); return@run }
         nameBox = input("Name, for example: dinner order").apply { setText(newName) }
         addView(nameBox, Ui.full(this@MissionActivity, 12))

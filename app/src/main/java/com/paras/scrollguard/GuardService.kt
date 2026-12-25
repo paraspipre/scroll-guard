@@ -123,10 +123,11 @@ class GuardService : AccessibilityService() {
     @Volatile private var answer: java.util.concurrent.CompletableFuture<Boolean>? = null
 
     /** Asks before something reaches other people. No answer within three minutes means no. Call it off the main thread. */
-    fun confirm(question: String, yes: String): Boolean {
+    fun confirm(question: String, yes: String, small: Boolean = false): Boolean {
         val wait = java.util.concurrent.CompletableFuture<Boolean>().also { answer = it }
         Trace.log("confirm [$question]")
-        handler.post { overlay.banner(question, listOf(yes.take(14) to { wait.complete(true); Unit }, "Stop" to ::halt)) }
+        val buttons = listOf(yes.take(14) to { wait.complete(true); Unit }, "Stop" to ::halt)
+        handler.post { if (small) overlay.handle(question, buttons) else overlay.banner(question, buttons) }
         return runCatching { wait.get(180, java.util.concurrent.TimeUnit.SECONDS) }.getOrDefault(false).also { answer = null }
     }
 
@@ -282,8 +283,10 @@ class GuardService : AccessibilityService() {
 
     private fun watchingBar() {
         val w = watcher ?: return
-        overlay.banner("Watching. Do \"${w.name.take(24)}\" now.", listOf("Done" to { taught() }, "AI step" to ::thinkingBar, "Cancel" to { stopWatching(); overlay.hint("Okay, I forgot it.", 2000) }))
+        overlay.handle("Watching: ${w.name.take(24)}", listOf("Done" to { taught() }, "More" to ::moreBar))
     }
+
+    private fun moreBar() = overlay.banner("Shall I think here by myself, or stop watching?", listOf("AI step" to ::thinkingBar, "Cancel job" to { stopWatching(); overlay.hint("Okay, I forgot it.", 2000) }, "Go on" to ::watchingBar))
 
     /** Lets the person put a thinking step into the job they are showing. */
     private fun thinkingBar() {

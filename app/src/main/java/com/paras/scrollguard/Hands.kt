@@ -367,7 +367,7 @@ class Hands(val service: GuardService) {
         override val stopped get() = this@Hands.stopped
         override fun show(text: String) = service.banner(round + text)
         override fun allow(label: String) = Me.alone(service) || service.confirm(if (fingers.typed.isEmpty()) "Press ${label.take(20)}?" else "Press ${label.take(20)}? \"${fingers.typed.take(100)}\"", label)
-        override fun byHand(what: String): Boolean = service.confirm("I'm stuck at: $what. Do that step yourself, then tap Go on.", "Go on")
+        override fun byHand(what: String): Boolean = service.confirm("I'm stuck at: $what. Do that step yourself, then tap Go on.", "Go on", small = true)
         override fun think(kind: String): String? {
             if (!TalkActivity.ready(service)) return "This step needs the talking model."
             when (kind) {
