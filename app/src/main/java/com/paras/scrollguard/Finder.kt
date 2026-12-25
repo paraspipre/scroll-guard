@@ -110,6 +110,7 @@ class Finder(private val context: Context) : SQLiteOpenHelper(context, "finder.d
                 val seen = try { runBlocking { Eyes.notes(context, picture) } } finally { picture.recycle() } ?: break
                 if (!go()) break
                 tag = tagOf(seen.text)
+                if (Trace.on) Trace.log("notes tag=[$tag] things=${seen.things} letters=${seen.text.length}")
                 words = (wordsOf(seen.text) + if (mime == "application/pdf") emptyList() else seen.things).distinct().joinToString(" ")
             }
             writableDatabase.update("files", ContentValues().apply { put("done", 1); put("tag", tag); put("words", words) }, "uri=?", arrayOf(uri.toString()))

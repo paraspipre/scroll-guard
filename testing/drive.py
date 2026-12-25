@@ -233,11 +233,12 @@ if PART=='pixie':
     paper('Screenshot_1.png',['Settings screen','battery'],'lightgrey')
     import urllib.request
     urllib.request.urlretrieve('https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/pipeline-cat-chonk.jpeg','cat.jpg'); Image.open('cat.jpg').convert('RGB').resize((768,512)).save('IMG_1004.jpg')
+    urllib.request.urlretrieve('http://images.cocodataset.org/val2017/000000039769.jpg','IMG_1005.jpg')
     cv=Image.new('RGB',(1240,1754),'white'); g=ImageDraw.Draw(cv); from PIL import ImageFont
     for i,l in enumerate(['ASHA RAO','asha.rao@example.com   +91 90000 00001   Pune','','WORK EXPERIENCE','Data Analyst, Nimbus Retail, June 2024 to present','- Built a churn model in PySpark','','SKILLS','Python, SQL, PySpark, Power BI','','EDUCATION','B.Tech in Computer Science, 2023']): g.text((90,90+i*60),l,fill='black',font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',28))
     cv.save('asha-resume.pdf',resolution=150)
     sh('mkdir -p /sdcard/Pictures/Screenshots /sdcard/Documents')
-    for f in ('IMG_1001.jpg','IMG_1002.jpg','IMG_1003.jpg','IMG_1004.jpg'): adb('push',f,'/sdcard/Pictures/')
+    for f in ('IMG_1001.jpg','IMG_1002.jpg','IMG_1003.jpg','IMG_1004.jpg','IMG_1005.jpg'): adb('push',f,'/sdcard/Pictures/')
     adb('push','Screenshot_1.png','/sdcard/Pictures/Screenshots/')
     Image.open('IMG_1003.jpg').save('rent-agreement.pdf'); adb('push','rent-agreement.pdf','/sdcard/Documents/'); adb('push','asha-resume.pdf','/sdcard/Documents/')
     sh('cmd media_session volume --help >/dev/null; content call --method scan_volume --uri content://media --arg external_primary'); time.sleep(4)
@@ -252,7 +253,7 @@ if PART=='pixie':
     REALNAME='Pixie'
     sh(f'settings delete secure enabled_accessibility_services'); check('Pixie page opens',pix()); time.sleep(1.5); shot('80-pixie')
     check('asks for photos',click('Allow reading photos')); time.sleep(2); shot('81-permission')
-    check('allowed',click('Allow all',3) or click('ALLOW ALL',2) or click('Allow',2)); r=wait(r'finder done \((\d+), (\d+)\)',700); print('seconds for each picture',[round(int(x)/1000) for x in re.findall(r'look ms=(\d+)',log())],flush=True); shot('81-read'); check('all pictures read',bool(r) and r[0]==r[1] and int(r[0])>=4,str(r))
+    check('allowed',click('Allow all',3) or click('ALLOW ALL',2) or click('Allow',2)); r=wait(r'finder done \((\d+), (\d+)\)',700); print('seconds for each picture',[round(int(x)/1000) for x in re.findall(r'look ms=(\d+)',log())],re.findall(r'notes (.*)',log()),flush=True); shot('81-read'); check('all pictures read',bool(r) and r[0]==r[1] and int(r[0])>=4,str(r))
     click('Choose a folder'); time.sleep(3); shot('82-folder'); ok=click('Use this folder',4); time.sleep(2); clear(); ok=ok and click('Allow',4); r=wait(r'finder done \((\d+), (\d+)\)',300); check('folder read too',ok and bool(r) and r[0]==r[1],str(r))
     TOP='dumpsys activity activities | grep -m1 topResumedActivity'
     def say(t,secs=12): clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say '{t}'"); r=wait(r'reply (\[.*)',secs); time.sleep(2.5); return r or '',sh(TOP)
