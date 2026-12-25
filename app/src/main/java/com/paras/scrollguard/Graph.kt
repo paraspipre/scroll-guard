@@ -22,7 +22,12 @@ interface Phone {
     fun enter()
     fun scroll()
     fun back()
+    /** All words on the screen, also those that can't be pressed, such as an error message. */
+    fun text(): String = ""
 }
+
+/** One line of the step log: which agent did what, and when. */
+class Entry(val at: Long, val step: Int, val who: String, val what: String)
 
 /** What the agents may ask of the person and of the app. */
 interface Company {
@@ -36,6 +41,10 @@ interface Company {
     fun think(kind: String): String?
     /** Fills in the questions on this screen, if there are any. True if something was filled in. */
     fun fill(): Boolean = false
+    /** Something looks wrong. True if the person says to go on anyway. No answer means stop. */
+    fun worry(why: String): Boolean = false
+    /** Called for every line of the step log, while the job runs. */
+    fun wrote(entry: Entry) = Unit
 }
 
 /** One step as it is wanted this time. [pick] is the person's choice in it, or null for a plain button. */
@@ -66,9 +75,10 @@ object Label {
  *
  * It is a graph of small agents around one notebook. Each does one thing and names who comes next:
  * Looker, Memory (the same button as last time), Helper (things in the way), Operator (picks a button that does the same),
- * Checker (sends a wrong pick back), Hands, and at the end the person. Nothing is pressed that deletes or pays.
+ * Checker (sends a wrong pick back), Hands, and at the end the person. A Supervisor watches over all of them and stops the
+ * job when something looks wrong. Nothing is pressed that deletes or pays, and every step is written down.
  */
-class JobGraph(private val wants: List<Want>, private val phone: Phone, private val brain: Brain?, private val company: Company, private val rules: String = "") {
+class JobGraph(private val wants: List<Want>, private val phone: Phone, private val brain: Brain?, private val company: Company, private val rules: String = "", private val job: String = "") {
     class End(val ok: Boolean, val why: String)
     enum class Node { LOOK, MEMORY, CLEAR, OPERATOR, CHECKER, HANDS, HELPER, PERSON }
 
@@ -88,7 +98,11 @@ class JobGraph(private val wants: List<Want>, private val phone: Phone, private 
     private var typedNow = false
     private var filled = false
     private var backs = 0
-    val path = ArrayList<String>()
+    val log = ArrayList<Entry>()
+    private val apps = wants.map { it.step.app }.filter { it.isNotEmpty() }.toSet()
+    private val visits = HashMap<String, Int>()
+    /** The last button was found by thinking, so the screen after it deserves a second look. */
+    private var doubt = false
     /** Buttons that were found under another name, by step. */
     val names = LinkedHashMap<Int, String>()
 
@@ -115,21 +129,32 @@ class JobGraph(private val wants: List<Want>, private val phone: Phone, private 
         }
     }
 
-    private fun note(what: String) { path += what; Trace.log("job ${at + 1}/${wants.size} $what") }
-    private fun stop(why: String, ok: Boolean = false): Node { end = End(ok, why); return Node.LOOK }
+    /** [trace] is the short form for the tests, and [what] is for people. */
+    private fun note(who: String, what: String, trace: String) {
+        Trace.log("job ${at + 1}/${wants.size} $trace")
+        val e = Entry(System.currentTimeMillis(), at + 1, who, what)
+        if (log.size < 80) log += e
+        company.wrote(e)
+    }
+    private fun stop(why: String, ok: Boolean = false): Node { if (why.isNotEmpty()) note(if (ok) "Done" else "Stopped", why, "end"); end = End(ok, why); return Node.LOOK }
     private fun forward(): Node { at++; skip.clear(); refused.clear(); helped = 0; scrolled = 0; backs = 0; first = null; return Node.LOOK }
 
     private fun look(): Node {
-        if (at >= wants.size) return stop("Done.", ok = true)
+        if (at >= wants.size) {
+            // Nobody is told "Done" while the screen says something else.
+            if (doubt) { doubt = false; phone.look { false }?.let { look = it }; (troubleIn(phone.text()) ?: opinion())?.let { return stop("I went through all steps, but it looks wrong: $it", ok = false) } }
+            return stop("Done.", ok = true)
+        }
         company.show("${at + 1} of ${wants.size}: ${want.line()}")
-        want.step.ai?.let { kind -> company.think(kind)?.let { return stop(it) }; note("think $kind"); return forward() }
+        want.step.ai?.let { kind -> company.think(kind)?.let { return stop(it) }; note("Worker", want.step.line(), "think $kind"); return forward() }
         look = phone.look { items -> if (want.typed) items.any { it.box } else known(want, items) != null } ?: return stop("I can't see this screen. You can take over.")
         if (company.stopped) return Node.LOOK
         if (Hands.isMoney(look.app)) return stop(Hands.MONEY)
+        supervise()?.let { return it }
         if (first == null) first = look.boxes
         if (want.typed && look.boxes.isNotEmpty()) {
             if (!phone.write(want.label)) return stop("I couldn't type there. You can take over.")
-            did += "type \"${want.label}\""; note("type"); typedNow = true
+            did += "type \"${want.label}\""; note("Hands", "Typed \"${want.label.take(80)}\"", "type"); typedNow = true
             return forward()
         }
         return Node.MEMORY
@@ -143,18 +168,58 @@ class JobGraph(private val wants: List<Want>, private val phone: Phone, private 
         // This step isn't needed here if the next one is possible already.
         val n = next
         if (want.pick == null && !want.typed && n != null && n.step.ai == null &&
-            (if (n.typed) (look.boxes - first.orEmpty()).isNotEmpty() else n.pick != null && known(n, look.items) != null)) { note("skip"); return forward() }
+            (if (n.typed) (look.boxes - first.orEmpty()).isNotEmpty() else n.pick != null && known(n, look.items) != null)) { note("Memory", "Skipped \"${want.label.take(40)}\". It isn't needed here.", "skip"); return forward() }
         return Node.CLEAR
     }
 
     /** Offers and tips are closed, lists are scrolled, and forms are filled in. */
     private fun clear(): Node {
         val j = look.items.indexOfFirst { away.matches(Label.sq(it.label)) && it.label !in skip }
-        if (j >= 0 && !away.matches(Label.sq(want.label))) { note("close [${look.items[j].label}]"); skip += look.items[j].label; phone.press(j); return Node.LOOK }
-        if (typedNow && look.boxes.isNotEmpty()) { typedNow = false; note("enter"); phone.enter(); return Node.LOOK }
-        if (want.step.down && helped == 0 && scrolled < 4 && !(scrolled > 1 && scrolledFrom == look.key)) { scrolledFrom = look.key; scrolled++; note("scroll"); phone.scroll(); return Node.LOOK }
-        if (!filled && brain != null && !want.typed) { filled = true; if (company.fill()) { note("fill"); return Node.LOOK } }
+        if (j >= 0 && !away.matches(Label.sq(want.label))) { note("Helper", "Closed \"${look.items[j].label.take(40)}\"", "close [${look.items[j].label}]"); skip += look.items[j].label; phone.press(j); return Node.LOOK }
+        if (typedNow && look.boxes.isNotEmpty()) { typedNow = false; note("Hands", "Pressed the search key", "enter"); phone.enter(); return Node.LOOK }
+        if (want.step.down && helped == 0 && scrolled < 4 && !(scrolled > 1 && scrolledFrom == look.key)) { scrolledFrom = look.key; scrolled++; note("Hands", "Scrolled down", "scroll"); phone.scroll(); return Node.LOOK }
+        trouble()?.let { return it }
+        if (!filled && brain != null && !want.typed) { filled = true; if (company.fill()) { note("Worker", "Filled in the questions", "fill"); return Node.LOOK } }
         return Node.OPERATOR
+    }
+
+    // ---- The Supervisor ----
+
+    /** Looks at the whole picture: are we still in the right app, do we go in circles, and does the screen fit the job? */
+    private fun supervise(): Node? {
+        val here = known(want, look.items) != null || want.typed && look.boxes.isNotEmpty()
+        if (!here && look.app.isNotEmpty() && look.app !in apps && "permissioncontroller" !in look.app) return worry("this is another app, ${look.app.substringAfterLast('.')}")
+        val n = (visits[look.key] ?: 0) + 1
+        visits[look.key] = n
+        if (!here && n % 7 == 0) return worry("I keep coming back to the same screen")
+        if (!doubt) return null
+        doubt = false
+        // An empty search page never says much.
+        if (want.typed && look.boxes.isNotEmpty()) return null
+        opinion()?.let { return worry(it) }
+        return null
+    }
+
+    /** What the model thinks of this screen. Null if all is well. */
+    private fun opinion(): String? {
+        if (brain == null) return null
+        val screen = phone.text().lines().map { it.trim() }.filter { it.length > 1 }.ifEmpty { look.items.map { it.label } }.take(16).joinToString(" | ") { it.take(60) }
+        val chosen = wants.mapNotNull { it.pick }.distinct().joinToString(", ")
+        val said = brain.ask(Skills.WATCH, "Job: $job\nChosen: $chosen\nJust pressed: ${did.lastOrNull() ?: "nothing"}\nScreen: $screen", 24).orEmpty().trim()
+        if (!said.uppercase().startsWith("STOP")) { note("Supervisor", "The screen fits the job", "watched ok"); return null }
+        return said.drop(4).trim(':', ' ', '.', '\n').lines().first().ifEmpty { "this screen doesn't fit the job" }
+    }
+
+    /** Pages that always mean trouble. They are looked for only when the wanted button isn't there. */
+    private fun trouble(): Node? = troubleIn(phone.text())?.let(::worry)
+
+    private fun troubleIn(text: String): String? = text.lines().firstOrNull { problems.containsMatchIn(it) && it.length < 160 && it !in accepted }?.let { accepted += it; "it says \"${it.trim().take(70)}\"" }
+    private val accepted = HashSet<String>()
+
+    private fun worry(why: String): Node? {
+        note("Supervisor", "Something looks wrong: $why", "worry [$why]")
+        if (company.worry(why)) { note("You", "Said to go on", "go on"); return null }
+        return stop(if (company.stopped) "" else "I stopped, because $why.")
     }
 
     private fun others(): List<Int> = look.items.indices.filter { look.items[it].label !in skip && look.items[it].label !in refused }
@@ -173,7 +238,7 @@ class JobGraph(private val wants: List<Want>, private val phone: Phone, private 
 
     private fun noWay(): Node {
         // The box for the next step is there already, for example a search page that opens by itself.
-        if (want.pick == null && !want.typed && next?.typed == true && look.boxes.isNotEmpty()) { note("skip"); return forward() }
+        if (want.pick == null && !want.typed && next?.typed == true && look.boxes.isNotEmpty()) { note("Memory", "Skipped \"${want.label.take(40)}\". The box is here already.", "skip"); return forward() }
         return Node.HELPER
     }
 
@@ -186,7 +251,7 @@ class JobGraph(private val wants: List<Want>, private val phone: Phone, private 
     private fun checker(): Node {
         val item = look.items[chosen]
         if (Hands.refuse(item.label) == null && !item.box && right(item.label)) { sure = false; return Node.HANDS }
-        note("no [${item.label.take(30)}]")
+        note("Checker", "Sent back \"${item.label.take(40)}\". It isn't the same as \"${(want.pick ?: want.label).take(40)}\".", "no [${item.label.take(30)}]")
         refused += item.label
         return Node.OPERATOR
     }
@@ -194,14 +259,16 @@ class JobGraph(private val wants: List<Want>, private val phone: Phone, private 
     private fun hands(): Node {
         val item = look.items[chosen]
         val before = look.key
-        if (item.on != null && item.on == want.step.on) { note("already [${item.label.take(30)}]"); return forward() }
+        if (item.on != null && item.on == want.step.on) { note("Memory", "\"${item.label.take(40)}\" is already ${if (item.on == true) "on" else "off"}", "already [${item.label.take(30)}]"); return forward() }
         // The rest of a row is only a preview. "Papa: please pay the bill" is still the chat with Papa.
         val pick = want.pick
         val name = if (pick != null && Label.sq(item.label).startsWith(Label.sq(pick) + " ")) pick else item.label
         Hands.refuse(name)?.let { return stop(it) }
         if (Steps.reachesOthers(item.label) && !company.allow(item.label)) return stop(if (company.stopped) "" else "Okay, I stopped there.")
         if (!phone.press(chosen)) return stop("I couldn't tap ${item.label.take(30)}. You can take over.")
-        note("${if (sure) "same" else "found"} [${item.label.take(40)}]")
+        if (sure) note("Memory", "Pressed \"${item.label.take(60)}\"", "same [${item.label.take(40)}]")
+        else note("Operator", "Pressed \"${item.label.take(60)}\" for \"${(want.pick ?: want.label).take(40)}\". The Checker agreed.", "found [${item.label.take(40)}]")
+        doubt = !sure
         did += "\"${item.label.take(60)}\""; typedNow = false; filled = false
         if (!sure) {
             val soon = next
@@ -229,21 +296,22 @@ class JobGraph(private val wants: List<Want>, private val phone: Phone, private 
             val isIt = !want.typed && !item.box && right(item.label)
             val before = look.key
             if (!phone.press(i)) { skip += item.label; return Node.LOOK }
-            note("help [${item.label.take(40)}]${if (isIt) " is it" else ""}")
+            note("Helper", "Pressed \"${item.label.take(60)}\" to get on${if (isIt) ". That was the step itself" else ""}", "help [${item.label.take(40)}]${if (isIt) " is it" else ""}")
+            doubt = true
             did += "\"${item.label.take(60)}\""; typedNow = false; filled = false
             val now = phone.look { items -> known(want, items) != null } ?: return Node.LOOK
             if (now.key == before) skip += item.label
             if (isIt && known(want, now.items) == null && (now.key != before || want.pick != null)) { learn(item); return forward() }
             return Node.LOOK
         }
-        if ("BACK" in answer.uppercase() && did.isNotEmpty() && backs == 0) { backs++; note("back"); phone.back(); return Node.LOOK }
-        if (scrolled < 3) { scrolled++; note("scroll"); phone.scroll(); return Node.LOOK }
+        if ("BACK" in answer.uppercase() && did.isNotEmpty() && backs == 0) { backs++; note("Helper", "Went back", "back"); phone.back(); return Node.LOOK }
+        if (scrolled < 3) { scrolled++; note("Helper", "Scrolled down", "scroll"); phone.scroll(); return Node.LOOK }
         return Node.PERSON
     }
 
     /** The last one to ask. The job goes on from where the person left it. */
     private fun person(): Node {
-        note("asks the person")
+        note("Helper", "Asked you to do: ${want.line()}", "asks the person")
         if (!company.byHand(want.line())) return stop(if (company.stopped) "" else "I stopped at \"${want.line().take(50)}\".")
         did += want.line()
         return forward()
@@ -252,6 +320,7 @@ class JobGraph(private val wants: List<Want>, private val phone: Phone, private 
     companion object {
         private const val LIMIT = 300
         private val away = Regex("not now|maybe later|no thanks|no thank you|skip|dismiss|got it|don t allow|remind me later|later|deny")
+        private val problems = Regex("something went wrong|try again later|keeps stopping|isn.?t responding|no internet|no connection|you.?re offline|unable to (load|connect)|server error|(couldn.?t|could not|failed to) (send|load|connect|save|find)|not sent|enter (the )?(otp|pin|password)|\\botp\\b|verify (it.?s you|you|your)|(log|sign) in to|captcha|not a robot|session expired|out of stock|sold out|housefull|(currently|now) (closed|unavailable)|closed now|not accepting orders|pay using|payment method|\\b(cvv|netbanking)\\b|exit group|clear chat|erase all|factory (data )?reset", RegexOption.IGNORE_CASE)
         private val offers = Regex("\\b(allow|join|premium|upgrade|install|sign up)\\b")
 
         fun wanted(w: Want): String = when {
@@ -343,6 +412,18 @@ Last, write GOAL: and what is true when the job is finished, in one short senten
         "1 morning cab: an Uber Go ride to the office is booked\n2 note for mom: mom has a message on WhatsApp\nSentence: turn on dark mode" to "NONE",
         "1 morning cab: an Uber Go ride to the office is booked\n2 table: a table at Toit is booked for 4 people\nSentence: how much does a cab to the airport cost" to "NONE",
         "1 battery: battery saver is on\n2 note for mom: mom has a message on WhatsApp\nSentence: save some battery" to "1"))
+
+    private fun seen(job: String, chosen: String, did: String, vararg screen: String) = "Job: $job\nChosen: $chosen\nJust pressed: $did\nScreen: ${screen.joinToString(" | ")}"
+    val WATCH = Skill("Supervisor", """You watch a phone assistant while it does a job. You get the job, what it chose for this time, what it just pressed, and the screen now. Is it still on the right way? Many pages come in between, so a normal page of the app is fine, also a question about size or date, a list, or an empty search page.
+It is wrong if the screen shows another person, dish, place or thing than the one chosen, if an error or a dead end is shown, if it is a page for signing in, paying, buying or deleting, or if it has nothing to do with the job.
+Reply with OK, or with STOP: and the reason in at most eight words.""", listOf(
+        seen("book ride, Uber", "place: airport, ride: auto", "\"Where to?\"", "Back", "Where to? (empty)", "Saved places", "Set location on map") to "OK",
+        seen("book ride, Uber", "place: airport, ride: auto", "\"Airport Terminal 1\"", "Back", "Uber Go 45 min ₹780", "Auto 50 min ₹520", "Moto", "Cash") to "OK",
+        seen("ask neha, Telegram", "person: Neha, message: are you free", "\"Neha Sharma\"", "Back", "Karan Mehta", "last seen today", "Message (empty)") to "STOP: the chat of Karan is open, not Neha",
+        seen("ask neha, Telegram", "person: Neha, message: are you free", "\"Neha Sharma\"", "Back", "Neha Sharma", "online", "Call", "Message (empty)", "Attach") to "OK",
+        seen("book table, Zomato", "restaurant: Toit, guests: 4", "\"Book a table\"", "Toit", "This restaurant is fully booked today", "Notify me") to "STOP: the restaurant is fully booked",
+        seen("book table, Zomato", "restaurant: Toit, guests: 4", "\"Continue\"", "Get Zomato Gold", "3 months for ₹99", "Buy now", "Restore purchase") to "STOP: this is an offer to buy something",
+        seen("book table, Zomato", "restaurant: Toit, guests: 4", "\"Toit\"", "Back", "Toit Brewpub", "Order online", "Book a table", "Menu", "Reviews") to "OK"))
 
     val HELP = Skill("Helper", """You help someone repeat a job on a phone. The button they need isn't on this screen, so something else has to happen first. Choose what gets them closer to it.
 A question that belongs to the job, such as a size, a kind or a confirmation: take the usual choice and then the button that goes on, such as Continue, Next, Add or OK.

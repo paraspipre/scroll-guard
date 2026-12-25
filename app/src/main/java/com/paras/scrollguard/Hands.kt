@@ -312,6 +312,7 @@ class Hands(val service: GuardService) {
         override fun enter() { all(front() ?: return).firstOrNull { it.isEditable && it.isFocused }?.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id); rest(900) }
         override fun scroll() = this@Hands.scroll(true, 1)
         override fun back() { this@Hands.back(); rest(700) }
+        override fun text() = pageText()
     }
 
     /** Does a job that was shown once. A [wish] changes what is chosen, and the agents in [JobGraph] find their way on screens that look different. */
@@ -347,9 +348,11 @@ class Hands(val service: GuardService) {
             service.startActivity(open.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
             rest(1500)
             val fingers = Fingers()
-            val graph = JobGraph(wants, fingers, brain, company(talker, fingers, round), job.rules)
-            val end = graph.run()
-            Runs.add(service, Run(job.name, values, plan.changes(values), end.ok, if (stopped) "You stopped it." else end.why, System.currentTimeMillis()))
+            val graph = JobGraph(wants, fingers, brain, company(talker, fingers, round), job.rules, "${job.name}, $name")
+            val began = System.currentTimeMillis()
+            Runs.live = Run(job.name, values, plan.changes(values), false, "", began)
+            val end = try { graph.run() } finally { Runs.live = null }
+            Runs.add(service, Run(job.name, values, plan.changes(values), end.ok, if (stopped) "You stopped it." else end.why, began, graph.log.toList()))
             Trace.log("job end ok=${end.ok} [${end.why}] new names ${graph.names}")
             if (!end.ok) return stop(end.why)
             // What was found out is kept: options nobody knew about, and new names of old buttons.
@@ -367,6 +370,8 @@ class Hands(val service: GuardService) {
         override val stopped get() = this@Hands.stopped
         override fun show(text: String) = service.banner(round + text)
         override fun allow(label: String) = Me.alone(service) || service.confirm(if (fingers.typed.isEmpty()) "Press ${label.take(20)}?" else "Press ${label.take(20)}? \"${fingers.typed.take(100)}\"", label)
+        override fun wrote(entry: Entry) { Runs.live?.let { r -> Runs.live = Run(r.name, r.values, r.changes, r.ok, r.why, r.at, r.log + entry) } }
+        override fun worry(why: String): Boolean = service.confirm("This looks wrong: $why. Go on anyway?", "Go on", small = true)
         override fun byHand(what: String): Boolean = service.confirm("I'm stuck at: $what. Do that step yourself, then tap Go on.", "Go on", small = true)
         override fun think(kind: String): String? {
             if (!TalkActivity.ready(service)) return "This step needs the talking model."

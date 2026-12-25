@@ -52,17 +52,27 @@ class Routine(val name: String, val steps: List<Shown>, val goal: String = "", v
 }
 
 /** One time a job was done: with which choices, and how it ended. Kept on this phone only. */
-class Run(val name: String, val values: List<String>, val changes: String, val ok: Boolean, val why: String, val at: Long)
+class Run(val name: String, val values: List<String>, val changes: String, val ok: Boolean, val why: String, val at: Long, val log: List<Entry> = emptyList()) {
+    /** The step log as text, one line for each step. */
+    fun text() = log.joinToString("\n") { e -> java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ENGLISH).format(java.util.Date(e.at)) + "  ${e.step}  ${e.who}: ${e.what}" }
+}
 
 object Runs {
     private const val KEY = "runs"
     fun all(context: Context): List<Run> = runCatching {
-        JSONArray(Prefs(context).sp.getString(KEY, "[]")).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i).let { o -> Run(o.getString("name"), o.getJSONArray("values").let { v -> (0 until v.length()).map(v::getString) }, o.optString("changes"), o.getBoolean("ok"), o.optString("why"), o.getLong("at")) } } }
+        JSONArray(Prefs(context).sp.getString(KEY, "[]")).let { a -> (0 until a.length()).map { i -> a.getJSONObject(i).let { o -> Run(o.getString("name"), o.getJSONArray("values").let { v -> (0 until v.length()).map(v::getString) }, o.optString("changes"), o.getBoolean("ok"), o.optString("why"), o.getLong("at"),
+            o.optJSONArray("log")?.let { l -> (0 until l.length()).map { n -> l.getJSONObject(n).let { e -> Entry(e.getLong("at"), e.getInt("step"), e.getString("who"), e.getString("what")) } } }.orEmpty()) } } }
     }.getOrDefault(emptyList())
     fun add(context: Context, run: Run) = store(context, (all(context) + run).takeLast(40))
     fun forget(context: Context, name: String) = store(context, all(context).filterNot { it.name == name })
+
+    /** The job that is running right now, line by line. */
+    @Volatile var live: Run? = null
     private fun store(context: Context, list: List<Run>) = Prefs(context).sp.edit().putString(KEY, JSONArray().apply {
-        list.forEach { put(JSONObject().put("name", it.name).put("values", JSONArray(it.values)).put("changes", it.changes).put("ok", it.ok).put("why", it.why).put("at", it.at)) }
+        // The full step logs of the last twelve runs are kept, and only the result of the older ones.
+        list.forEachIndexed { i, r -> put(JSONObject().put("name", r.name).put("values", JSONArray(r.values)).put("changes", r.changes).put("ok", r.ok).put("why", r.why).put("at", r.at).apply {
+            if (i >= list.size - 12 && r.log.isNotEmpty()) put("log", JSONArray().apply { r.log.forEach { e -> put(JSONObject().put("at", e.at).put("step", e.step).put("who", e.who).put("what", e.what)) } })
+        }) }
     }.toString()).apply()
 
     /** "Do it again". */
