@@ -436,4 +436,9 @@ class LogicTest {
         assertEquals("कृपया यहाँ गाड़ी न लगाएँ", Eyes.parse("Things: sign\nText: कृपया यहाँ गाड़ी न लगाएँ").text)
         assertTrue(Eyes.parse("dog, park").things.size == 2)
     }
+
+    @Test fun resumeFactsAreTidied() {
+        assertEquals("Name: Asha Rao\nSkills: SQL\nTotal experience: \nNotice period: \nLooking for: ", Me.tidy("Name: Asha Rao\nTotal experience: June 2024 to present\nSkills: SQL\nLanguages:\n"))
+        assertEquals("Total experience: 2 years\nNotice period: 60 days\nLooking for: ", Me.tidy("Total experience: 2 years\nNotice period: 60 days"))
+    }
 }

@@ -53,6 +53,13 @@ object Me {
     fun years(facts: String): Int? = Regex("total experience\\D{0,12}(\\d+)", RegexOption.IGNORE_CASE).find(facts)?.groupValues?.get(1)?.toIntOrNull()
     fun limit(facts: String): Int? = Regex("(?:at most|max(?:imum)?|up to) (\\d+) years", RegexOption.IGNORE_CASE).find(facts)?.groupValues?.get(1)?.toIntOrNull()
 
+    /** Leaves out empty lines, and an "experience" that gives dates instead of years. Then lists what the person should add. */
+    fun tidy(facts: String): String {
+        val years = Regex("\\d+(\\.\\d+)? ?\\+? ?(years?|yrs?|months?)", RegexOption.IGNORE_CASE)
+        val lines = facts.lines().map { it.trim() }.filter { it.isNotEmpty() && it.substringAfter(':', "x").isNotBlank() && !(it.startsWith("Total experience", true) && !years.containsMatchIn(it)) }
+        return (lines + listOf("Total experience", "Notice period", "Looking for").filter { l -> lines.none { it.startsWith(l, true) } }.map { "$it: " }).joinToString("\n")
+    }
+
     /** The model talks about the person by name. On their own phone that sounds odd. */
     fun toYou(text: String, facts: String): String {
         val full = Regex("(?m)^name:\\s*(.+)$", RegexOption.IGNORE_CASE).find(facts)?.groupValues?.get(1)?.trim() ?: return text
@@ -227,7 +234,7 @@ class AboutActivity : PageActivity() {
             val (facts, problem) = Talker.shared(this@AboutActivity).sense(Config.resumeSystem, text.take(5000), null, null) {}
             if (isDestroyed) return@launch
             if (problem != null || facts.isEmpty()) return@launch tell(problem ?: "I couldn't turn it into facts.")
-            field?.setText(facts + "\nTotal experience: \nNotice period: \nLooking for: ".takeIf { "Looking for" !in facts }.orEmpty())
+            field?.setText(Me.tidy(facts))
             tell("Please check every line, add what's missing, then tap Save.")
         }
     }
