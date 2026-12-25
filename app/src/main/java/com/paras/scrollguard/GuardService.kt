@@ -68,6 +68,8 @@ class GuardService : AccessibilityService() {
     private val handler = Handler(Looper.getMainLooper())
 
     private var session: Session? = null
+    /** Someone is in a feed, so nothing else may use the model. */
+    val inUse: Boolean get() = session != null
     private var lastSeen = 0L
     private var lastGesture = 0L
     private var inFeed = false

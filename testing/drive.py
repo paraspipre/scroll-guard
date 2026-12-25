@@ -231,27 +231,37 @@ if PART=='pixie':
     paper('IMG_1002.jpg',['SAMPLE FOR TESTING','INCOME TAX DEPARTMENT','Permanent Account Number'])
     paper('IMG_1003.jpg',['Grocery list','tomatoes onions paneer'])
     paper('Screenshot_1.png',['Settings screen','battery'],'lightgrey')
+    import urllib.request
+    urllib.request.urlretrieve('https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/pipeline-cat-chonk.jpeg','cat.jpg'); Image.open('cat.jpg').convert('RGB').resize((768,512)).save('IMG_1004.jpg')
+    cv=Image.new('RGB',(1240,1754),'white'); g=ImageDraw.Draw(cv); from PIL import ImageFont
+    for i,l in enumerate(['ASHA RAO','asha.rao@example.com   +91 90000 00001   Pune','','WORK EXPERIENCE','Data Analyst, Nimbus Retail, June 2024 to present','- Built a churn model in PySpark','','SKILLS','Python, SQL, PySpark, Power BI','','EDUCATION','B.Tech in Computer Science, 2023']): g.text((90,90+i*60),l,fill='black',font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',28))
+    cv.save('asha-resume.pdf',resolution=150)
     sh('mkdir -p /sdcard/Pictures/Screenshots /sdcard/Documents')
-    for f in ('IMG_1001.jpg','IMG_1002.jpg','IMG_1003.jpg'): adb('push',f,'/sdcard/Pictures/')
+    for f in ('IMG_1001.jpg','IMG_1002.jpg','IMG_1003.jpg','IMG_1004.jpg'): adb('push',f,'/sdcard/Pictures/')
     adb('push','Screenshot_1.png','/sdcard/Pictures/Screenshots/')
-    Image.open('IMG_1003.jpg').save('rent-agreement.pdf'); adb('push','rent-agreement.pdf','/sdcard/Documents/')
+    Image.open('IMG_1003.jpg').save('rent-agreement.pdf'); adb('push','rent-agreement.pdf','/sdcard/Documents/'); adb('push','asha-resume.pdf','/sdcard/Documents/')
     sh('cmd media_session volume --help >/dev/null; content call --method scan_volume --uri content://media --arg external_primary'); time.sleep(4)
     sums=lambda: sh('find /sdcard/Pictures /sdcard/Documents -type f | sort | xargs md5sum')
     before=sums(); check('test files are there',before.count('/sdcard')>=5,str(before.count('/sdcard')))
     got=sh(f'dumpsys package {PKG}'); check('no write or manage permission requested',not re.search('WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE|MANAGE_MEDIA|WRITE_MEDIA',got))
-    prefs()
+    prefs(); M='gemma-4-e2b-talk.litertlm'
+    sh(f'am start -n {PKG}/.MainActivity --activity-clear-task'); time.sleep(2); click('Download 2.6 GB'); end=time.time()+420
+    while time.time()<end and not size(M): time.sleep(5)
+    check('model saved',size(M)==2588147712)
     def pix(): sh(f'am start -n {PKG}/.MainActivity --es tab MORE --activity-clear-task'); time.sleep(2); return click(REALNAME)
     REALNAME='Pixie'
     sh(f'settings delete secure enabled_accessibility_services'); check('Pixie page opens',pix()); time.sleep(1.5); shot('80-pixie')
     check('asks for photos',click('Allow reading photos')); time.sleep(2); shot('81-permission')
-    check('allowed',click('Allow all',3) or click('ALLOW ALL',2) or click('Allow',2)); r=wait(r'finder done \((\d+), (\d+)\)',90); check('all pictures read',bool(r) and r[0]==r[1] and int(r[0])>=4,str(r))
-    click('Choose a folder'); time.sleep(3); shot('82-folder'); ok=click('Use this folder',4); time.sleep(2); clear(); ok=ok and click('Allow',4); r=wait(r'finder done \((\d+), (\d+)\)',60); check('folder read too',ok and bool(r),str(r))
+    check('allowed',click('Allow all',3) or click('ALLOW ALL',2) or click('Allow',2)); r=wait(r'finder done \((\d+), (\d+)\)',700); print('seconds for each picture',[round(int(x)/1000) for x in re.findall(r'look ms=(\d+)',log())],flush=True); shot('81-read'); check('all pictures read',bool(r) and r[0]==r[1] and int(r[0])>=4,str(r))
+    click('Choose a folder'); time.sleep(3); shot('82-folder'); ok=click('Use this folder',4); time.sleep(2); clear(); ok=ok and click('Allow',4); r=wait(r'finder done \((\d+), (\d+)\)',300); check('folder read too',ok and bool(r) and r[0]==r[1],str(r))
     TOP='dumpsys activity activities | grep -m1 topResumedActivity'
     def say(t,secs=12): clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say '{t}'"); r=wait(r'reply (\[.*)',secs); time.sleep(2.5); return r or '',sh(TOP)
     r,top=say('find my aadhaar card'); shot('83-aadhaar'); check('finds the Aadhaar sample','Here it is' in r and 'content://media' in r and PKG not in top,r+top)
     sh('input keyevent HOME'); r,top=say('open my pan card'); check('finds the PAN sample','Here it is' in r,r)
     sh('input keyevent HOME'); r,top=say('show screenshots'); check('finds screenshots','Here it is' in r or 'choices=' in r and 'choices=0' not in r,r)
     sh('input keyevent HOME'); r,top=say('find photo of paneer'); check('finds a picture by its text','Here it is' in r or 'I found' in r,r)
+    sh('input keyevent HOME'); r,top=say('find my cat photo'); check('finds a photo by what it shows','Here it is' in r and 'content://media' in r,r)
+    sh('input keyevent HOME'); r,top=say('open my resume'); check('finds the resume by what is in it','Here it is' in r and 'resume' in r.lower(),r)
     sh('input keyevent HOME'); r,top=say('find rent agreement'); check('finds the PDF','Here it is' in r and 'externalstorage' in r,r)
     sh('input keyevent HOME'); r,top=say('show me photos'); time.sleep(5); shot('84-choices'); check('list stays open','VoiceActivity' in sh(TOP)); check('offers a list','choices=0' not in r and 'I found' in r,r)
     sh('input keyevent HOME'); r,top=say('find my passport'); check('says so when nothing matches',"couldn" in r,r)
@@ -259,6 +269,7 @@ if PART=='pixie':
     sh('input keyevent HOME'); r,top=say('search for cricket score'); check('searches the web','google.com/search?q=cricket' in r,r)
     sh('input keyevent HOME'); r,top=say('search sexy video'); check('refuses an adult search','not allowed' in r,r)
     sh('input keyevent HOME'); r,top=say('delete my photos'); check('refuses to delete','never delete' in r,r)
+    pix(); ok=click('Tell me about you') or click('About me'); time.sleep(2); clear(); ok=ok and click('Read my resume (PDF)'); time.sleep(4); shot('86-pick'); ok=ok and (click('asha-resume.pdf',3) or (click('Documents',2) and click('asha-resume.pdf',3))); r=wait(r'resume read (\d+) letters',240); time.sleep(75); shot('87-resume'); check('reads a resume into facts',ok and bool(r) and has('Asha') or has('ASHA'),str(ok)+str(r))
     after=sums(); names=lambda s: {l.split()[1]:l.split()[0] for l in s.splitlines() if len(l.split())==2}; b,a=names(before),names(after); own={k:v for k,v in b.items() if '/.thumbnails/' not in k}
     print('BEFORE',b,'AFTER',a); check('no file changed or deleted',len(own)>=5 and all(a.get(k)==v for k,v in own.items()),str([k for k in set(a)^set(b)])[:300])
     # The wake phrase, from recorded speech instead of a microphone
@@ -369,7 +380,7 @@ if PART in ('brain','takeover','lab','work','team'):
             r=wait(r'lab picture (\S+)',12)
             if not r: click('Add',1) or click('Done',1); r=wait(r'lab picture (\S+)',8)
             return r
-        check('lab: opens read aloud',tryit('Read a photo aloud')); clear(); check('lab: picture arrives',bool(choose())); time.sleep(4); shot('52-read'); check('lab: reads printed text',has('PANEER') or has('Paneer') or has('TOTAL'))
+        check('lab: opens read aloud',tryit('Read a photo aloud')); clear(); check('lab: picture arrives',bool(choose())); wait(r'lab read (\S+) letters',240); time.sleep(2); shot('52-read'); check('lab: reads printed text',has('PANEER') or has('Paneer') or has('TOTAL'))
         tryit('Ask about a photo'); clear(); choose(); clear(); check('lab: ask button',click('Add up the bill')); r=lab(400); shot('53-photo'); check('lab: sees the picture','problem=null' in r and len(r)>40,r); check('lab: finds the total on the bill','460' in r,r)
         tryit('Speak any language'); clear(); click('Start recording'); r=lab(400); shot('54-hear'); check('lab: hears speech','problem=null' in r and len(r)>40,r); check('lab: understands it',bool(re.search('late|meeting|office|manager',r,re.I)),r)
         tryit('Fix my message'); clear(); field('send me the report now you are always late'); clear(); check('lab: polite button',click('Polite')); r=lab(); shot('55-rewrite'); check('lab: rewrites','problem=null' in r and 'report' in r.lower(),r)

@@ -17,15 +17,13 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
-import com.google.android.gms.tasks.Tasks
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /** What the person told Pixie about themselves. It stays on this phone and is the only source for answers in forms. */
@@ -202,31 +200,36 @@ class AboutActivity : PageActivity() {
 
     private fun tell(text: String) { status?.text = text; status?.visibility = View.VISIBLE }
 
+    /** Up to three pages of a PDF, or one photo. */
+    private fun pages(uri: Uri, pdf: Boolean): List<Bitmap> {
+        if (!pdf) return listOf(ImageDecoder.decodeBitmap(ImageDecoder.createSource(contentResolver, uri)) { d, info, _ ->
+            d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            val longest = maxOf(info.size.width, info.size.height)
+            if (longest > 2000) d.setTargetSize((info.size.width * 2000L / longest).toInt().coerceAtLeast(1), (info.size.height * 2000L / longest).toInt().coerceAtLeast(1))
+        })
+        return contentResolver.openFileDescriptor(uri, "r")!!.use { file -> PdfRenderer(file).use { doc -> (0 until minOf(3, doc.pageCount)).map { i ->
+            doc.openPage(i).use { p -> Bitmap.createBitmap(1400, (1400L * p.height / p.width).toInt().coerceIn(1, 2800), Bitmap.Config.ARGB_8888).also { b -> b.eraseColor(Color.WHITE); p.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY) } }
+        } } }
+    }
+
     private fun read(uri: Uri, pdf: Boolean) {
-        tell("Reading...")
-        Thread {
-            val text = runCatching {
-                val reader = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-                fun words(b: Bitmap) = Tasks.await(reader.process(InputImage.fromBitmap(b, 0)), 40, TimeUnit.SECONDS).text
-                if (!pdf) words(ImageDecoder.decodeBitmap(ImageDecoder.createSource(contentResolver, uri)) { d, _, _ -> d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE })
-                else contentResolver.openFileDescriptor(uri, "r")!!.use { file -> PdfRenderer(file).use { doc -> (0 until minOf(3, doc.pageCount)).joinToString("\n") { i ->
-                    doc.openPage(i).use { p -> Bitmap.createBitmap(1400, 1400 * p.height / p.width, Bitmap.Config.ARGB_8888).let { b -> b.eraseColor(Color.WHITE); p.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY); words(b) } }
-                } } }
-            }.getOrDefault("")
-            runOnUiThread {
-                if (isDestroyed) return@runOnUiThread
-                if (text.length < 40) { tell("I couldn't read that file."); return@runOnUiThread }
-                if (!TalkModel.ready(this)) { field?.setText(text.take(3500)); tell("This is the plain text. With the talking model I can turn it into facts."); return@runOnUiThread }
-                tell("Turning it into facts...")
-                scope.launch {
-                    val (facts, problem) = Talker.shared(this@AboutActivity).sense(Config.resumeSystem, text.take(5000), null, null) {}
-                    if (isDestroyed) return@launch
-                    if (problem != null || facts.isEmpty()) { tell(problem ?: "I couldn't turn it into facts."); return@launch }
-                    field?.setText(facts + "\nTotal experience: \nNotice period: \nLooking for: ".takeIf { "Looking for" !in facts }.orEmpty())
-                    tell("Please check every line, add what's missing, then tap Save.")
-                }
-            }
-        }.start()
+        if (!TalkModel.ready(this)) return tell("I need my talking model to read files. You can get it on Today.")
+        tell("Reading. This can take a minute...")
+        scope.launch {
+            val pages = withContext(Dispatchers.IO) { runCatching { pages(uri, pdf) }.getOrDefault(emptyList()) }
+            val read = pages.mapIndexed { i, p -> if (pages.size > 1) tell("Reading page ${i + 1} of ${pages.size}..."); Eyes.text(this@AboutActivity, p).also { p.recycle() } }
+            if (isDestroyed) return@launch
+            val text = read.filterNotNull().joinToString("\n")
+            if (pages.isNotEmpty() && read.all { it == null }) return@launch tell("My model is resting right now. Try again in a moment.")
+            if (text.length < 40) return@launch tell("I couldn't read that file.")
+            Trace.log("resume read ${text.length} letters")
+            tell("Turning it into facts...")
+            val (facts, problem) = Talker.shared(this@AboutActivity).sense(Config.resumeSystem, text.take(5000), null, null) {}
+            if (isDestroyed) return@launch
+            if (problem != null || facts.isEmpty()) return@launch tell(problem ?: "I couldn't turn it into facts.")
+            field?.setText(facts + "\nTotal experience: \nNotice period: \nLooking for: ".takeIf { "Looking for" !in facts }.orEmpty())
+            tell("Please check every line, add what's missing, then tap Save.")
+        }
     }
 
     override fun onDestroy() { scope.cancel(); super.onDestroy() }

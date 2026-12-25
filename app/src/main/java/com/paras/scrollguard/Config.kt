@@ -146,6 +146,8 @@ object Config {
     val draftSystem: String get() = brain.optString("draft")
     val slotSystem: String get() = brain.optString("slots")
     val resumeSystem: String get() = brain.optString("resume")
+    val lookSystem: String get() = brain.optString("look")
+    val copySystem: String get() = brain.optString("copy")
 
     val planSystem: String get() = brain.optString("plan")
     val noteSystem: String get() = brain.optString("note")

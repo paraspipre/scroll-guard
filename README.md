@@ -125,7 +125,7 @@ Raise `versionCode` in `app/build.gradle.kts` for each update.
 
 ## Models and libraries
 
-Qwen3 0.6B (Apache-2.0), [Marqo/nsfw-image-detection-384](https://huggingface.co/Marqo/nsfw-image-detection-384) converted to 8-bit ONNX (Apache-2.0), Vosk small English (Apache-2.0), Google ML Kit text recognition and image labeling.
+Gemma 4 E2B (Apache-2.0) for talking, planning, filling forms and reading pictures, Qwen3 0.6B (Apache-2.0) for the feed, [Marqo/nsfw-image-detection-384](https://huggingface.co/Marqo/nsfw-image-detection-384) converted to 8-bit ONNX (Apache-2.0), Vosk small English (Apache-2.0).
 
 ## Tests
 

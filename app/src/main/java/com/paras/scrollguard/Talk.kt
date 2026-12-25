@@ -173,6 +173,20 @@ class Talker private constructor(private val context: Context) {
         } catch (e: Exception) { quickChat = null; Trace.log("sense failed: ${e.message?.take(400)}"); "" to "The model couldn't do that on this phone." }
     }
 
+    /** One question about one picture (JPEG), always answered the same way. Null if the model can't run now, empty if it failed on this picture. */
+    suspend fun look(picture: ByteArray, order: String, most: Int): String? = withContext(thread) {
+        busy()
+        if (load(talking = false, see = true) != null || safety.restReason(loading = false) != null) return@withContext null
+        try {
+            endChat()
+            val began = android.os.SystemClock.elapsedRealtime()
+            engine!!.createConversation(ConversationConfig(samplerConfig = SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0), maxOutputToken = most)).use { c ->
+                quickChat = c
+                c.sendMessage(Contents.of(listOf(Content.ImageBytes(picture), Content.Text(order)))).toString().trim()
+            }.also { Trace.log("look ms=${android.os.SystemClock.elapsedRealtime() - began}") }
+        } catch (e: Exception) { Trace.log("look failed: ${e.message?.take(300)}"); "" } finally { quickChat = null; busy() }
+    }
+
     fun stopQuick() { runCatching { quickChat?.cancelProcess() } }
 
     /** Ends the conversation and forgets it. The model itself stays ready for a little while. */

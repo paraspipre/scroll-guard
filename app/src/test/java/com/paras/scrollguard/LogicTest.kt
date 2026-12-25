@@ -427,4 +427,13 @@ class LogicTest {
         val long = "Menu and other things you can click on\n".repeat(3) + "The best season for Coorg is October to March.\n" + (1..200).joinToString("\n") { "Some other sentence number $it that says very little about anything." }
         assertTrue("October to March" in Web.passages(long, "best time to visit Coorg", 600)); assertTrue(Web.passages(long, "best time to visit Coorg", 600).length <= 600)
     }
+
+    @Test fun pictureNotesAreRead() {
+        Eyes.parse("Things: Card, ID, Parking lot, person\n\nText:\nGovernment of India\nDOB: 01/01/2000\n0000 1111 2222").let { s ->
+            assertTrue(listOf("card", "parking", "person").all { it in s.things }); assertEquals("Aadhaar card", Finder.tagOf(s.text)); assertTrue(Finder.wordsOf(s.text).none { w -> w.any(Char::isDigit) })
+        }
+        Eyes.parse("**Things:** dog, grass, ball\n**Text:** NONE").let { s -> assertEquals(listOf("dog", "grass", "ball"), s.things); assertEquals("", s.text) }
+        assertEquals("कृपया यहाँ गाड़ी न लगाएँ", Eyes.parse("Things: sign\nText: कृपया यहाँ गाड़ी न लगाएँ").text)
+        assertTrue(Eyes.parse("dog, park").things.size == 2)
+    }
 }

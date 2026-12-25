@@ -13,19 +13,14 @@ import android.graphics.Color
 import android.graphics.ImageDecoder
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
+import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
 import android.provider.DocumentsContract
 import android.provider.MediaStore
-import com.google.android.gms.tasks.Tasks
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.label.ImageLabeling
-import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
-import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.runBlocking
 
 enum class Kind { PHOTO, VIDEO, FILE }
 data class Found(val uri: Uri, val name: String, val kind: Kind, val mime: String, val date: Long, val tag: String, val score: Int)
@@ -93,31 +88,40 @@ class Finder(private val context: Context) : SQLiteOpenHelper(context, "finder.d
 
     fun progress(): Pair<Int, Int> = readableDatabase.rawQuery("SELECT COUNT(*), COALESCE(SUM(done),0) FROM files WHERE kind='PHOTO' OR mime='application/pdf'", null).use { it.moveToFirst(); it.getInt(1) to it.getInt(0) }
 
-    /** Reads up to [limit] new pictures, newest first. Stops when [go] says so or the phone gets warm or low on battery. */
+    /**
+     * Reads up to [limit] new pictures with Gemma, a few seconds for each. Documents come first, then the newest.
+     * It makes way for a feed, a talk or a mission, and rests when the phone is warm or low on battery.
+     */
     fun read(limit: Int, go: () -> Boolean) {
+        // Without the model, files are still found by name, date and folder.
+        if (!TalkModel.ready(context)) return
         val waiting = mutableListOf<Pair<Uri, String>>()
-        readableDatabase.rawQuery("SELECT uri, mime FROM files WHERE done=0 AND (kind='PHOTO' OR mime='application/pdf') ORDER BY date DESC LIMIT ?", arrayOf(limit.toString())).use { c ->
+        val likely = listOf("scan", "doc", "aadh", "card", "licen", "passport", "bill", "invoice").joinToString(" OR ") { "lower(name || ' ' || folder) LIKE '%$it%'" }
+        readableDatabase.rawQuery("SELECT uri, mime FROM files WHERE done=0 AND (kind='PHOTO' OR mime='application/pdf') ORDER BY (mime='application/pdf' OR $likely) DESC, date DESC LIMIT ?", arrayOf(limit.toString())).use { c ->
             while (c.moveToNext()) waiting += Uri.parse(c.getString(0)) to c.getString(1)
         }
-        if (waiting.isEmpty()) return
-        val text = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-        val labels = ImageLabeling.getClient(ImageLabelerOptions.Builder().setConfidenceThreshold(0.7f).build())
-        val power = context.getSystemService(PowerManager::class.java)
-        try {
-            for ((uri, mime) in waiting) {
-                if (!go() || power.isPowerSaveMode || power.currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE) break
-                val notes = runCatching {
-                    val picture = if (mime == "application/pdf") firstPage(uri) else picture(uri)
-                    try {
-                        val image = InputImage.fromBitmap(picture, 0)
-                        val said = Tasks.await(text.process(image), 20, TimeUnit.SECONDS).text
-                        val shows = if (mime == "application/pdf") emptyList() else Tasks.await(labels.process(image), 20, TimeUnit.SECONDS).map { it.text.lowercase() }
-                        tagOf(said) to (wordsOf(said) + shows).distinct().joinToString(" ")
-                    } finally { picture.recycle() }
-                }.getOrElse { Trace.log("could not read a file: ${it.javaClass.simpleName}"); "" to "" }
-                writableDatabase.update("files", ContentValues().apply { put("done", 1); put("tag", notes.first); put("words", notes.second) }, "uri=?", arrayOf(uri.toString()))
+        for ((uri, mime) in waiting) {
+            if (!go() || resting()) break
+            val picture = runCatching { if (mime == "application/pdf") firstPage(uri) else picture(uri) }.getOrElse { Trace.log("could not open a file: ${it.javaClass.simpleName}"); null }
+            var tag = ""
+            var words = ""
+            if (picture != null) {
+                // If the model can't run now, this picture waits for the next time.
+                val seen = try { runBlocking { Eyes.notes(context, picture) } } finally { picture.recycle() } ?: break
+                if (!go()) break
+                tag = tagOf(seen.text)
+                words = (wordsOf(seen.text) + if (mime == "application/pdf") emptyList() else seen.things).distinct().joinToString(" ")
             }
-        } finally { text.close(); labels.close() }
+            writableDatabase.update("files", ContentValues().apply { put("done", 1); put("tag", tag); put("words", words) }, "uri=?", arrayOf(uri.toString()))
+        }
+    }
+
+    private fun resting(): Boolean {
+        val power = context.getSystemService(PowerManager::class.java)
+        val battery = context.getSystemService(BatteryManager::class.java)
+        return power.isPowerSaveMode || power.currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE ||
+            (!battery.isCharging && battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) in 1..29) ||
+            GuardService.current?.inUse == true || TalkActivity.active || Crew.busy
     }
 
     private fun picture(uri: Uri): Bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
@@ -149,7 +153,7 @@ class Finder(private val context: Context) : SQLiteOpenHelper(context, "finder.d
                 if (ask.from != null && (date < ask.from || date >= ask.until!!)) continue
                 if (ask.screenshot && "screenshot" !in (c.getString(1) + c.getString(2)).lowercase()) continue
                 val tag = c.getString(6)
-                val name = " " + (c.getString(1).substringBeforeLast('.') + " " + c.getString(2)).lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), " ") + " "
+                val name = " " + (c.getString(1).substringBeforeLast('.') + " " + c.getString(2)).lowercase().replace(Regex("[^\\p{L}\\p{M}\\p{N}]+"), " ") + " "
                 val words = " " + c.getString(7) + " "
                 var score = 0
                 if (ask.document != null) {
@@ -170,7 +174,7 @@ class Finder(private val context: Context) : SQLiteOpenHelper(context, "finder.d
             private val filler = setOf("the", "my", "me", "for", "and", "with", "that", "this", "from", "find", "open", "show", "search", "look", "get", "please", "where", "file", "files", "folder", "phone", "gallery", "one", "last", "card", "pdf", "document", "documents", "latest", "can", "you", "photo", "photos", "picture", "pictures", "image", "images", "pic", "pics", "video", "videos", "screenshot", "screenshots", "clip", "clips", "today", "yesterday", "week", "month", "of", "in", "a", "an", "is", "are", "to", "on")
 
             fun from(request: String, today: LocalDate = LocalDate.now()): Ask {
-                val t = " " + request.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim() + " "
+                val t = " " + request.lowercase().replace(Regex("[^\\p{L}\\p{M}\\p{N}]+"), " ").trim() + " "
                 val document = Config.documents.flatMap { d -> d.say.map { it to d } }.filter { " ${it.first} " in t }.maxByOrNull { it.first.length }
                 fun has(p: String) = Regex(" ($p) ").containsMatchIn(t)
                 val kind = when { document != null -> null; has("videos?|clips?|recording") -> Kind.VIDEO; has("photos?|pictures?|images?|pics?|screenshots?|selfies?") -> Kind.PHOTO; has("pdf|documents?") -> Kind.FILE; else -> null }
@@ -202,7 +206,7 @@ class Finder(private val context: Context) : SQLiteOpenHelper(context, "finder.d
         }
 
         /** Words for searching. Anything with a digit is dropped, so ID, card and phone numbers are never written down. */
-        fun wordsOf(text: String): List<String> = text.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { w -> w.length in 3..24 && w.none { it.isDigit() } }.distinct().take(80)
+        fun wordsOf(text: String): List<String> = text.lowercase().split(Regex("[^\\p{L}\\p{M}\\p{N}]+")).filter { w -> w.length in 3..24 && w.none { it.isDigit() } }.distinct().take(80)
 
         fun view(found: Found): Intent = Intent(Intent.ACTION_VIEW).setDataAndType(found.uri, found.mime.ifEmpty { "*/*" }).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
 
@@ -212,12 +216,13 @@ class Finder(private val context: Context) : SQLiteOpenHelper(context, "finder.d
         fun stop() { stopped = true }
 
         /** Lists and reads in the background, one run at a time. */
-        fun start(context: Context, limit: Int, done: () -> Unit = {}) {
+        fun start(context: Context, limit: Int, minutes: Int = 30, done: () -> Unit = {}) {
             synchronized(this) { if (busy) return; busy = true; stopped = false }
             val app = context.applicationContext
+            val end = System.currentTimeMillis() + minutes * 60_000L
             Thread {
                 val finder = Finder(app)
-                try { finder.list(); finder.read(limit) { !stopped } } catch (e: Exception) { Trace.log("finder failed ${e.javaClass.simpleName} ${e.message?.take(80)}") }
+                try { finder.list(); finder.read(limit) { !stopped && System.currentTimeMillis() < end } } catch (e: Exception) { Trace.log("finder failed ${e.javaClass.simpleName} ${e.message?.take(80)}") }
                 finally { Trace.log("finder done ${runCatching { finder.progress() }.getOrNull()}"); finder.close(); busy = false; done() }
             }.start()
         }
@@ -228,7 +233,12 @@ class Finder(private val context: Context) : SQLiteOpenHelper(context, "finder.d
 class FinderJob : android.app.job.JobService() {
     override fun onStartJob(job: android.app.job.JobParameters): Boolean {
         if (!Finder.allowed(this) && Finder(this).use { it.folder } == null) return false
-        Finder.start(this, 5000) { jobFinished(job, false) }
+        // Android gives a job about ten minutes. What is left goes into the next one, as long as the phone is charging.
+        Finder.start(this, 5000, minutes = 8) {
+            val (done, all) = Finder(this).use { it.progress() }
+            if (done < all && TalkModel.ready(this)) next(this)
+            jobFinished(job, false)
+        }
         return true
     }
     override fun onStopJob(job: android.app.job.JobParameters): Boolean { Finder.stop(); return true }
@@ -237,6 +247,11 @@ class FinderJob : android.app.job.JobService() {
         fun plan(context: Context) {
             val job = android.app.job.JobInfo.Builder(7, android.content.ComponentName(context, FinderJob::class.java))
                 .setRequiresCharging(true).setRequiresDeviceIdle(true).setPeriodic(12 * 60 * 60_000L).build()
+            context.getSystemService(android.app.job.JobScheduler::class.java).schedule(job)
+        }
+        private fun next(context: Context) {
+            val job = android.app.job.JobInfo.Builder(8, android.content.ComponentName(context, FinderJob::class.java))
+                .setRequiresCharging(true).setRequiresDeviceIdle(true).setMinimumLatency(2 * 60_000L).build()
             context.getSystemService(android.app.job.JobScheduler::class.java).schedule(job)
         }
     }

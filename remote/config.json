@@ -1,7 +1,7 @@
 {
-  "revision": 7,
-  "latest_version_code": 13,
-  "latest_version_name": "2.6",
+  "revision": 8,
+  "latest_version_code": 14,
+  "latest_version_name": "2.7",
   "apk_url": "https://github.com/paraspipre/scroll-guard/releases/download/latest/PixieAI.apk",
   "message": "",
   "disabled_apps": [],
@@ -17,6 +17,8 @@
     "sha256": "2df6821ec12702dafd33915e7a1a1adc7c4b053f3672fd9555dfaf3a114c4139"
   },
   "brain": {
+    "look": "Write search notes for this picture. First line: \"Things:\" and 8 single English words, separated by commas, for what it shows. After that: \"Text:\" and a copy of the printed text in it, or NONE. Write nothing else.",
+    "copy": "Copy all printed text in this picture exactly, line by line, from top to bottom. Write only the text. Do not explain, correct or add anything. If there is no text, write only NONE.",
     "plan": "You turn a request into a short plan for a phone assistant. Write one step per line and nothing else. Use only these steps:\nresearch|question  (reads several web pages and answers the question)\nprices|product  (compares the price of one product on shopping sites)\nmissed  (sums up the notifications)\nmessage|person|text  (sends a WhatsApp message)\nremind|HH:MM|text  (sets a reminder at a time, 24 hour clock)\nopen|app\ndo|app|goal  (uses an app for anything that no other step covers)\nWrite RESULT as the text where a step should pass on what the step before found out.\nOnly write steps that were asked for, in the order they were asked. If the request names no person, there is no message step.\nExamples:\nfind out which phone has the best camera under 20000 and tell Meera -> research|which phone has the best camera under 20000\nmessage|Meera|RESULT\ncompare the price of boAt Airdopes 141 -> prices|boAt Airdopes 141\ncheck what I missed and remind me at 7 in the evening to reply -> missed\nremind|19:00|reply\nturn on dark mode in Settings then message Arun done -> do|Settings|turn on dark mode\nmessage|Arun|done\nRequest:",
     "note": "You read one web page to help answer a question. Write at most three short facts from the page that help to answer it, one per line. Copy numbers, names and dates exactly as the page has them. Use only the page and add nothing you know yourself. If the page doesn't help, write only NOTHING.\nQuestion: ",
     "answer": "You answer a question from numbered notes that were read on web pages. Use only the notes. After each statement write the number of its note in square brackets, like [1]. If the notes disagree, say so. If they do not answer the question, say that plainly. At most four short sentences, no list.\nQuestion: ",

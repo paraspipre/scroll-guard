@@ -33,7 +33,7 @@ class PixieActivity : PageActivity() {
 
     private val reaching = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh() }
 
-    private fun read() { FinderJob.plan(this); Finder.start(this, 1000); watch() }
+    private fun read() { FinderJob.plan(this); Finder.start(this, 400); watch() }
     private fun watch() { handler.removeCallbacks(again); handler.postDelayed(again, 800) }
 
     private fun wakeOn() {
@@ -104,8 +104,9 @@ class PixieActivity : PageActivity() {
                 action("Allow reading photos", true) { photos.launch(Finder.permissions()) }
             } else {
                 note(if (all == 0) "No pictures looked at yet." else "$done of $all pictures read.", Ui.TEXT)
-                note("The rest are read while the phone is charging. Reading rests when the phone is warm.")
-                if (Finder.busy) action("Stop reading") { Finder.stop(); watch() } else if (done < all || all == 0) action("Read now") { read() }
+                val ready = TalkModel.ready(this@PixieActivity)
+                note(if (ready) "Each picture takes a few seconds. The rest are read while the phone is charging and you're not using it. I rest when it's warm or the battery is low." else "I find them by name and date for now. To read what's in them I need my talking model, which you can get on Today.")
+                if (Finder.busy) action("Stop reading") { Finder.stop(); watch() } else if (ready && (done < all || all == 0)) action("Read now") { read() }
             }
         }
         card("Find documents").apply {

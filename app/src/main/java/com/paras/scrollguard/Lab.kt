@@ -22,9 +22,6 @@ import android.widget.TextView
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.ByteBuffer
@@ -45,7 +42,7 @@ enum class Trial(val title: String, val pitch: String, val needsModel: Boolean =
     REWRITE("Fix my message", "Paste a rough message and choose how it should sound."),
     PLAN("Text to calendar", "Paste a message with a date and add it to your calendar."),
     QUIZ("Quiz me", "Paste notes, or read them from a photo, and get questions."),
-    READ("Read a photo aloud", "Reads printed text from a picture. Works at once.", needsModel = false),
+    READ("Read a photo aloud", "Reads the text in a picture to you, in English, Hindi and more."),
     TEACH("Teach Pixie", "Show a job once. Pixie repeats it, and can decide, answer and write along the way.", needsModel = false),
 }
 
@@ -186,8 +183,14 @@ class TrialActivity : PageActivity() {
 
     private fun readText(done: (String) -> Unit) {
         val b = bitmap ?: return
-        TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).process(InputImage.fromBitmap(b, 0))
-            .addOnSuccessListener { if (!isDestroyed) done(it.text.trim()) }.addOnFailureListener { if (!isDestroyed) say("I couldn't read that.") }
+        val mine = ++turn
+        show("Reading...", final = false)
+        scope.launch {
+            val text = Eyes.text(this@TrialActivity, b)
+            if (mine != turn || isDestroyed) return@launch
+            Trace.log("lab read ${text?.length} letters")
+            if (text == null) show("I can't read right now. I need the talking model from Today, or a short rest.", final = false) else done(text)
+        }
     }
 
     private fun look(q: String) {

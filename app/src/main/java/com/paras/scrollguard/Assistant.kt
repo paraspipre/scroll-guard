@@ -291,8 +291,8 @@ class Assistant(private val context: Context) {
             finder.list()
             val found = finder.search(what)
             val (read, all) = finder.progress()
-            val rest = if (read < all) " I've read $read of $all pictures so far." else ""
-            if (read < all) Finder.start(context, 300)
+            val rest = if (read < all) if (TalkModel.ready(context)) " I've read $read of $all pictures so far." else " I can only go by names and dates until you get my talking model on Today." else ""
+            if (read < all) Finder.start(context, 25)
             return when {
                 found.isEmpty() -> Reply("I couldn't find ${what.removePrefix("my ")}.$rest")
                 found.size == 1 || found[0].score - found[1].score >= 4 -> Reply("Here it is.", Finder.view(found[0]))
