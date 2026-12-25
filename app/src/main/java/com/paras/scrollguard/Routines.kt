@@ -353,6 +353,7 @@ class Watcher(private val service: GuardService, val name: String) {
         val id = node?.viewIdResourceName.orEmpty().substringAfter("id/", "")
         val said = event.text.joinToString(" ").trim()
         var label = (said.ifEmpty { event.contentDescription?.toString().orEmpty() }.ifEmpty { node?.contentDescription?.toString().orEmpty() }).replace(Regex("\\s+"), " ").take(80)
+        val before = steps.size
         when (event.eventType) {
             AccessibilityEvent.TYPE_VIEW_CLICKED -> {
                 if (label.isEmpty() && id.isEmpty()) return
@@ -382,7 +383,7 @@ class Watcher(private val service: GuardService, val name: String) {
                 scrolled = false
             }
         }
-        Trace.log("watched ${steps.size}: ${steps.lastOrNull()?.line()}")
+        if (steps.size != before) Trace.log("watched ${steps.size}: ${steps.last().line()} beside ${steps.last().beside}")
     }
 
     private fun find(s: Hands.Screen, label: String, first: String?, id: String): Int {

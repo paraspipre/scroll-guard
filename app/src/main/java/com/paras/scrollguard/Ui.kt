@@ -73,7 +73,7 @@ object Ui {
         minHeight = dp(context, 52)
         switchPadding = dp(context, 16)
         thumbTintList = ColorStateList(states, intArrayOf(ACCENT, MUTED))
-        trackTintList = ColorStateList(states, intArrayOf(Color.rgb(124, 84, 78), RAISED))
+        trackTintList = ColorStateList(states, intArrayOf(ACCENT, MUTED))
         isChecked = on
         setOnCheckedChangeListener { _, checked -> changed(checked) }
     }

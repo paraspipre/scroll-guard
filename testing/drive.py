@@ -89,7 +89,7 @@ if PART=='app':
     sh(f'am force-stop {PKG}'); sh(f'am start -W -n {PKG}/.MainActivity'); time.sleep(2)
     check('model not asked for again',not has('Get the AI model')); shot('05-today-ready')
     sh('input swipe 540 1700 540 700 300'); time.sleep(1); shot('05-home-list')
-    for i,f in enumerate(('Stop doomscrolling','Block adult content','Talk to Pixie','Jobs','Find my files','Scam check','AI server','Lab')):
+    for i,f in enumerate(('Stop doomscrolling','Block adult content','Pixie assistant','Jobs','Find my files','Scam check','AI server','Lab')):
         ok=feature(f); time.sleep(1.5); shot(f'06-page-{i}'); t=sh('dumpsys activity activities | grep -m1 topResumedActivity'); check(f'{f} has its own page',ok and 'MainActivity' not in t and PKG in t,t)
     feature('Stop doomscrolling'); time.sleep(1); check('rules open',click('Rules')); time.sleep(1.5); shot('06-rules')
     for i in range(3): sh('input swipe 540 1700 540 500 300'); time.sleep(.8); shot(f'07-rules-{i}')
@@ -265,7 +265,7 @@ if PART=='pixie':
     sh(f'am start -n {PKG}/.MainActivity --activity-clear-task'); time.sleep(2); click('Download 2.6 GB'); end=time.time()+420
     while time.time()<end and not size(M): time.sleep(5)
     check('model saved',size(M)==2588147712)
-    def pix(): return feature('Talk to Pixie')
+    def pix(): return feature('Pixie assistant')
     sh(f'settings delete secure enabled_accessibility_services'); check('Pixie page opens',pix()); time.sleep(1.5); shot('80-pixie'); check('files page opens',feature('Find my files')); time.sleep(1.5); shot('80-files')
     check('asks for photos',click('Allow reading photos')); time.sleep(2); shot('81-permission')
     check('allowed',click('Allow all',3) or click('ALLOW ALL',2) or click('Allow',2)); r=wait(r'finder done \((\d+), (\d+)\)',700); print('seconds for each picture',[round(int(x)/1000) for x in re.findall(r'look ms=(\d+)',log())],re.findall(r'notes (.*)',log()),flush=True); shot('81-read'); check('all pictures read',bool(r) and r[0]==r[1] and int(r[0])>=4,str(r))
@@ -361,7 +361,7 @@ if PART in ('brain','takeover','lab','work','team','jobs'):
             if m: time.sleep(1.6); tap(*m); time.sleep(1.2)
             return bool(m)
         def do(t,secs=420):
-            clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say '{t}'"); r=wait(r'job end ok=(\w+)',secs); L=log(); print('DO',t,'\n'.join(re.findall(r'(?:job|learned|quick ms|food pressed|food cart|confirm|reply|error).*',L))[:3500],flush=True); return r=='true',(re.findall(r'food cart \[(.*?)\]',L) or [''])[-1],L
+            clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say '{t}'"); r=wait(r'job end ok=(\w+)|confirm \[(?!Press)',secs); L=log(); r=r if r=='true' else ''; print('DO',t,'\n'.join(re.findall(r'(?:job|learned|quick ms|food pressed|food cart|confirm|reply|error).*',L))[:3500],flush=True); return r=='true',(re.findall(r'food cart \[(.*?)\]',L) or [''])[-1],L
         check('jobs: start showing',bool(start('dinner order'))); b=wait(r'button \[Done\] (\d+) (\d+)',8); check('jobs: watching bar',bool(b)); shot('71-watching')
         sh(f'am start -n {FOOD}/fakefeed.FeedActivity'); time.sleep(2)
         ok=food('Search for restaurants and food'); sh("input text 'kadai%spaneer'"); time.sleep(1.5); ok=food('Kadai Paneer Dish') and ok; ok=food('ADD Kadai Paneer') and ok; ok=food('1 item ₹290 View cart') and ok; check('jobs: shown by hand',ok); print('\n'.join(re.findall('watched.*',log())),flush=True)
@@ -446,7 +446,7 @@ if PART=='talk':
     shot('91-talk-saved'); check('talk: model saved',size(T)==2588147712,str(size(T))); check('small model still there',size(M)==347251840)
     def talk(t,secs=90): clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say '{t}'"); r=wait(r'(talk answer \[.*|talk action \[.*|reply \[.*)',secs); time.sleep(1); print('YOU',t,'\n ->',r,flush=True); return r or ''
     sh(f'settings put secure voice_recognition_service {BR}/fakefeed.Ears'); sh(f'pm grant {BR} android.permission.RECORD_AUDIO')
-    feature('Talk to Pixie'); time.sleep(1.5); clear(); check('talk: Talk to Pixie button',click('Talk to Pixie')); h=wait(r'ears heard (\[.*)',40); print('\n'.join(re.findall(r'(?:ears|listening|talk).*',log())),flush=True); check('talk: hears the first sentence, although the speech service fails twice',bool(h) and 'offline=true' not in log(),str(re.findall('ears.*|listening error.*',log()))); check('talk: listens before the model is ready','works=true' not in log().split('ears heard')[0]); r=wait(r'(talk answer \[.*)',240); check('talk: answers what was said while it woke up',bool(r) and len(r)>30,str(r)); w=wait(r'talk on (\w+) works=true',150); check('talk: starts',bool(w),str(re.findall('talk .*',log())))
+    feature('Pixie assistant'); time.sleep(1.5); clear(); check('talk: Talk to Pixie button',click('Talk to Pixie')); h=wait(r'ears heard (\[.*)',40); print('\n'.join(re.findall(r'(?:ears|listening|talk).*',log())),flush=True); check('talk: hears the first sentence, although the speech service fails twice',bool(h) and 'offline=true' not in log(),str(re.findall('ears.*|listening error.*',log()))); check('talk: listens before the model is ready','works=true' not in log().split('ears heard')[0]); r=wait(r'(talk answer \[.*)',240); check('talk: answers what was said while it woke up',bool(r) and len(r)>30,str(r)); w=wait(r'talk on (\w+) works=true',150); check('talk: starts',bool(w),str(re.findall('talk .*',log())))
     time.sleep(4); shot('92-talk'); check('talk: opens full screen','TalkActivity' in sh(TOP),sh(TOP))
     r=talk('My name is Rahul and I had a bad day at work'); check('talk: answers','talk answer' in r and len(r)>40 and not re.search('[\u0900-\u097f]',r),r)
     sh('cmd thermalservice override-status 2'); print('HEAT',re.findall('Thermal Status: .*',sh('dumpsys thermalservice'))[:1])

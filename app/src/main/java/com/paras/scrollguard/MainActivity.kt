@@ -196,15 +196,12 @@ class MainActivity : PageActivity() {
 
     private fun renderGuardSetup() {
         val card = card("Turn on the guard")
-        note(card, "Pixie needs it to see and act in other apps. Find Pixie AI in the list and switch it on.")
-        card.addView(Ui.button(this, "Open Accessibility", primary = true) {
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        }, Ui.full(this, 14))
-        card.addView(Ui.button(this, "Show me how") { startActivity(Intent(this, GuideActivity::class.java)) }, Ui.full(this, 10))
-        note(card, "Greyed out or denied? In App info, tap the three dots and choose Allow restricted settings.")
-        card.addView(Ui.button(this, "Open App info") {
-            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
-        }, Ui.full(this, 12))
+        note(card, "Find Pixie AI in the list and switch it on. Greyed out? In App info, tap the three dots and choose Allow restricted settings.")
+        card.addView(Ui.button(this, "Open Accessibility", primary = true) { open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }, Ui.full(this, 14))
+        card.addView(LinearLayout(this).apply {
+            addView(Ui.button(context, "Show me how") { open(Intent(context, GuideActivity::class.java)) }, Ui.share(context))
+            addView(Ui.button(context, "App info") { open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) }, Ui.share(context, 10))
+        }, Ui.full(this, 10))
     }
 
     // ---- Settings ----
@@ -317,7 +314,7 @@ class MainActivity : PageActivity() {
         if (talkNote.isNotEmpty()) card.addView(Ui.text(this, talkNote, 15f, Ui.ALERT, bold = true), Ui.full(this, 8))
         val part = TalkModel.part(this).length()
         if (part > 0) note(card, "${part / 1_000_000} MB is already on this phone.")
-        note(card, "$name needs this second model to have a conversation with you. Without it, $name can still find files, search the web and open apps. It's a $size download, so use Wi-Fi if your data is limited.")
+        note(card, "$name needs it to talk, do jobs and read your pictures. It's a big download, so use Wi-Fi if your data is limited.")
         card.addView(Ui.button(this, if (part > 0) "Continue download" else "Download $size", primary = true) {
             talkNote = ""
             TalkDownload.start(TalkModel.part(this), TalkModel.file(this))

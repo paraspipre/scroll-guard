@@ -7,7 +7,7 @@ import android.content.Intent
 enum class Feature(val title: String, val icon: Int, val page: Class<*>) {
     FEED("Stop doomscrolling", R.drawable.ic_feed, FeedActivity::class.java),
     ADULT("Block adult content", R.drawable.ic_adult, AdultActivity::class.java),
-    PIXIE("Talk to Pixie", R.drawable.ic_mic, PixieActivity::class.java),
+    PIXIE("Pixie assistant", R.drawable.ic_mic, PixieActivity::class.java),
     JOBS("Jobs", R.drawable.ic_jobs, MissionActivity::class.java),
     FILES("Find my files", R.drawable.ic_files, FilesActivity::class.java),
     SCAM("Scam check", R.drawable.ic_scam, ScamActivity::class.java),
@@ -69,7 +69,7 @@ object Features {
                 }
             }
             Feature.ADULT -> if (guard) "Browsers, YouTube, Instagram, X" else "Needs the guard"
-            Feature.PIXIE -> if (TalkModel.ready(context)) "Talk, messages, calls, taps" else "Commands only, until the model is here"
+            Feature.PIXIE -> if (TalkModel.ready(context)) "Talk, messages, calls, taps" else "Commands only for now"
             Feature.JOBS -> Routines.all(context).size.let { if (it == 0) "Say it, or show it once" else if (it == 1) "1 job learned" else "$it jobs learned" }
             Feature.FILES -> if (!Finder.allowed(context)) "Not set up yet" else Finder(context).let { x -> try { x.progress() } finally { x.close() } }.let { (done, all) -> if (all == 0) "Ready" else "$done of $all pictures read" }
             Feature.SCAM -> "Check a call or message"
