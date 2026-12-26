@@ -1,0 +1,54 @@
+PASS  agree button  
+PASS  download button  
+PASS  bytes arrive  53365128 then 89934216
+PASS  resume after app killed  kept 90622344
+PASS  model saved  347251840
+PASS  brain: model saved  
+PASS  team: finds what matters  mission step 1 INBOX ok=true [Needs you: / • Shell: Missed call: Rahul Verma / • Shell: Mom: Call me when you are free, it is about Sunday / 3 others can wait. / I left out 1 with codes.] links=0
+PASS  team: leaves out codes and offers  mission step 1 INBOX ok=true [Needs you: / • Shell: Missed call: Rahul Verma / • Shell: Mom: Call me when you are free, it is about Sunday / 3 others can wait. / I left out 1 with codes.] links=0
+research seconds after leaving 132 ['4319', '38275', '38211', '22606', '8871']
+PASS  team: researches in the background  mission step 1 RESEARCHER ok=true [Winter, from October to February, is considered the best time to visit Coorg for most travelers [1]. Winter mornings are fresh, the hills are covered in mist, and the weather is perfect for outdoor exploration [1]. The monsoon season, from June to September, is ideal for those who enjoy rain, peaceful settings, and nature photography [1]. March and April are the best months to visit Coorg when daytime temperatures are comfortably hot [3].] links=3
+PASS  team: a notification brings the answer  
+mission button [Stop] 0 0
+mission button [Stop] 540 807
+mission plan [research|best time to visit Coorg] -> [Research: best time to visit Coorg]
+mission Researcher: Searching search.brave.com
+mission button [Stop] 540 1027
+web search 22 results from search.brave.com
+web page [elivaas.com] 9012 letters
+mission Researcher: Reading elivaas.com
+web page [coorgtourism.co.in] 8750 letters
+web page [chromewebdata] 159 letters
+web page [clubmahindra.com] 14602 letters
+web page [tripbase.com] 264 letters
+web page [taketravelinfo.com] 19317 letters
+mission notes elivaas.com kept 3 of 3 [Winter (October to February) is considered the best time to visit Coorg for most travellers., Winter mornings are fresh, the hills are covered in mist, and the weather is perfect for exploring the outdoors., Monsoon (June to September) is perfect for those who love rain, peaceful surroundings, and nature photography.]
+mission Researcher: Reading coorgtourism.co.in
+web page [thomascook.in] 15327 letters
+mission notes coorgtourism.co.in kept 3 of 3 [Madikeri can be visited at any time during the year due to a pleasant climate., The winter months allow adventure enthusiasts a comfortable experience in and around Madikeri., Summer in Coorg/Madikeri is from March to May, with an average maximum temperature of 35°C and an average minimum of around 25°C.]
+mission Researcher: Reading clubmahindra.com
+mission notes clubmahindra.com kept 3 of 3 [September to June is the best time to visit Coorg for short trips and tourist activities., Summers in Coorg offer pleasant temperatures ranging from 30-37 degrees Celsius., March and April are the best months to visit Coorg when daytime temperatures are comfortably hot.]
+mission Researcher: Putting 3 pages together
+mission step 1 RESEARCHER ok=true [Winter, from October to February, is considered the best time to visit Coorg for most travelers [1]. Winter mornings are fresh, the hills are covered in mist, and the weather is perfect for outdoor exploration [1]. The monsoon season, from June to September, is ideal for those who enjoy rain, peaceful settings, and nature photography [1]. March and April are the best months to visit Coorg when daytime temperatures are comfortably hot [3].] links=3
+mission end [Done.]
+PASS  team: shows the plan first  
+PASS  team: no invented message  ['mission plan [prices|Sony WH-CH520 / RESULT / message|Paras|I think the Sony WH-CH520 is the best one. / remind|21:00|buy the Sony WH-CH520] -> [Compare prices: Sony WH-CH520, Send the answer to Paras, Remind you at 21:00: buy the Sony WH-CH520]']
+PASS  team: compares prices  mission step 1 SHOPPER ok=true [I only got one shop. Amazon showed nothing. / Flipkart: ₹3,989, SONY WH-CH520 Wireless with 50 Hours Battery and Clear Calls… / Check seller, size and delivery before you buy.] links=1
+mission button [Stop] 540 1003
+mission plan [prices|Sony WH-CH520 / RESULT / message|Paras|I think the Sony WH-CH520 is the best one. / remind|21:00|buy the Sony WH-CH520] -> [Compare prices: Sony WH-CH520, Send the answer to Paras, Remind you at 21:00: buy the Sony WH-CH520]
+mission button [Go] 540 1560
+mission button [Cancel] 540 1727
+mission Shopper: Looking at Amazon and Flipkart
+mission button [Stop] 540 1560
+web shop flipkart.com 9 products
+web shop amazon.in 0 products
+web shop empty [{"x":"503 - Service Unavailable Error Oops!\nIt's rush hour and traffic is piling up on that page. Please try again in a short while.\nIf you were trying to place an order, it will not have been processed at this time.\n\n Go to the Amazon.in home page to cont]
+mission Flipkart chose 2 of 3 [1,2]
+mission step 1 SHOPPER ok=true [I only got one shop. Amazon showed nothing. / Flipkart: ₹3,989, SONY WH-CH520 Wireless with 50 Hours Battery and Clear Calls… / Check seller, size and delivery before you buy.] links=1
+mission Messenger: Finding Paras
+mission button [Stop] 540 1560
+PASS  team: sends the price  mission step 2 MESSENGER ok=true [Sent to Paras Pipre.] links=0
+PASS  team: sets the reminder  mission step 3 TIMEKEEPER ok=true [Your clock app got an alarm for 21:00: buy the Sony WH-CH520.] links=0
+PASS  team: can be stopped  
+PASS  team: stays stopped  
+PASS  no crashes  []

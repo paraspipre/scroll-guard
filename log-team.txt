@@ -1,0 +1,9 @@
+--------- beginning of main
+reply [I'll put the team on it.] open=com.paras.scrollguard choices=0 options=0 needs=0
+mission button [Stop] 0 0
+mission button [Stop] 540 807
+quick ms=1698
+mission plan [research|how solar panels work] -> [Research: how solar panels work]
+mission Researcher: Searching search.brave.com
+mission button [Stop] 540 1027
+mission stopped

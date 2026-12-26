@@ -1,0 +1,18 @@
+PASS  agree button  
+PASS  download button  
+PASS  bytes arrive  53365128 then 89934216
+PASS  resume after app killed  kept 90622344
+PASS  model saved  347251840
+PASS  brain: model saved  
+PASS  team: finds what matters  mission step 1 INBOX ok=true [Needs you: / • Shell: Missed call: Rahul Verma / • Shell: Mom: Call me when you are free, it is about Sunday / 3 others can wait. / I left out 1 with codes.] links=0
+PASS  team: leaves out codes and offers  mission step 1 INBOX ok=true [Needs you: / • Shell: Missed call: Rahul Verma / • Shell: Mom: Call me when you are free, it is about Sunday / 3 others can wait. / I left out 1 with codes.] links=0
+PASS  team: researches in the background  mission step 1 RESEARCHER ok=true [Winter, from October to February, is considered the best time to visit Coorg for most travelers [1]. Winter mornings are fresh, the hills are covered in mist, and the weather is perfect for outdoor exploration [1]. The monsoon season, from June to September, is ideal for those who enjoy rain, peaceful settings, and nature photography [1]. March and April are the best months to visit Coorg when daytime temperatures are comfortably hot [3].] links=3
+PASS  team: a notification brings the answer  
+PASS  team: shows the plan first  
+PASS  team: no invented message  ['mission plan [prices|Sony WH-CH520 / RESULT / message|Paras|I think the Sony WH-CH520 is the best one. / remind|21:00|buy the Sony WH-CH520] -> [Compare prices: Sony WH-CH520, Send the answer to Paras, Remind you at 21:00: buy the Sony WH-CH520]']
+PASS  team: compares prices  mission step 1 SHOPPER ok=true [I only got one shop. Amazon showed nothing. / Flipkart: ₹3,989, SONY WH-CH520 Wireless with 50 Hours Battery and Clear Calls… / Check seller, size and delivery before you buy.] links=1
+PASS  team: sends the price  mission step 2 MESSENGER ok=true [Sent to Paras Pipre.] links=0
+PASS  team: sets the reminder  mission step 3 TIMEKEEPER ok=true [Your clock app got an alarm for 21:00: buy the Sony WH-CH520.] links=0
+PASS  team: can be stopped  
+PASS  team: stays stopped  
+PASS  no crashes  []
