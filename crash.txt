@@ -1,0 +1,64 @@
+EXITS
+ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)
+Last Timestamp of Persistence Into Persistent Storage: 1970-01-01 00:00:00.000
+  package: com.paras.scrollguard
+    Historical Process Exit for uid=10141
+        ApplicationExitInfo #0:
+          timestamp=2026-12-26 00:53:44.623 pid=2813 realUid=10141 packageUid=10141 definingUid=10141 user=0
+          process=com.paras.scrollguard reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=0.00 description=stop com.paras.scrollguard due to from pid 2921 state=empty trace=null
+        ApplicationExitInfo #1:
+          timestamp=2026-12-26 00:53:15.036 pid=2577 realUid=10141 packageUid=10141 definingUid=10141 user=0
+          process=com.paras.scrollguard reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=44MB rss=150MB description=stop com.paras.scrollguard due to from pid 2799 state=empty trace=null
+
+CRASH LOG
+--------- beginning of crash
+12-26 01:05:07.513  6246  6246 E AndroidRuntime: FATAL EXCEPTION: main
+12-26 01:05:07.513  6246  6246 E AndroidRuntime: Process: com.android.calendar, PID: 6246
+12-26 01:05:07.513  6246  6246 E AndroidRuntime: java.lang.RuntimeException: Unable to instantiate activity ComponentInfo{com.android.calendar/com.android.calendar.event.EditEventActivity}: java.lang.ClassNotFoundException: Didn't find class "com.android.calendar.event.EditEventActivity" on path: DexPathList[[zip file "/product/app/Calendar/Calendar.apk"],nativeLibraryDirectories=[/product/app/Calendar/lib/x86_64, /system/lib64, /system_ext/lib64]]
+12-26 01:05:07.513  6246  6246 E AndroidRuntime: 	at android.app.ActivityThread.performLaunchActivity(ActivityThread.java:3689)
+12-26 01:05:07.513  6246  6246 E AndroidRuntime: 	at android.app.ActivityThread.handleLaunchActivity(ActivityThread.java:3922)
+12-26 01:05:07.513  6246  6246 E AndroidRuntime: 	at android.app.servertransaction.LaunchActivityItem.execute(LaunchActivityItem.java:103)
+12-26 01:05:07.513  6246  6246 E AndroidRuntime: 	at android.app.servertransaction.TransactionExecutor.executeCallbacks(TransactionExecutor.java:139)
+12-26 01:05:07.513  6246  6246 E AndroidRuntime: 	at android.app.servertransaction.TransactionExecutor.execute(TransactionExecutor.java:96)
+12-26 01:05:07.513  6246  6246 E AndroidRuntime: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2443)
+12-26 01:05:07.513  6246  6246 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:106)
+12-26 01:05:07.513  6246  6246 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-26 01:05:07.513  6246  6246 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:294)
+12-26 01:05:07.513  6246  6246 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+12-26 01:05:07.513  6246  6246 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+12-26 01:05:07.513  6246  6246 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+12-26 01:05:07.513  6246  6246 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+12-26 01:05:07.513  6246  6246 E AndroidRuntime: Caused by: java.lang.ClassNotFoundException: Didn't find class "com.android.calendar.event.EditEventActivity" on path: DexPathList[[zip file "/product/app/Calendar/Calendar.apk"],nativeLibraryDirectories=[/product/app/Calendar/lib/x86_64, /system/lib64, /system_ext/lib64]]
+12-26 01:05:07.513  6246  6246 E AndroidRuntime: 	at dalvik.system.BaseDexClassLoader.findClass(BaseDexClassLoader.java:259)
+12-26 01:05:07.513  6246  6246 E AndroidRuntime: 	at java.lang.ClassLoader.loadClass(ClassLoader.java:379)
+12-26 01:05:07.513  6246  6246 E AndroidRuntime: 	at java.lang.ClassLoader.loadClass(ClassLoader.java:312)
+12-26 01:05:07.513  6246  6246 E AndroidRuntime: 	at android.app.AppComponentFactory.instantiateActivity(AppComponentFactory.java:95)
+12-26 01:05:07.513  6246  6246 E AndroidRuntime: 	at androidx.core.app.CoreComponentFactory.instantiateActivity(CoreComponentFactory.java:44)
+12-26 01:05:07.513  6246  6246 E AndroidRuntime: 	at android.app.Instrumentation.newActivity(Instrumentation.java:1378)
+12-26 01:05:07.513  6246  6246 E AndroidRuntime: 	at android.app.ActivityThread.performLaunchActivity(ActivityThread.java:3676)
+12-26 01:05:07.513  6246  6246 E AndroidRuntime: 	... 12 more
+
+DROPBOX
+Drop box contents: 52 entries
+Max entries: 1000
+Low priority rate limit period: 2000 ms
+Low priority tags: {data_app_wtf, keymaster, system_server_wtf, system_app_strictmode, system_app_wtf, system_server_strictmode, data_app_strictmode, netstats}
+Searching for: data_app_crash
+
+(No entries found.)
+Drop box contents: 52 entries
+Max entries: 1000
+Low priority rate limit period: 2000 ms
+Low priority tags: {data_app_wtf, keymaster, system_server_wtf, system_app_strictmode, system_app_wtf, system_server_strictmode, data_app_strictmode, netstats}
+Searching for: data_app_native_crash
+
+(No entries found.)
+Drop box contents: 52 entries
+Max entries: 1000
+Low priority rate limit period: 2000 ms
+Low priority tags: {data_app_wtf, keymaster, system_server_wtf, system_app_strictmode, system_app_wtf, system_server_strictmode, data_app_strictmode, netstats}
+Searching for: data_app_anr
+
+(No entries found.)

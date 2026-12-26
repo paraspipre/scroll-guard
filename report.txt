@@ -1,0 +1,21 @@
+PASS  agree button  
+PASS  download button  
+PASS  bytes arrive  58743675 then 107584379
+PASS  resume after app killed  kept 108698491
+PASS  model saved  347251840
+PASS  brain: model saved  
+PASS  lab: opens read aloud  
+PASS  lab: choose a picture  
+PASS  lab: picture arrives  
+PASS  lab: reads printed text  
+PASS  lab: choose a picture  
+PASS  lab: ask button  
+PASS  lab: sees the picture  [The bill is for Kadai Paneer at 280, Butter Naan at 60, and Lassi at 120. The total amount is 460.] problem=null ms=37719
+PASS  lab: finds the total on the bill  [The bill is for Kadai Paneer at 280, Butter Naan at 60, and Lassi at 120. The total amount is 460.] problem=null ms=37719
+PASS  lab: hears speech  [मुझे आज ऑफिस पहुंचने में देर हो जाएगी। कृपया मीटिंग मेरे बिना शुरू कर दीजिए। English: I will be late to the office today. Please start the meeting without me.] problem=null ms=26005
+PASS  lab: understands it  [मुझे आज ऑफिस पहुंचने में देर हो जाएगी। कृपया मीटिंग मेरे बिना शुरू कर दीजिए। English: I will be late to the office today. Please start the meeting without me.] problem=null ms=26005
+PASS  lab: polite button  
+PASS  lab: rewrites  [Could you please send me the report when you have a moment? I appreciate your hard work on it.] problem=null ms=6442
+PASS  lab: finds the event  [TITLE: Dinner with Neha START: 2026-12-27T20:00 PLACE: Toit] problem=null ms=8453
+PASS  lab: explains the screen  [This screen is a notification about the end of a free trial for a service. The main point is that the user will be charged 499 rupees weekly starting tomorrow unless they cancel at least two days before the trial ends. This structure is a common tactic to encourage immediate payment. Be cautious, as the hidden cost is the recurring weekly charge, and the pressure to cancel quickly might lead to users signing up for a paid subscription they didn't fully intend to commit to.] problem=null ms=19795
+PASS  no crashes  []
