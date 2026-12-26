@@ -1,0 +1,86 @@
+EXITS
+ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)
+Last Timestamp of Persistence Into Persistent Storage: 1970-01-01 00:00:00.000
+  package: com.paras.scrollguard
+    Historical Process Exit for uid=10141
+        ApplicationExitInfo #0:
+          timestamp=2026-12-26 00:55:34.672 pid=4938 realUid=10141 packageUid=10141 definingUid=10141 user=0
+          process=com.paras.scrollguard reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=300 pss=0.00 rss=0.00 description=stop com.paras.scrollguard due to from pid 5104 state=empty trace=null
+        ApplicationExitInfo #1:
+          timestamp=2026-12-26 00:55:18.924 pid=4694 realUid=10141 packageUid=10141 definingUid=10141 user=0
+          process=com.paras.scrollguard reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=373MB rss=484MB description=stop com.paras.scrollguard due to from pid 4883 state=empty trace=null
+        ApplicationExitInfo #2:
+          timestamp=2026-12-26 00:54:47.928 pid=4548 realUid=10141 packageUid=10141 definingUid=10141 user=0
+          process=com.paras.scrollguard reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=0.00 rss=0.00 description=stop com.paras.scrollguard due to from pid 4644 state=empty trace=null
+        ApplicationExitInfo #3:
+          timestamp=2026-12-26 00:54:37.622 pid=4369 realUid=10141 packageUid=10141 definingUid=10141 user=0
+          process=com.paras.scrollguard reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=0.00 rss=0.00 description=stop com.paras.scrollguard due to from pid 4497 state=empty trace=null
+        ApplicationExitInfo #4:
+          timestamp=2026-12-26 00:54:27.428 pid=4222 realUid=10141 packageUid=10141 definingUid=10141 user=0
+          process=com.paras.scrollguard reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=300 pss=0.00 rss=0.00 description=stop com.paras.scrollguard due to from pid 4320 state=empty trace=null
+        ApplicationExitInfo #5:
+          timestamp=2026-12-26 00:54:23.340 pid=4058 realUid=10141 packageUid=10141 definingUid=10141 user=0
+          process=com.paras.scrollguard reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=0.00 rss=0.00 description=stop com.paras.scrollguard due to from pid 4170 state=empty trace=null
+        ApplicationExitInfo #6:
+          timestamp=2026-12-26 00:54:17.645 pid=3876 realUid=10141 packageUid=10141 definingUid=10141 user=0
+          process=com.paras.scrollguard reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=0.00 rss=0.00 description=stop com.paras.scrollguard due to from pid 4003 state=empty trace=null
+        ApplicationExitInfo #7:
+          timestamp=2026-12-26 00:54:07.735 pid=3695 realUid=10141 packageUid=10141 definingUid=10141 user=0
+          process=com.paras.scrollguard reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=0.00 rss=0.00 description=stop com.paras.scrollguard due to from pid 3827 state=empty trace=null
+        ApplicationExitInfo #8:
+          timestamp=2026-12-26 00:53:58.060 pid=3514 realUid=10141 packageUid=10141 definingUid=10141 user=0
+          process=com.paras.scrollguard reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=0.00 rss=0.00 description=stop com.paras.scrollguard due to from pid 3646 state=empty trace=null
+        ApplicationExitInfo #9:
+          timestamp=2026-12-26 00:53:48.265 pid=3345 realUid=10141 packageUid=10141 definingUid=10141 user=0
+          process=com.paras.scrollguard reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=0.00 rss=0.00 description=stop com.paras.scrollguard due to from pid 3462 state=empty trace=null
+        ApplicationExitInfo #10:
+          timestamp=2026-12-26 00:53:40.351 pid=3173 realUid=10141 packageUid=10141 definingUid=10141 user=0
+          process=com.paras.scrollguard reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=0.00 rss=0.00 description=stop com.paras.scrollguard due to from pid 3295 state=empty trace=null
+        ApplicationExitInfo #11:
+          timestamp=2026-12-26 00:53:32.810 pid=2978 realUid=10141 packageUid=10141 definingUid=10141 user=0
+          process=com.paras.scrollguard reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=400 pss=0.00 rss=0.00 description=stop com.paras.scrollguard due to from pid 3123 state=empty trace=null
+        ApplicationExitInfo #12:
+          timestamp=2026-12-26 00:53:17.778 pid=2819 realUid=10141 packageUid=10141 definingUid=10141 user=0
+          process=com.paras.scrollguard reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=0.00 description=stop com.paras.scrollguard due to from pid 2926 state=empty trace=null
+        ApplicationExitInfo #13:
+          timestamp=2026-12-26 00:52:48.887 pid=2593 realUid=10141 packageUid=10141 definingUid=10141 user=0
+          process=com.paras.scrollguard reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=44MB rss=151MB description=stop com.paras.scrollguard due to from pid 2806 state=empty trace=null
+
+CRASH LOG
+
+DROPBOX
+Drop box contents: 49 entries
+Max entries: 1000
+Low priority rate limit period: 2000 ms
+Low priority tags: {data_app_wtf, keymaster, system_server_wtf, system_app_strictmode, system_app_wtf, system_server_strictmode, data_app_strictmode, netstats}
+Searching for: data_app_crash
+
+(No entries found.)
+Drop box contents: 49 entries
+Max entries: 1000
+Low priority rate limit period: 2000 ms
+Low priority tags: {data_app_wtf, keymaster, system_server_wtf, system_app_strictmode, system_app_wtf, system_server_strictmode, data_app_strictmode, netstats}
+Searching for: data_app_native_crash
+
+(No entries found.)
+Drop box contents: 49 entries
+Max entries: 1000
+Low priority rate limit period: 2000 ms
+Low priority tags: {data_app_wtf, keymaster, system_server_wtf, system_app_strictmode, system_app_wtf, system_server_strictmode, data_app_strictmode, netstats}
+Searching for: data_app_anr
+
+(No entries found.)

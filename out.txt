@@ -1,0 +1,27 @@
+PASS  agree button  
+PASS  download button  
+PASS  bytes arrive  70376755 then 119233843
+PASS  resume after app killed  kept 120216883
+PASS  model saved  347251840
+PASS  browser: adult site blocked and went back  ['url www.pornhub.com/view', 'url example.com/start']
+PASS  browser: second time opens a clean page  ['url www.xvideos.com/a', 'url www.google.com/']
+PASS  browser: adult search  
+PASS  browser: page full of adult text  
+PASS  browser: help page  
+PASS  browser: normal page  
+PASS  browser: one mention in the news  
+PASS  browser: adult picture blocked  ['picture score=0.07 ms=1632', 'picture score=1.00 ms=41']
+PASS  blocked even while paused  
+PASS  off means off  
+PASS  ordinary screen passes the picture check  ['picture score=0.20 ms=640', 'picture score=0.20 ms=650']
+PASS  youtube home: scrolls past adult title  
+PASS  youtube video: goes back  
+PASS  youtube video: normal one stays  
+PASS  youtube: page full of it is left  
+PASS  instagram home: counts posts  
+PASS  instagram home: skips junk  
+PASS  instagram home: skips ads  
+PASS  instagram home: passes adult  
+PASS  instagram home: keeps learning  
+PASS  instagram home: count rises  [0, 1, 2, 2, 3, 4, 4, 5, 6, 7, 8, 8]
+PASS  no crashes  []

@@ -1,0 +1,78 @@
+--------- beginning of main
+row 10
+verdict ADULT
+cover [You're not allowed to watch this]
+row 16
+row 16
+label [Post 0 of 40]
+verdict LEARNING
+picture score=0.22 ms=3222
+sample [Evening walk by the lake with ] raw=[showoff] ms=18650
+row 16
+verdict LEARNING
+picture score=0.17 ms=2839
+row 16
+picture score=0.20 ms=2265
+row 19
+picture score=0.20 ms=2637
+row 21
+label [Post 1 of 40]
+verdict JUNK
+label [Skipped: junk]
+picture score=0.24 ms=2039
+row 23
+label [Post 2 of 40]
+verdict ADULT
+cover [You're not allowed to watch this]
+row 27
+row 29
+label [Post 2 of 40]
+label [Post 3 of 40]
+verdict LEARNING
+picture score=0.27 ms=3289
+row 31
+verdict LEARNING
+picture score=0.24 ms=1816
+picture score=0.22 ms=1031
+row 34
+sample [Easy paneer recipe in 10 minut] raw=[useful] ms=21751
+picture score=0.20 ms=1898
+row 34
+picture score=0.22 ms=1334
+row 37
+label [Post 4 of 40]
+verdict ADULT
+cover [You're not allowed to watch this]
+row 42
+label [Post 4 of 40]
+picture score=0.22 ms=3161
+row 43
+label [Post 5 of 40]
+verdict LEARNING
+picture score=0.19 ms=1139
+row 44
+picture score=0.22 ms=1258
+row 46
+verdict JUNK
+label [Skipped: junk]
+row 52
+picture score=0.20 ms=2258
+sample [Bhai ne to had kar di, comedy ] raw=[funny] ms=20160
+row 61
+label [Post 6 of 40]
+label [Post 7 of 40]
+verdict JUNK
+label [Skipped: junk]
+row 67
+label [Post 8 of 40]
+verdict ADULT
+cover [You're not allowed to watch this]
+picture score=0.23 ms=3715
+row 72
+label [Post 8 of 40]
+verdict AD
+label [Skipped: ad]
+row 73
+row 75
+verdict LEARNING
+picture score=0.19 ms=2523
