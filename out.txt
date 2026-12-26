@@ -1,0 +1,14 @@
+PASS  agree button  
+PASS  download button  
+PASS  bytes arrive  87919433 then 150727497
+PASS  resume after app killed  kept 151956297
+PASS  model saved  347251840
+RESTED 8 s  | page 1 | label [Post 0 of 15] | picture score=0.25 ms=2350 | picture score=0.26 ms=1069 | picture score=0.26 ms=1198 | model answer=COMPARE ms=8047 | verdict NEUTRAL | label [Post 1 of 15] | 
+PASS  x: says what happens  The feed will end after 15 posts
+PASS  x: counts posts  
+PASS  x: skips junk  
+PASS  x: skips ads  
+PASS  x: model answers  answers=['COMPARE'] ms=[8047]
+PASS  x: feed ends  
+PASS  x: 5 more, then stops again  page 302 | card [You're all caught up] | button [Leave] 540 1281 | button [Open messages] 540 1438 | button [Open search] 540 1595 | picture score=0.19 ms=1136
+PASS  no crashes  []

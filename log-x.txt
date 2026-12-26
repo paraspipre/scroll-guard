@@ -1,0 +1,281 @@
+--------- beginning of main
+service on
+feed
+card [What are you here for?]
+button [Reply to someone] 540 1046
+button [Look something up] 540 1203
+button [Learn something] 540 1360
+button [Just scroll a little] 540 1517
+button [Nothing, take me out] 540 1674
+picture score=0.29 ms=1842
+model call failed: Failed to call nativeSendMessage: UNKNOWN: UNKNOWN: Can not find OpenCL library on this device
+sample [Learn Python lists in this fre] raw=[null] ms=3509
+model on GPU works=false
+sample [Learn Python lists in this fre] raw=[teach] ms=12291
+model on CPU works=true
+sample [3 stretches that fix back pain] raw=[teach] ms=11504
+sample [He slapped his friend with a f] raw=[showoff] ms=11525
+sample [This politician betrayed us al] raw=[angry] ms=11724
+sample [My new Lamborghini at 22, what] raw=[showoff] ms=11410
+sample [How compound interest works, e] raw=[teach] ms=11006
+sample [Evening walk by the lake with ] raw=[showoff] ms=10862
+sample [Easy paneer recipe in 10 minut] raw=[useful] ms=10988
+sample [Bhai ne to had kar di, comedy ] raw=[funny] ms=10867
+label [The feed will end after 15 posts]
+verdict JUNK
+label [Skipped: junk]
+picture score=0.14 ms=2465
+page 1
+label [Post 0 of 15]
+picture score=0.25 ms=2350
+picture score=0.26 ms=1069
+picture score=0.26 ms=1198
+model answer=COMPARE ms=8047
+verdict NEUTRAL
+label [Post 1 of 15]
+page 2
+verdict LEARNING
+picture score=0.26 ms=1783
+page 4
+verdict JUNK
+label [Skipped: junk]
+picture score=0.19 ms=2122
+page 5
+verdict AD
+label [Skipped: ad]
+page 8
+verdict LEARNING
+picture score=0.30 ms=1910
+page 9
+label [Post 2 of 15]
+verdict AD
+label [Skipped: ad]
+picture score=0.25 ms=3379
+page 12
+page 14
+label [Post 2 of 15]
+label [Post 3 of 15]
+verdict AD
+label [Skipped: ad]
+page 15
+picture score=0.35 ms=2548
+verdict JUNK
+label [Skipped: junk]
+page 15
+page 16
+page 17
+picture score=0.25 ms=1687
+label [Post 3 of 15]
+picture score=0.18 ms=956
+page 18
+label [Post 4 of 15]
+verdict LEARNING
+picture score=0.22 ms=1042
+page 20
+verdict JUNK
+label [Skipped: junk]
+page 21
+verdict AD
+label [Skipped: ad]
+picture score=0.29 ms=2034
+page 25
+verdict LEARNING
+picture score=0.19 ms=861
+page 26
+label [Post 5 of 15]
+verdict AD
+label [Skipped: ad]
+page 27
+picture score=0.26 ms=1903
+page 28
+label [Post 5 of 15]
+picture score=0.16 ms=989
+page 29
+label [Post 6 of 15]
+verdict AD
+label [Skipped: ad]
+page 31
+picture score=0.16 ms=2283
+verdict JUNK
+label [Skipped: junk]
+page 34
+verdict AD
+label [Skipped: ad]
+page 35
+verdict JUNK
+label [Skipped: junk]
+picture score=0.27 ms=2182
+page 37
+page 38
+label [Post 7 of 15]
+verdict LEARNING
+picture score=0.17 ms=1979
+page 46
+verdict AD
+label [Skipped: ad]
+page 50
+verdict JUNK
+label [Skipped: junk]
+page 51
+verdict JUNK
+picture score=0.20 ms=2440
+page 54
+page 62
+label [Post 7 of 15]
+label [Post 8 of 15]
+verdict AD
+label [Skipped: ad]
+picture score=0.21 ms=1442
+page 65
+verdict JUNK
+label [Skipped: junk]
+page 68
+verdict LEARNING
+label [Post 8 of 15]
+verdict JUNK
+label [Skipped: junk]
+page 68
+page 68
+label [Post 8 of 15]
+picture score=0.24 ms=2414
+page 70
+picture score=0.22 ms=1242
+label [Post 9 of 15]
+verdict AD
+label [Skipped: ad]
+page 71
+picture score=0.30 ms=2105
+page 73
+label [Post 9 of 15]
+verdict JUNK
+label [Skipped: junk]
+page 74
+verdict LEARNING
+picture score=0.23 ms=1948
+page 81
+label [Post 9 of 15]
+label [Post 10 of 15]
+verdict AD
+label [Skipped: ad]
+page 86
+verdict JUNK
+label [Skipped: junk]
+page 86
+verdict AD
+label [Skipped: ad]
+picture score=0.23 ms=2126
+page 88
+label [Post 10 of 15]
+verdict JUNK
+label [Skipped: junk]
+page 88
+page 89
+label [Post 10 of 15]
+verdict AD
+label [Skipped: ad]
+page 91
+verdict JUNK
+label [Skipped: junk]
+page 94
+picture score=0.29 ms=2388
+label [Post 10 of 15]
+verdict AD
+label [Skipped: ad]
+page 95
+label [Post 10 of 15]
+verdict JUNK
+card [Nothing good right now]
+button [Leave] 540 1360
+button [Keep looking] 540 1517
+label [Post 10 of 15]
+verdict AD
+label [Skipped: ad]
+page 131
+page 132
+picture score=0.24 ms=1933
+label [Post 11 of 15]
+verdict JUNK
+label [Skipped: junk]
+page 133
+page 134
+picture score=0.22 ms=1525
+label [Post 12 of 15]
+verdict LEARNING
+picture score=0.20 ms=882
+page 135
+verdict JUNK
+label [Skipped: junk]
+label [Resting for a moment]
+picture score=0.27 ms=1568
+page 143
+label [Post 12 of 15]
+verdict AD
+label [Skipped: ad]
+page 146
+page 147
+picture score=0.21 ms=1731
+label [Post 12 of 15]
+label [Post 13 of 15]
+verdict JUNK
+label [Skipped: junk]
+page 150
+label [Post 14 of 15]
+page 152
+verdict LEARNING
+picture score=0.53 ms=811
+verdict JUNK
+label [Skipped: junk]
+page 153
+verdict AD
+label [Skipped: ad]
+label [Resting for a moment]
+picture score=0.25 ms=865
+page 154
+picture score=0.26 ms=459
+page 155
+label [Post 14 of 15]
+verdict JUNK
+label [Skipped: junk]
+page 157
+picture score=0.27 ms=1378
+verdict AD
+label [Skipped: ad]
+page 158
+picture score=0.37 ms=1381
+label [Post 14 of 15]
+verdict AD
+label [Skipped: ad]
+page 129
+page 130
+label [Post 14 of 15]
+verdict AD
+label [Skipped: ad]
+page 131
+picture score=0.28 ms=1259
+label [Post 14 of 15]
+verdict JUNK
+label [Skipped: junk]
+label [Resting for a moment]
+page 133
+picture score=0.24 ms=965
+picture score=0.20 ms=780
+page 134
+label [Post 15 of 15]
+verdict LEARNING
+picture score=0.20 ms=1072
+page 136
+verdict JUNK
+label [Skipped: junk]
+page 138
+verdict AD
+label [Skipped: ad]
+picture score=0.27 ms=2118
+page 140
+picture score=0.18 ms=1292
+page 141
+card [You're all caught up]
+button [Leave] 540 1203
+button [Open messages] 540 1360
+button [Open search] 540 1517
+button [5 more, then stop] 540 1674
+picture score=0.73 ms=1507
