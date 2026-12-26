@@ -1,0 +1,38 @@
+EXITS
+ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)
+Last Timestamp of Persistence Into Persistent Storage: 1970-01-01 00:00:00.000
+  package: com.paras.scrollguard
+    Historical Process Exit for uid=10141
+        ApplicationExitInfo #0:
+          timestamp=2026-12-26 00:18:45.039 pid=2802 realUid=10141 packageUid=10141 definingUid=10141 user=0
+          process=com.paras.scrollguard reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0.00 rss=0.00 description=stop com.paras.scrollguard due to from pid 2912 state=empty trace=null
+        ApplicationExitInfo #1:
+          timestamp=2026-12-26 00:18:16.045 pid=2598 realUid=10141 packageUid=10141 definingUid=10141 user=0
+          process=com.paras.scrollguard reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=44MB rss=150MB description=stop com.paras.scrollguard due to from pid 2788 state=empty trace=null
+
+CRASH LOG
+
+DROPBOX
+Drop box contents: 51 entries
+Max entries: 1000
+Low priority rate limit period: 2000 ms
+Low priority tags: {data_app_wtf, keymaster, system_server_wtf, system_app_strictmode, system_app_wtf, system_server_strictmode, data_app_strictmode, netstats}
+Searching for: data_app_crash
+
+(No entries found.)
+Drop box contents: 51 entries
+Max entries: 1000
+Low priority rate limit period: 2000 ms
+Low priority tags: {data_app_wtf, keymaster, system_server_wtf, system_app_strictmode, system_app_wtf, system_server_strictmode, data_app_strictmode, netstats}
+Searching for: data_app_native_crash
+
+(No entries found.)
+Drop box contents: 51 entries
+Max entries: 1000
+Low priority rate limit period: 2000 ms
+Low priority tags: {data_app_wtf, keymaster, system_server_wtf, system_app_strictmode, system_app_wtf, system_server_strictmode, data_app_strictmode, netstats}
+Searching for: data_app_anr
+
+(No entries found.)

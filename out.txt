@@ -1,0 +1,162 @@
+PASS  agree button  
+PASS  download button  
+PASS  bytes arrive  66464136 then 114461064
+PASS  resume after app killed  kept 115624328
+PASS  model saved  347251840
+PASS  brain: model saved  
+PASS  jobs: start showing  
+PASS  jobs: watching bar  
+PASS  jobs: shown by hand  
+watched 1: Tap Search for restaurants and food beside [Home, Food, Instamart, Biryani, Pizza, Truffles]
+watched 2: Type "kadai paneer" beside []
+watched 3: Tap Kadai Paneer Dish beside [Back, Kadai Paneer Thali, Kadai Paneer House]
+watched 4: Tap ADD Kadai Paneer beside [Back, ADD Garlic Naan]
+watched 5: Tap 1 item ₹290 View cart beside [Back, ADD Garlic Naan]
+PASS  jobs: noted every step  5
+PASS  jobs: understands what was a choice  [1 button / 2 dish: Kadai Paneer / 3 button / 4 add: ADD Kadai Paneer / 5 button / GOAL: Kadai Paneer has been added to the cart]
+DO do dinner order reply [Doing dinner order.] open=null choices=0 options=0 needs=0
+food pressed [Search for restaurants and food]
+job 1/5 same [Search for restaurants and food]
+job 2/5 type
+food pressed [Kadai Paneer Dish]
+job 3/5 same [Kadai Paneer Dish]
+food pressed [ADD Kadai Paneer]
+job 4/5 same [ADD Kadai Paneer]
+food pressed [1 item ₹290 View cart]
+food cart [Kadai Paneer]
+job 5/5 same [1 item ₹290 View cart]
+job 6/5 end
+job end ok=true [Done.] new names {}
+PASS  jobs: does it again  Kadai Paneer
+PASS  jobs: from memory, without thinking  
+DO do dinner order with butter chicken reply [Doing dinner order.] open=null choices=0 options=0 needs=0
+quick ms=5727
+job wish [with butter chicken] -> [dish: butter chicken]
+food pressed [Search for restaurants and food]
+job 1/5 same [Search for restaurants and food]
+job 2/5 type
+food pressed [Butter Chicken Dish]
+job 3/5 same [Butter Chicken Dish]
+food pressed [ADD Butter Chicken]
+job 4/5 same [ADD Butter Chicken]
+food pressed [1 item ₹290 View cart]
+food cart [Butter Chicken]
+job 5/5 same [1 item ₹290 View cart]
+job 6/5 end
+job end ok=true [Done.] new names {}
+PASS  jobs: does it with a wish  Butter Chicken
+DO do dinner order but masala dosa this time reply [Doing dinner order.] open=null choices=0 options=0 needs=0
+quick ms=5836
+job wish [but masala dosa this time] -> [dish: masala dosa]
+job 1/5 close [Not now]
+food pressed [Not now]
+quick ms=1681
+quick ms=1681
+job 1/5 no [Food]
+quick ms=1707
+quick ms=1721
+quick ms=1697
+food pressed [Food]
+job 1/5 help [Food]
+quick ms=1699
+job 1/5 watched ok
+quick ms=1684
+quick ms=1707
+quick ms=1674
+food pressed [Empire Restaurant 4.2 25 mins]
+job 1/5 help [Empire Restaurant 4.2 25 mins]
+quick ms=1719
+job 1/5 watched ok
+quick ms=1714
+quick ms=1716
+job 1/5 no [Biryani]
+quick ms=1739
+quick ms=1681
+job 1/5 no [Truffles 4.5 30 mins]
+quick ms=1686
+quick ms=1778
+food pressed [What are you craving today?]
+job 1/5 found [What are you craving today?]
+job 2/5 type
+food pressed [Masala Dosa Dish]
+job 3/5 same [Masala Dosa Dish]
+food pressed [ADD Masala Dosa]
+job 4/5 same [ADD Masala Dosa]
+quick ms=1720
+quick ms=1790
+job 5/5 no [Add item to cart ₹290]
+quick ms=1736
+quick ms=1697
+quick ms=1695
+food pressed [Add item to cart ₹290]
+job 5/5 help [Add item to cart ₹290]
+quick ms=1679
+job 5/5 watched ok
+quick ms=1743
+quick ms=1677
+food pressed [Go to basket 1 item]
+food cart [Masala Dosa]
+job 5/5 found [Go to basket 1 item]
+quick ms=1685
+job 6/5 watched ok
+job 6/5 end
+job end ok=true [Done.] new names {0=What are you craving today?, 4=Go to basket item}
+PASS  jobs: finds its way when everything looks different  Masala Dosa
+PASS  jobs: allows nothing by itself  
+DO do it again reply [Doing dinner order again, dish: masala dosa.] open=null choices=0 options=0 needs=0
+job 1/5 close [Not now]
+food pressed [Not now]
+food pressed [What are you craving today?]
+job 1/5 same [What are you craving today?]
+job 2/5 type
+food pressed [Masala Dosa Dish]
+job 3/5 same [Masala Dosa Dish]
+food pressed [ADD Masala Dosa]
+job 4/5 same [ADD Masala Dosa]
+quick ms=1751
+quick ms=1701
+job 5/5 no [Add item to cart ₹290]
+quick ms=1812
+quick ms=1683
+quick ms=1689
+food pressed [Add item to cart ₹290]
+job 5/5 help [Add item to cart ₹290]
+quick ms=1748
+job 5/5 watched ok
+food pressed [Go to basket 1 item]
+food cart [Masala Dosa]
+job 5/5 same [Go to basket 1 item]
+job 6/5 end
+job end ok=true [Done.] new names {}
+PASS  jobs: do it again repeats the last choice  Masala Dosa
+PASS  jobs: remembered the new names  2 then 0
+PASS  jobs: never pays  
+PASS  jobs: the steps are written down  
+PASS  jobs: the supervisor notices an error page  it says "Oops, something went wrong"
+PASS  jobs: and it stays stopped  
+YOU order veg biryani for me -> [] reply [Shall I do your job "dinner order" for that?] open=null choices=0 options=3 needs=0 quick ['1793']
+PASS  jobs: finds the job by its meaning  reply [Shall I do your job "dinner order" for that?] open=null choices=0 options=3 needs=0
+DO yes reply [Doing dinner order.] open=null choices=0 options=0 needs=0
+quick ms=2192
+job wish [order veg biryani] -> [dish: veg biryani]
+food pressed [Search for restaurants and food]
+job 1/5 same [Search for restaurants and food]
+job 2/5 type
+food pressed [Veg Biryani Dish]
+job 3/5 same [Veg Biryani Dish]
+food pressed [ADD Veg Biryani]
+job 4/5 same [ADD Veg Biryani]
+food pressed [1 item ₹290 View cart]
+food cart [Veg Biryani]
+job 5/5 same [1 item ₹290 View cart]
+job 6/5 end
+job end ok=true [Done.] new names {}
+PASS  jobs: and does it  Veg Biryani
+YOU do dinner order and then message Paras that food is coming -> [] mission plan [message|Paras|food is coming] -> [Do "dinner order", Message Paras: "food is coming"] quick ['2308']
+PASS  jobs: works inside a bigger job  mission plan [message|Paras|food is coming] -> [Do "dinner order", Message Paras: "food is coming"]
+PASS  jobs: switch off  
+YOU do dinner order -> [] reply [Jobs is switched off.] open=null choices=0 options=2 needs=0 quick []
+PASS  jobs: off means off  reply [Jobs is switched off.] open=null choices=0 options=2 needs=0
+YOU switch it on -> [] reply [It's on. Now say that again.] open=null choices=0 options=0 needs=0 quick []
+PASS  jobs: on again by voice  reply [It's on. Now say that again.] open=null choices=0 options=0 needs=0
+PASS  no crashes  []

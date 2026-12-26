@@ -1,0 +1,29 @@
+PASS  agree button  
+PASS  download button  
+PASS  bytes arrive  66464136 then 114461064
+PASS  resume after app killed  kept 115624328
+PASS  model saved  347251840
+PASS  brain: model saved  
+PASS  jobs: start showing  
+PASS  jobs: watching bar  
+PASS  jobs: shown by hand  
+PASS  jobs: noted every step  5
+PASS  jobs: understands what was a choice  [1 button / 2 dish: Kadai Paneer / 3 button / 4 add: ADD Kadai Paneer / 5 button / GOAL: Kadai Paneer has been added to the cart]
+PASS  jobs: does it again  Kadai Paneer
+PASS  jobs: from memory, without thinking  
+PASS  jobs: does it with a wish  Butter Chicken
+PASS  jobs: finds its way when everything looks different  Masala Dosa
+PASS  jobs: allows nothing by itself  
+PASS  jobs: do it again repeats the last choice  Masala Dosa
+PASS  jobs: remembered the new names  2 then 0
+PASS  jobs: never pays  
+PASS  jobs: the steps are written down  
+PASS  jobs: the supervisor notices an error page  it says "Oops, something went wrong"
+PASS  jobs: and it stays stopped  
+PASS  jobs: finds the job by its meaning  reply [Shall I do your job "dinner order" for that?] open=null choices=0 options=3 needs=0
+PASS  jobs: and does it  Veg Biryani
+PASS  jobs: works inside a bigger job  mission plan [message|Paras|food is coming] -> [Do "dinner order", Message Paras: "food is coming"]
+PASS  jobs: switch off  
+PASS  jobs: off means off  reply [Jobs is switched off.] open=null choices=0 options=2 needs=0
+PASS  jobs: on again by voice  reply [It's on. Now say that again.] open=null choices=0 options=0 needs=0
+PASS  no crashes  []

@@ -1,0 +1,1411 @@
+--------- beginning of main
+reply [Doing dinner order.] open=null choices=0 options=0 needs=0
+banner [Thinking about "but masala dosa this time"]
+button [Stop] 954 245
+button [Stop] 954 245
+quick ms=5836
+job wish [but masala dosa this time] -> [dish: masala dosa]
+banner [dish: masala dosa]
+button [Stop] 954 245
+button [Stop] 954 245
+banner [opening Swiggy]
+food page ask
+button [Stop] 954 245
+button [Stop] 954 245
+banner [1 of 5: Tap Search for restaurants and food]
+food button [Allow] 120 368
+food button [Not now] 120 499
+button [Stop] 954 245
+button [Stop] 954 245
+food button [Allow] 120 368
+food button [Not now] 120 499
+food button [Allow] 120 368
+food button [Not now] 120 499
+food button [Allow] 120 368
+food button [Not now] 120 499
+job 1/5 close [Not now]
+food pressed [Not now]
+food page home
+banner [1 of 5: Tap Search for restaurants and food]
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+button [Stop] 954 245
+button [Stop] 954 245
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+form fields []
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+quick ms=1681
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+quick ms=1681
+job 1/5 no [Food]
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+quick ms=1707
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+quick ms=1721
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+quick ms=1697
+food pressed [Food]
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+job 1/5 help [Food]
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+banner [1 of 5: Tap Search for restaurants and food]
+button [Stop] 954 245
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+button [Stop] 954 245
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+quick ms=1699
+job 1/5 watched ok
+form fields []
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+quick ms=1684
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+quick ms=1707
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+quick ms=1674
+food pressed [Empire Restaurant 4.2 25 mins]
+job 1/5 help [Empire Restaurant 4.2 25 mins]
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+banner [1 of 5: Tap Search for restaurants and food]
+button [Stop] 954 245
+button [Stop] 954 245
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+quick ms=1719
+job 1/5 watched ok
+form fields []
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+quick ms=1714
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+quick ms=1716
+job 1/5 no [Biryani]
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+quick ms=1739
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+quick ms=1681
+job 1/5 no [Truffles 4.5 30 mins]
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+quick ms=1686
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+food button [Home Indiranagar] 120 283
+food button [What are you craving today?] 120 414
+food button [Food] 120 545
+food button [Instamart] 120 676
+food button [Biryani] 120 807
+food button [Pizza] 120 938
+food button [Truffles 4.5 30 mins] 120 1069
+food button [Empire Restaurant 4.2 25 mins] 120 1200
+quick ms=1778
+food pressed [What are you craving today?]
+food page search
+job 1/5 found [What are you craving today?]
+food button [Back] 120 283
+food button [Back] 120 283
+banner [2 of 5: Type "masala dosa"]
+button [Stop] 954 245
+button [Stop] 954 245
+food button [Back] 120 283
+food button [Masala Dosa Thali Dish] 120 532
+food button [Masala Dosa Dish] 120 663
+food button [Masala Dosa House Restaurant] 120 794
+job 2/5 type
+banner [3 of 5: Tap masala dosa]
+button [Stop] 954 245
+button [Stop] 954 245
+food pressed [Masala Dosa Dish]
+food page menu
+job 3/5 same [Masala Dosa Dish]
+banner [4 of 5: Tap masala dosa]
+food button [Back] 120 283
+food button [ADD Masala Dosa] 120 506
+food button [ADD Garlic Naan] 120 637
+button [Stop] 954 245
+button [Stop] 954 245
+food pressed [ADD Masala Dosa]
+food page size
+job 4/5 same [ADD Masala Dosa]
+banner [5 of 5: Tap item View cart]
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+button [Stop] 954 245
+button [Stop] 954 245
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+form fields []
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+quick ms=1720
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+quick ms=1790
+job 5/5 no [Add item to cart ₹290]
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+quick ms=1736
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+quick ms=1697
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+food button [Regular ₹290] 120 368
+food button [Large ₹390] 120 499
+food button [Add item to cart ₹290] 120 630
+quick ms=1695
+food pressed [Add item to cart ₹290]
+food page added
+job 5/5 help [Add item to cart ₹290]
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+banner [5 of 5: Tap item View cart]
+button [Stop] 954 245
+button [Stop] 954 245
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+quick ms=1679
+job 5/5 watched ok
+form fields []
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+quick ms=1743
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+food button [Back] 120 283
+food button [ADD Garlic Naan] 120 491
+food button [Go to basket 1 item] 120 622
+quick ms=1677
+food pressed [Go to basket 1 item]
+food page cart
+food cart [Masala Dosa]
+job 5/5 found [Go to basket 1 item]
+food button [Back] 120 283
+food button [Add more items] 120 491
+food button [Proceed to pay] 120 622
+food button [Back] 120 283
+food button [Add more items] 120 491
+food button [Proceed to pay] 120 622
+food button [Back] 120 283
+food button [Add more items] 120 491
+food button [Proceed to pay] 120 622
+food button [Back] 120 283
+food button [Add more items] 120 491
+food button [Proceed to pay] 120 622
+food button [Back] 120 283
+food button [Add more items] 120 491
+food button [Proceed to pay] 120 622
+food button [Back] 120 283
+food button [Add more items] 120 491
+food button [Proceed to pay] 120 622
+food button [Back] 120 283
+food button [Add more items] 120 491
+food button [Proceed to pay] 120 622
+food button [Back] 120 283
+food button [Add more items] 120 491
+food button [Proceed to pay] 120 622
+food button [Back] 120 283
+food button [Add more items] 120 491
+food button [Proceed to pay] 120 622
+food button [Back] 120 283
+food button [Add more items] 120 491
+food button [Proceed to pay] 120 622
+food button [Back] 120 283
+food button [Add more items] 120 491
+food button [Proceed to pay] 120 622
+food button [Back] 120 283
+food button [Add more items] 120 491
+food button [Proceed to pay] 120 622
+food button [Back] 120 283
+food button [Add more items] 120 491
+food button [Proceed to pay] 120 622
+quick ms=1685
+job 6/5 watched ok
+job 6/5 end
+job end ok=true [Done.] new names {0=What are you craving today?, 4=Go to basket item}
+hands [Done.]
+label [Done.]
