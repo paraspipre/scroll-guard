@@ -1,0 +1,52 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:checkDebugAarMetadata
+> Task :app:processDebugNavigationResources
+> Task :app:generateDebugResValues
+> Task :app:compileDebugNavigationResources
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:compileDebugAidl
+> Task :app:packageDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:mergeDebugResources
+> Task :app:parseDebugLocalResources
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebug
+> Task :app:processDebugManifestForPackage
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :app:processDebugResources
+> Task :app:processDebugUnitTestManifest
+> Task :app:packageDebugUnitTestForUnitTest
+> Task :app:generateDebugUnitTestConfig
+> Task :app:compileDebugKotlin
+w: file:///home/runner/work/scroll-guard/scroll-guard/app/src/main/java/com/paras/scrollguard/Assistant.kt:141:22 Check for instance is always 'true'.
+w: file:///home/runner/work/scroll-guard/scroll-guard/app/src/main/java/com/paras/scrollguard/GuardService.kt:249:22 'static field TRIM_MEMORY_RUNNING_CRITICAL: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/scroll-guard/scroll-guard/app/src/main/java/com/paras/scrollguard/Hands.kt:121:95 'var isChecked: Boolean' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/scroll-guard/scroll-guard/app/src/main/java/com/paras/scrollguard/Hands.kt:171:50 'val labeledBy: AccessibilityNodeInfo!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/scroll-guard/scroll-guard/app/src/main/java/com/paras/scrollguard/Hands.kt:182:208 'var isChecked: Boolean' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/scroll-guard/scroll-guard/app/src/main/java/com/paras/scrollguard/Hands.kt:184:150 'var isChecked: Boolean' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/scroll-guard/scroll-guard/app/src/main/java/com/paras/scrollguard/TalkActivity.kt:140:26 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///home/runner/work/scroll-guard/scroll-guard/app/src/main/java/com/paras/scrollguard/VoiceActivity.kt:65:26 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+
+> Task :app:compileDebugJavaWithJavac
+> Task :app:processDebugJavaRes
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:compileDebugUnitTestKotlin
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+> Task :app:testDebugUnitTest
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798266822115.json
+
+BUILD SUCCESSFUL in 1m 29s
+31 actionable tasks: 31 executed

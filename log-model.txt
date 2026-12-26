@@ -1,0 +1,23 @@
+--------- beginning of main
+service on
+instagram home
+card [What are you here for?]
+button [Reply to someone] 540 1046
+button [Look something up] 540 1203
+button [Learn something] 540 1360
+button [Just scroll a little] 540 1517
+button [Nothing, take me out] 540 1674
+picture score=0.23 ms=2193
+model call failed: Failed to call nativeSendMessage: UNKNOWN: UNKNOWN: Can not find OpenCL library on this device
+sample [Learn Python lists in this fre] raw=[null] ms=3111
+model on GPU works=false
+sample [Learn Python lists in this fre] raw=[teach] ms=10919
+model on CPU works=true
+sample [3 stretches that fix back pain] raw=[teach] ms=10398
+sample [He slapped his friend with a f] raw=[showoff] ms=11329
+sample [This politician betrayed us al] raw=[angry] ms=11025
+sample [My new Lamborghini at 22, what] raw=[showoff] ms=10461
+sample [How compound interest works, e] raw=[teach] ms=10574
+sample [Evening walk by the lake with ] raw=[showoff] ms=11016
+sample [Easy paneer recipe in 10 minut] raw=[teach] ms=10142
+sample [Bhai ne to had kar di, comedy ] raw=[funny] ms=9908

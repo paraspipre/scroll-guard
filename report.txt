@@ -1,0 +1,44 @@
+PASS  agree button  
+PASS  download button  
+PASS  bytes arrive  36065497 then 61984985
+PASS  resume after app killed  kept 62378201
+PASS  model saved  347251840
+PASS  model not asked for again  
+PASS  Stop doomscrolling has its own page      topResumedActivity=ActivityRecord{f2b3610 u0 com.paras.scrollguard/.FeedActivity t10}
+
+PASS  Block adult content has its own page      topResumedActivity=ActivityRecord{7e3a039 u0 com.paras.scrollguard/.AdultActivity t10}
+
+PASS  Pixie assistant has its own page      topResumedActivity=ActivityRecord{978dfdd u0 com.paras.scrollguard/.PixieActivity t10}
+
+PASS  Jobs has its own page      topResumedActivity=ActivityRecord{98bfd1a u0 com.paras.scrollguard/.MissionActivity t10}
+
+PASS  Find my files has its own page      topResumedActivity=ActivityRecord{43680a9 u0 com.paras.scrollguard/.FilesActivity t10}
+
+PASS  Scam check has its own page      topResumedActivity=ActivityRecord{8028477 u0 com.paras.scrollguard/.ScamActivity t10}
+
+PASS  AI server has its own page      topResumedActivity=ActivityRecord{804bed u0 com.paras.scrollguard/.DeskActivity t10}
+
+PASS  Lab has its own page      topResumedActivity=ActivityRecord{410acfd u0 com.paras.scrollguard/.LabActivity t10}
+
+PASS  rules open  
+PASS  saved posts open  
+PASS  switch: Scam check goes off  
+PASS  switch: the page says so  
+PASS  switch: on again  
+PASS  switch: the page is back  
+PASS  save a copy button  
+PASS  copy is in Downloads  
+PASS  choose file button  
+PASS  chosen file works  347251840
+PASS  Your week opens  
+PASS  Buddy opens  
+PASS  Scam check opens  
+PASS  Setup guide opens  
+PASS  Privacy opens  
+PASS  Plans opens  
+PASS  Report a problem opens  
+PASS  scam: shared message flagged  
+PASS  unknown caller warning  
+PASS  model labels examples  
+PASS  model keeps every good example  ['null', 'teach', 'teach', 'teach', 'teach']
+PASS  no crashes  []
