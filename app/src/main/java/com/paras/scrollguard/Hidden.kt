@@ -113,7 +113,7 @@ object HiddenScreen {
     /** Makes the screen and returns its number, or 0 if that isn't possible now. Call it off the main thread. */
     @Synchronized fun open(context: Context): Int {
         if (!on(context) || state(context) != State.READY) return 0
-        if (id != 0) close(context)
+        end(context)
         val ready = CountDownLatch(1)
         val mine = object : ServiceConnection {
             override fun onServiceConnected(name: ComponentName, binder: IBinder?) { helper = binder?.takeIf { it.pingBinder() }?.let(IScreen.Stub::asInterface); ready.countDown() }
@@ -126,11 +126,13 @@ object HiddenScreen {
             val size = context.resources.displayMetrics
             id = helper?.open(owner, size.widthPixels, size.heightPixels, size.densityDpi) ?: 0
             id
-        }.onFailure { Trace.log("hidden screen failed: ${it.javaClass.simpleName} ${it.message?.take(300)}") }.getOrDefault(0).also { Trace.log("hidden screen $it"); if (it == 0) close(context) }
+        }.onFailure { Trace.log("hidden screen failed: ${it.javaClass.simpleName} ${it.message?.take(300)}") }.getOrDefault(0).also { Trace.log("hidden screen $it"); if (it == 0) end(context) }
     }
 
-    /** Takes the screen away and ends the helper. */
-    @Synchronized fun close(context: Context) {
+    /** Takes screen [which] away and ends the helper. An old job that ends late must not take the screen of a new one. */
+    @Synchronized fun close(context: Context, which: Int = id) { if (which == id) end(context) }
+
+    private fun end(context: Context) {
         val old = link ?: return
         link = null
         if (id != 0) Trace.log("hidden screen gone")

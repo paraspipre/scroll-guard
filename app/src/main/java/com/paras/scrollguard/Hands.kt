@@ -331,7 +331,7 @@ class Hands(val service: GuardService) {
     fun replay(shown: Routine, wish: String = "", times: Int = 1, like: List<String>? = null): Boolean =
         try { again(shown, wish, times, like) } finally { leaveHidden() }
 
-    private fun leaveHidden() { if (display != 0) { HiddenScreen.close(service); display = 0 } }
+    private fun leaveHidden() { if (display != 0) { HiddenScreen.close(service, display); display = 0 } }
 
     /** Opens the app on the hidden screen if that is wanted and possible, and on the normal one otherwise. */
     private fun launch(open: android.content.Intent) {

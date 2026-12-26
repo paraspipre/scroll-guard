@@ -89,6 +89,7 @@ class GuardService : AccessibilityService() {
     /** Does one thing on screen. A new request ends an unfinished one. */
     fun perform(step: Step) {
         hands?.stopped = true
+        answer?.complete(false)
         val mine = Hands(this).also { hands = it }
         // Pixie was asked to open this app, so "why are you here" is already answered.
         askedUntil = android.os.SystemClock.elapsedRealtime() + 20_000

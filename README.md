@@ -26,7 +26,7 @@ The first page lists every group of features. Each has its own page and its own 
 - **Find my files:** finds photos and documents by what is in them. Read only.
 - **Scam check:** checks what a caller or a message told you.
 - **AI server:** answers questions for RetailMind with this phone's own model.
-- **Lab:** small experiments with the model.
+- **Lab:** small experiments with the model, and the hidden screen described below.
 
 ## Jobs
 
@@ -41,6 +41,16 @@ Jobs need the talking model (2.6 GB, optional), which runs on the phone.
 
 It asks before it sends or submits anything unless you switch that off under "About me", and it never deletes, pays or types passwords.
 LinkedIn doesn't allow automated tools and may restrict accounts that use them.
+
+## The hidden screen (experiment, off by default)
+
+Taught jobs can run on a second screen that nobody sees, while you keep using your phone. Set it up under Lab > Hidden screen.
+
+- Android allows this only to a helper with testing rights, so it needs the free app [Shizuku](https://shizuku.rikka.app/) and Wireless debugging. The phone is not rooted. Shizuku has to be started again after each restart of the phone.
+- The helper knows three commands: make the screen, bring its app to you, take the screen away (`IScreen.aidl`). There is no command to delete, uninstall, clear or format, and the AI can't write commands.
+- A small card with Stop stays on your screen. The hidden screen also ends when the job is done, after ten minutes, when the phone gets hot, when the battery is below 15%, or when Pixie ends.
+- If Shizuku isn't running or an app refuses the second screen, the job runs on the normal screen.
+- Shizuku itself is powerful. Allow only apps you trust there.
 
 ## Fix things without a new install
 
@@ -95,6 +105,7 @@ scroll-guard/
         JobActivity.kt     the page of one taught job
         Ears.kt            listening, with a second and third try
         Lab.kt             experiments
+        Hidden.kt          the hidden second screen, its Shizuku helper and its page
         Desk.kt            AI server: answers questions for RetailMind with the phone's own model
         Assistant.kt       understands requests, searches, opens apps
         Finder.kt          finds photos and files, read only
