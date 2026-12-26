@@ -1,0 +1,19 @@
+PASS  agree button  
+PASS  download button  
+PASS  bytes arrive  33870041 then 57856217
+PASS  resume after app killed  kept 58560729
+PASS  model saved  347251840
+PASS  brain: model saved  
+PASS  brain: your example, message hi to Paras  reply [Send "hi" to Paras Pipre?] open=null choices=0 options=2 needs=0
+PASS  brain: it was sent  [hi] to 919123456789
+PASS  brain: free wording  reply [Send "hi" to Pixel?] open=null choices=0 options=2 needs=0
+PASS  brain: Hinglish message  reply [Send "main late hoon" to Pixel?] open=null choices=0 options=2 needs=0
+PASS  brain: Hinglish call  reply [Call Mummy?] open=null choices=0 options=2 needs=0
+PASS  brain: offers the closest name  reply [I couldn't find Parsa. Did you mean one of these?] open=null choices=0 options=2 needs=0
+PASS  brain: plays a video  [python tutorial part 1 - 10 minutes, 3 seconds - Go to channel - Learner - 1 million views - play video]
+PASS  brain: skips an ad  
+PASS  brain: web search  reply [Searching for best bike under 3 lakh.] open=https://www.google.com/search?q=best%20bike%20under%203%20lakh choices=0 options=0 needs=0
+PASS  brain: YouTube in Brave  talk action [Opening youtube in Brave.] open=https://www.youtube.com choices=0    topResumedActivity=ActivityRecord{87006c3 u0 com.brave.browser/fakefeed.FeedActivity t23}
+
+PASS  brain: talk stays talk  talk answer [That is a big decision, Pixie think you should take some time to really explore what you want in a new role. What kind of things are you hoping to change about your current job?] first=12464 ms=28939
+PASS  no crashes  []

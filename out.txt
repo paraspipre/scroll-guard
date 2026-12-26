@@ -1,0 +1,43 @@
+PASS  agree button  
+PASS  download button  
+PASS  bytes arrive  33870041 then 57856217
+PASS  resume after app killed  kept 58560729
+PASS  model saved  347251840
+PASS  brain: model saved  
+YOU message hi to Paras on WhatsApp -> [] reply [Send "hi" to Paras Pipre?] open=null choices=0 options=2 needs=0 quick []
+PASS  brain: your example, message hi to Paras  reply [Send "hi" to Paras Pipre?] open=null choices=0 options=2 needs=0
+YOU yes -> [] [hi] to 919123456789 quick []
+PASS  brain: it was sent  [hi] to 919123456789
+YOU could you drop a quick hi to Pixel -> ['[message|Pixel|hi]'] reply [Send "hi" to Pixel?] open=null choices=0 options=2 needs=0 quick ['4423']
+PASS  brain: free wording  reply [Send "hi" to Pixel?] open=null choices=0 options=2 needs=0
+YOU cancel -> [] reply [Okay, I didn't.] open=null choices=0 options=0 needs=0 quick []
+YOU Pixel ko bol do main late hoon -> ['[message|pixel|main late hoon]'] reply [Send "main late hoon" to Pixel?] open=null choices=0 options=2 needs=0 quick ['4544']
+PASS  brain: Hinglish message  reply [Send "main late hoon" to Pixel?] open=null choices=0 options=2 needs=0
+YOU cancel -> [] reply [Okay, I didn't.] open=null choices=0 options=0 needs=0 quick []
+YOU mummy ko phone lagao -> ['[call|mummy]'] reply [Call Mummy?] open=null choices=0 options=2 needs=0 quick ['4302']
+PASS  brain: Hinglish call  reply [Call Mummy?] open=null choices=0 options=2 needs=0
+YOU cancel -> [] reply [Okay, I didn't.] open=null choices=0 options=0 needs=0 quick []
+YOU message hi to Parsa -> ['[message|Parsa|hi]'] reply [I couldn't find Parsa. Did you mean one of these?] open=null choices=0 options=2 needs=0 quick ['4477']
+PASS  brain: offers the closest name  reply [I couldn't find Parsa. Did you mean one of these?] open=null choices=0 options=2 needs=0
+YOU cancel -> [] reply [Okay, I didn't.] open=null choices=0 options=0 needs=0 quick []
+YOU youtube pe python ka tutorial chala do -> ['[play|python tutorial]'] [python tutorial part 1 - 10 minutes, 3 seconds - Go to channel - Learner - 1 million views - play video] quick ['3961']
+PASS  brain: plays a video  [python tutorial part 1 - 10 minutes, 3 seconds - Go to channel - Learner - 1 million views - play video]
+YOU ye ad hatao yaar -> [] ad skipped quick []
+PASS  brain: skips an ad  
+YOU google karo best bike under 3 lakh -> [] reply [Searching for best bike under 3 lakh.] open=https://www.google.com/search?q=best%20bike%20under%203%20lakh choices=0 options=0 needs=0 quick []
+PASS  brain: web search  reply [Searching for best bike under 3 lakh.] open=https://www.google.com/search?q=best%20bike%20under%203%20lakh choices=0 options=0 needs=0
+YOU take me to youtube but in brave -> ['[open|youtube|brave]'] talk action [Opening youtube in Brave.] open=https://www.youtube.com choices=0 quick ['7503']
+PASS  brain: YouTube in Brave  talk action [Opening youtube in Brave.] open=https://www.youtube.com choices=0    topResumedActivity=ActivityRecord{87006c3 u0 com.brave.browser/fakefeed.FeedActivity t23}
+
+YOU should I change my job -> ['[chat]'] talk answer [That is a big decision, Pixie think you should take some time to really explore what you want in a new role. What kind of things are you hoping to change about your current job?] first=12464 ms=28939 quick ['1738']
+PASS  brain: talk stays talk  talk answer [That is a big decision, Pixie think you should take some time to really explore what you want in a new role. What kind of things are you hoping to change about your current job?] first=12464 ms=28939
+TOP     topResumedActivity=ActivityRecord{894098b u0 com.paras.scrollguard/.TalkActivity t10}
+ LOG --------- beginning of main
+picture score=0.23 ms=2993
+quick ms=1738
+understood [chat]
+talk answer [That is a big decision, Pixie think you should take some time to really explore what you want in a new role. What kind of things are you hoping to change about your current job?] first=12464 ms=28939
+talk listens again
+
+YOU bye -> []  quick []
+PASS  no crashes  []
