@@ -1,0 +1,40 @@
+PASS  agree button  
+PASS  download button  
+PASS  bytes arrive  84299993 then 145363161
+PASS  resume after app killed  kept 146297049
+PASS  model saved  347251840
+PASS  test files are there  10
+PASS  no write or manage permission requested  
+PASS  model saved  
+PASS  Pixie page opens  
+PASS  files page opens  
+PASS  asks for photos  
+PASS  allowed  
+seconds for each picture [23, 20, 19, 18, 19, 19] ['tag=[Aadhaar card] things=[sample, testing, government, india, name, dob, number, test, person] letters=87', 'tag=[PAN card] things=[document, testing, tax, account, number, sample, department, permanent] letters=65', 'tag=[] things=[grocery, list, tomatoes, onions, paneer, food, shopping, ingredients, recipe] letters=35', 'tag=[] things=[bear, winter, snow, animal, fur, wildlife, outdoor, cold] letters=0', 'tag=[] things=[cats, striped, pink, blanket, pet, animal, indoor, cute, resting] letters=0', 'tag=[] things=[settings, screen, battery, interface, menu, technology, device, power] letters=23']
+PASS  all pictures read  ('6', '6')
+PASS  folder read too  ('8', '8')
+PASS  finds the Aadhaar sample  [Here it is.] open=content://media/external/images/media/1000000019 choices=0 options=0 needs=0    topResumedActivity=ActivityRecord{6fdec5a u0 com.android.gallery3d/.app.GalleryActivity t12}
+
+PASS  finds the PAN sample  [Here it is.] open=content://media/external/images/media/1000000020 choices=0 options=0 needs=0
+PASS  finds screenshots  [Here it is.] open=content://media/external/images/media/1000000025 choices=0 options=0 needs=0
+PASS  finds a picture by its text  [Here it is.] open=content://media/external/images/media/1000000021 choices=0 options=0 needs=0
+PASS  finds a photo by what it shows  [Here it is.] open=content://media/external/images/media/1000000023 choices=0 options=0 needs=0
+PASS  finds the resume by what is in it  [Here it is.] open=content://com.android.externalstorage.documents/tree/primary%3ADocuments/document/primary%3ADocuments%2Fasha-resume.pdf choices=0 options=0 needs=0
+PASS  finds the PDF  [Here it is.] open=content://com.android.externalstorage.documents/tree/primary%3ADocuments/document/primary%3ADocuments%2Frent-agreement.pdf choices=0 options=0 needs=0
+PASS  list stays open  
+PASS  offers a list  [I found 6. Tap the one you want.] open=null choices=6 options=0 needs=0
+PASS  says so when nothing matches  [I couldn't find passport.] open=null choices=0 options=0 needs=0
+PASS  opens an app  [Opening Settings.] open=com.android.settings choices=0 options=0 needs=0    topResumedActivity=ActivityRecord{e5f0dfc u0 com.android.settings/.Settings t21}
+
+PASS  searches the web  [Searching for cricket score.] open=https://www.google.com/search?q=cricket%20score choices=0 options=0 needs=0
+PASS  refuses an adult search  [You're not allowed to watch this.] open=null choices=0 options=0 needs=0
+PASS  refuses to delete  [I only find and open files. I never delete or change them.] open=null choices=0 options=0 needs=0
+PASS  reads a resume into facts  True230
+BEFORE {'/sdcard/Documents/asha-resume.pdf': '09c0dda1bfc3a05cf6ac6ae1623c0778', '/sdcard/Documents/rent-agreement.pdf': '7862ba50810f84c3d6ecff1139fb009d', '/sdcard/Pictures/.thumbnails/.database_uuid': 'a09db7022d62142d5888888d9b25cab2', '/sdcard/Pictures/.thumbnails/.nomedia': 'd41d8cd98f00b204e9800998ecf8427e', '/sdcard/Pictures/IMG_1001.jpg': 'd3f6437d1b8a106db2baafa20c09bbad', '/sdcard/Pictures/IMG_1002.jpg': '994f355d7f23eeed400a281e661d87ca', '/sdcard/Pictures/IMG_1003.jpg': '89829371d372104cfc3d7f638f2aae55', '/sdcard/Pictures/IMG_1004.jpg': '877192565296f7a601f2ae9aa664d85d', '/sdcard/Pictures/IMG_1005.jpg': 'ba36126546cc954652a27f8312fa6bf1', '/sdcard/Pictures/Screenshots/Screenshot_1.png': 'a80cca13959646bf35f6b06070964db8'} AFTER {'/sdcard/Documents/asha-resume.pdf': '09c0dda1bfc3a05cf6ac6ae1623c0778', '/sdcard/Documents/rent-agreement.pdf': '7862ba50810f84c3d6ecff1139fb009d', '/sdcard/Pictures/.thumbnails/.database_uuid': 'a09db7022d62142d5888888d9b25cab2', '/sdcard/Pictures/.thumbnails/.nomedia': 'd41d8cd98f00b204e9800998ecf8427e', '/sdcard/Pictures/.thumbnails/1000000019.jpg': '902ecdb9020d7cc72665cd422572ca82', '/sdcard/Pictures/.thumbnails/1000000020.jpg': 'eb2c04e043ecac10845fc4929e98f7d0', '/sdcard/Pictures/.thumbnails/1000000021.jpg': '6169ebbccf5e4df890f77bf42f9f92b2', '/sdcard/Pictures/.thumbnails/1000000022.jpg': '80089fd80d88fdccff0f2e4a24f35c86', '/sdcard/Pictures/.thumbnails/1000000023.jpg': '8fe6262a5cc37a0276262e57626fb812', '/sdcard/Pictures/.thumbnails/1000000025.jpg': '5673507b934707383f20c3ec58c176bd', '/sdcard/Pictures/IMG_1001.jpg': 'd3f6437d1b8a106db2baafa20c09bbad', '/sdcard/Pictures/IMG_1002.jpg': '994f355d7f23eeed400a281e661d87ca', '/sdcard/Pictures/IMG_1003.jpg': '89829371d372104cfc3d7f638f2aae55', '/sdcard/Pictures/IMG_1004.jpg': '877192565296f7a601f2ae9aa664d85d', '/sdcard/Pictures/IMG_1005.jpg': 'ba36126546cc954652a27f8312fa6bf1', '/sdcard/Pictures/Screenshots/Screenshot_1.png': 'a80cca13959646bf35f6b06070964db8'}
+PASS  no file changed or deleted  ['/sdcard/Pictures/.thumbnails/1000000025.jpg', '/sdcard/Pictures/.thumbnails/1000000023.jpg', '/sdcard/Pictures/.thumbnails/1000000022.jpg', '/sdcard/Pictures/.thumbnails/1000000020.jpg', '/sdcard/Pictures/.thumbnails/1000000019.jpg', '/sdcard/Pictures/.thumbnails/1000000021.jpg']
+PASS  wake: turn on  
+PASS  wake: ordinary talk does not wake it  ['wake listening']
+PASS  wake: hears its name  ['wake listening', 'wake heard']
+PASS  wake: popup opens over the home screen      topResumedActivity=ActivityRecord{6ad301b u0 com.paras.scrollguard/.VoiceActivity t26}
+
+PASS  no crashes  []
