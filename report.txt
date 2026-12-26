@@ -1,0 +1,27 @@
+PASS  agree button  
+PASS  download button  
+PASS  bytes arrive  50696409 then 87855321
+PASS  resume after app killed  kept 88232153
+PASS  model saved  347251840
+PASS  hidden: says what is missing  
+PASS  hidden: says that Shizuku sleeps  
+PASS  hidden: asks for permission  
+PASS  hidden: Shizuku asks the person  
+PASS  hidden: ready, and off at first  
+PASS  hidden: switched on  
+PASS  hidden: the job was done there  
+PASS  hidden: Swiggy never came to the front  {'com.brave.browser', 'com.paras.scrollguard'}
+PASS  hidden: tells when it is done  Done: dinner order.
+PASS  hidden: Show me brings it to the front  
+PASS  hidden: with the cart as it was  in.swiggy.android
+PASS  hidden: the screen is gone  
+PASS  hidden: Stop ends it  
+PASS  hidden: Stop takes the screen and the helper away  
+PASS  hidden: and nothing goes on  
+PASS  hidden: ends when the phone gets hot  hidden screen: Your phone is getting hot, so I stopped the job in the background.
+PASS  hidden: ends when the battery is low  hidden screen: Battery is below 15%, so I stopped the job in the background.
+PASS  hidden: a new job is not disturbed by the old one  
+PASS  hidden: nothing stays when the app ends  
+PASS  hidden: works on the normal screen without Shizuku  job end ok=true [Done.] new names {} in.swiggy.android
+PASS  hidden: no file or app was removed or changed  
+PASS  no crashes  []
