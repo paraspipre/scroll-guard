@@ -1,0 +1,29 @@
+PASS  agree button  
+PASS  download button  
+PASS  bytes arrive  47210496 then 84398297
+PASS  resume after app killed  kept 84709593
+PASS  model saved  347251840
+PASS  instagram: Learn something  ['open LEARN worked=true']
+PASS  instagram: Reply to someone  ['open REPLY worked=true']
+PASS  instagram: Look something up  ['open LOOKUP worked=true']
+PASS  youtube: Learn something  ['open LEARN worked=true']
+PASS  youtube: Look something up  ['open LOOKUP worked=true']
+PASS  x: Reply to someone  ['open REPLY worked=true']
+PASS  x: Look something up  ['open LOOKUP worked=true']
+PASS  take me out  
+PASS  instagram: focus closes feed  
+PASS  youtube: focus closes feed  
+PASS  x: focus closes feed  
+PASS  x: focus opens messages  
+PASS  x: messages stay open  1
+--------- beginning of main
+tab Home
+feed
+card [Focus is on]
+button [Leave] 540 1281
+button [Open messages] 540 1438
+button [Open search] 540 1595
+
+PASS  x: focus closes feed again  
+PASS  pause: no card  
+PASS  no crashes  []
