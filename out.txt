@@ -1,0 +1,16 @@
+PASS  agree button  
+PASS  download button  
+PASS  bytes arrive  35506568 then 61294984
+PASS  resume after app killed  kept 61753736
+PASS  model saved  347251840
+RESTED 26 s  | page 0 | picture score=0.22 ms=5335 | picture score=0.22 ms=2637 | picture score=0.22 ms=2123 | picture score=0.22 ms=1887 | 
+RESTED 26 s  | page 0 | picture score=0.22 ms=1912 | picture score=0.22 ms=1567 | 
+RESTED 5 s  | page 2 | picture score=0.27 ms=4909 | model answer=COMPARE ms=3693 | verdict NEUTRAL | label [Post 1 of 5] | 
+PASS  youtube: says what happens  Shorts will end after 5 posts
+PASS  youtube: counts posts  
+PASS  youtube: skips junk  
+PASS  youtube: skips ads  
+PASS  youtube: model answers  answers=['COMPARE'] ms=[3693]
+PASS  youtube: feed ends  
+PASS  youtube: 5 more, then stops again  page 38 | picture score=0.72 ms=1934 | page 39 | card [You're all caught up] | button [Leave] 540 1360 | button [Go back] 540 1517
+PASS  no crashes  []

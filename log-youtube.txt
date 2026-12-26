@@ -1,0 +1,181 @@
+--------- beginning of main
+service on
+youtube home
+card [What are you here for?]
+button [Look something up] 540 1124
+button [Learn something] 540 1281
+button [Just scroll a little] 540 1438
+button [Nothing, take me out] 540 1595
+picture score=0.28 ms=3174
+model call failed: Failed to call nativeSendMessage: UNKNOWN: UNKNOWN: Can not find OpenCL library on this device
+sample [Learn Python lists in this fre] raw=[null] ms=3182
+model on GPU works=false
+sample [Learn Python lists in this fre] raw=[teach] ms=11760
+model on CPU works=true
+sample [3 stretches that fix back pain] raw=[teach] ms=10459
+sample [He slapped his friend with a f] raw=[showoff] ms=9770
+sample [This politician betrayed us al] raw=[angry] ms=10850
+sample [My new Lamborghini at 22, what] raw=[showoff] ms=10857
+sample [How compound interest works, e] raw=[teach] ms=10030
+sample [Evening walk by the lake with ] raw=[showoff] ms=10607
+sample [Easy paneer recipe in 10 minut] raw=[teach] ms=10071
+sample [Bhai ne to had kar di, comedy ] raw=[funny] ms=11110
+label [Shorts will end after 5 posts]
+tab Shorts
+feed
+picture score=0.15 ms=3844
+label [Post 0 of 5]
+verdict LEARNING
+page 0
+page 0
+picture score=0.22 ms=5335
+picture score=0.22 ms=2637
+picture score=0.22 ms=2123
+picture score=0.22 ms=1887
+page 0
+picture score=0.22 ms=1799
+page 0
+picture score=0.22 ms=1912
+picture score=0.22 ms=1567
+page 1
+verdict JUNK
+label [Skipped: junk]
+page 2
+picture score=0.27 ms=4909
+model answer=COMPARE ms=3693
+verdict NEUTRAL
+label [Post 1 of 5]
+page 2
+page 2
+page 2
+page 2
+picture score=0.21 ms=4185
+page 2
+page 2
+page 3
+picture score=0.21 ms=4867
+verdict AD
+label [Skipped: ad]
+page 4
+verdict AD
+page 5
+page 5
+page 5
+verdict JUNK
+label [Skipped: junk]
+page 6
+page 6
+page 6
+page 6
+page 6
+picture score=0.25 ms=6165
+page 6
+page 6
+picture score=0.20 ms=2424
+page 7
+label [Post 2 of 5]
+verdict AD
+label [Skipped: ad]
+page 8
+picture score=0.20 ms=2602
+verdict LEARNING
+page 8
+page 8
+picture score=0.21 ms=1933
+picture score=0.21 ms=1269
+page 9
+label [Post 2 of 5]
+verdict JUNK
+label [Skipped: junk]
+page 10
+picture score=0.24 ms=1774
+label [Post 2 of 5]
+page 10
+page 10
+page 11
+label [Post 3 of 5]
+verdict AD
+label [Skipped: ad]
+page 12
+verdict LEARNING
+page 13
+label [Post 3 of 5]
+verdict JUNK
+label [Skipped: junk]
+page 14
+picture score=0.21 ms=6622
+page 14
+page 14
+page 14
+page 14
+page 14
+page 14
+picture score=0.21 ms=5831
+page 14
+page 14
+picture score=0.20 ms=3642
+page 14
+page 14
+page 14
+picture score=0.22 ms=2410
+page 14
+page 14
+page 14
+page 15
+label [YouTube Shorts: no feed found on this screen]
+label [Post 4 of 5]
+verdict AD
+label [Skipped: ad]
+page 16
+page 16
+page 16
+label [Post 4 of 5]
+verdict LEARNING
+page 16
+page 16
+picture score=0.26 ms=5183
+page 16
+page 16
+picture score=0.21 ms=3323
+page 16
+page 16
+page 16
+page 16
+picture score=0.21 ms=3947
+page 16
+page 16
+picture score=0.21 ms=2063
+page 16
+page 16
+page 16
+page 16
+page 17
+verdict JUNK
+label [Skipped: junk]
+page 18
+page 18
+picture score=0.26 ms=2281
+page 18
+page 18
+page 18
+picture score=0.20 ms=3573
+page 18
+page 18
+picture score=0.20 ms=2530
+page 18
+page 18
+page 18
+page 18
+picture score=0.20 ms=2931
+page 19
+label [YouTube Shorts: no feed found on this screen]
+label [Post 5 of 5]
+verdict AD
+label [Skipped: ad]
+page 20
+page 21
+label [Post 5 of 5]
+card [You're all caught up]
+button [Leave] 540 1281
+button [Go back] 540 1438
+button [5 more, then stop] 540 1595
