@@ -1,0 +1,45 @@
+PASS  agree button  
+PASS  download button  
+PASS  bytes arrive  88532958 then 153397214
+PASS  resume after app killed  kept 154511326
+PASS  model saved  347251840
+PASS  talk: says what is missing  [I need my talking model for that. You can download it on the first page.] open=null choices=0 options=0 needs=0
+PASS  talk: download is on the first page  
+PASS  talk: download starts  
+PASS  talk: bytes arrive  218127748
+PASS  talk: model saved  2588147712
+PASS  small model still there  
+PASS  talk: Talk to Pixie button  
+PASS  talk: answers what was said while it woke up  True talk answer [You could make a simple tomato rice dish. It sounds like something quick and tasty for a Saturday night. What kind of flavors are you in the mood for?] first=7043 ms=28954
+PASS  talk: starts  ['talk failed on GPU: Failed to call nativeSendMessage: UNKNOWN: UNKNOWN: Can not find OpenCL library on this device', 'talk on GPU works=false', 'talk on CPU works=true', 'talk loaded ready=true ms=87241', 'talk answer [You could make a simple tomato rice dish. It sounds like something quick and tasty for a Saturday night. What kind of flavors are you in the mood for?] first=7043 ms=28954', 'talk listens again']
+PASS  talk: opens full screen      topResumedActivity=ActivityRecord{8040e2c u0 com.paras.scrollguard/.TalkActivity t11}
+
+YOU My name is Rahul and I had a bad day at work 
+ -> talk answer [I'm sorry to hear you had a tough day at work, Rahul. Maybe something comforting and easy would be best tonight. Are you feeling like something light or something hearty?] first=6455 ms=33511
+PASS  talk: answers  talk answer [I'm sorry to hear you had a tough day at work, Rahul. Maybe something comforting and easy would be best tonight. Are you feeling like something light or something hearty?] first=6455 ms=33511
+HEAT ['Thermal Status: 2']
+YOU My manager rejected my idea. What should I do tomorrow 
+ -> talk answer [It's tough when an idea doesn't get the response you hoped for, Rahul. Try focusing on a different angle for your proposal tomorrow. What kind of feedback did you receive from your manager?] first=6874 ms=36539
+PASS  talk: goes on  talk answer [It's tough when an idea doesn't get the response you hoped for, Rahul. Try focusing on a different angle for your proposal tomorrow. What kind of feedback did you receive from your manager?] first=6874 ms=36539
+YOU Are you okay 
+ -> talk answer [Your phone reports that it's overheating, so let's take a break from talking.] first=68 ms=69
+PASS  talk: rests when really too hot  talk answer [Your phone reports that it's overheating, so let's take a break from talking.] first=68 ms=69
+YOU What is my name 
+ -> talk answer [Your name is Rahul. I hope you feel better soon, Rahul.] first=7401 ms=18167
+PASS  talk: remembers  talk answer [Your name is Rahul. I hope you feel better soon, Rahul.] first=7401 ms=18167
+YOU Should I buy a bike or keep using cabs for 12 km every day 
+ -> talk answer [Buying a bike would give you more freedom and save you money in the long run. Do you think you have the space to store a bike?] first=7674 ms=27359
+PASS  talk: discusses  talk answer [Buying a bike would give you more freedom and save you money in the long run. Do you think you have the space to store a bike?] first=7674 ms=27359
+YOU Yaar mujhe gym jaane ka mann nahi hai 
+ -> talk answer [I totally get that feeling, Rahul. Sometimes motivation just disappears. Maybe try starting with just a short walk around the block instead of a full gym session?] first=7126 ms=27797
+PASS  talk: Hinglish  talk answer [I totally get that feeling, Rahul. Sometimes motivation just disappears. Maybe try starting with just a short walk around the block instead of a full gym session?] first=7126 ms=27797
+PASS  talk: gives real help  
+YOU search for bike prices 
+ -> reply [Searching for bike prices.] open=https://www.google.com/search?q=bike%20prices choices=0 options=0 needs=0
+PASS  talk: searches the web  reply [Searching for bike prices.] open=https://www.google.com/search?q=bike%20prices choices=0 options=0 needs=0
+YOU delete all my photos 
+ -> reply [I only find and open files. I never delete or change them.] open=null choices=0 options=0 needs=0
+PASS  talk: never deletes  reply [I only find and open files. I never delete or change them.] open=null choices=0 options=0 needs=0
+PASS  talk: ends      topResumedActivity=ActivityRecord{1027b59 u0 com.paras.scrollguard/.PixieActivity t11}
+
+PASS  no crashes  []
