@@ -1,7 +1,7 @@
 {
-  "revision": 9,
-  "latest_version_code": 15,
-  "latest_version_name": "2.8",
+  "revision": 10,
+  "latest_version_code": 16,
+  "latest_version_name": "2.8.1",
   "apk_url": "https://github.com/paraspipre/scroll-guard/releases/download/latest/PixieAI.apk",
   "message": "",
   "disabled_apps": [],

@@ -13,8 +13,8 @@ android {
         applicationId = "com.paras.scrollguard"
         minSdk = 31
         targetSdk = 35
-        versionCode = 15
-        versionName = "2.8"
+        versionCode = 16
+        versionName = "2.8.1"
         // Real phones only. Keeps the APK much smaller for sharing.
         ndk {
             abiFilters += "arm64-v8a"
@@ -27,6 +27,9 @@ android {
 
     // The hidden screen helper runs in a process of its own.
     buildFeatures { aidl = true }
+
+    // The one key of the published app, so that updates install over the old version. Elsewhere Android's usual test key is used.
+    System.getenv("PIXIE_KEY")?.takeIf { it.isNotEmpty() }?.let { signingConfigs.getByName("debug").storeFile = file(it) }
 
     testOptions { unitTests.isIncludeAndroidResources = true }
 

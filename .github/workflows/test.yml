@@ -26,7 +26,35 @@ jobs:
           P=$(printf '%s' "$MESSAGE" | sed -n 's/^parts: \([a-z ]*\)$/\1/p' | head -1)
           [ -n "$P" ] || P="app focus instagram youtube x quiz adult pixie talk hands brain takeover lab work team jobs"
           echo "parts=$(printf '%s\n' $P | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
+  # "parts: signing" checks only that the signing key works. Nothing is published here.
+  signing:
+    if: contains(github.event.head_commit.message, 'parts: signing')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - name: Try the build with a throwaway key
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/try.keystore" -storetype PKCS12 -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Try"
+          WANT=$(keytool -exportcert -keystore "$RUNNER_TEMP/try.keystore" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)
+          PIXIE_KEY="$RUNNER_TEMP/try.keystore" gradle assembleDebug
+          cp .github/signing-key.sha256 "$RUNNER_TEMP/real"; echo "$WANT" > .github/signing-key.sha256
+          bash .github/signing.sh check app/build/outputs/apk/debug/app-debug.apk; cp "$RUNNER_TEMP/real" .github/signing-key.sha256
+          if bash .github/signing.sh check app/build/outputs/apk/debug/app-debug.apk; then echo "A wrong key was not noticed"; exit 1; else echo "A wrong key is noticed."; fi
+      - name: Restore signing key
+        env:
+          KEY: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+        run: bash .github/signing.sh restore
+      - run: gradle assembleDebug
+      - run: bash .github/signing.sh check app/build/outputs/apk/debug/app-debug.apk
   test:
+    if: ${{ !contains(github.event.head_commit.message, 'parts: signing') }}
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 40

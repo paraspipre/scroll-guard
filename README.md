@@ -137,9 +137,9 @@ scroll-guard/
 Friends open the link, allow installs from their browser, and follow the setup screen.
 Play Protect may warn them because the app is not from the Play Store.
 
-**Before you share it, set a fixed signing key.** Otherwise each build is signed differently and friends must uninstall before updating.
-Android Studio already made a key at `~/.android/debug.keystore`. Convert it with `base64 -w0 ~/.android/debug.keystore`
-(on a Mac: `base64 -i ~/.android/debug.keystore`) and save the output as a repo secret named `DEBUG_KEYSTORE_B64`.
+**Signing key.** Every published build is signed with one key, so friends can install updates over the old version. The key is the repo secret
+`DEBUG_KEYSTORE_B64`, and a private copy belongs in a safe place outside this repo. Without it, or with another key, nothing is published (`.github/signing.sh`).
+If the key is ever lost, everyone has to uninstall once more.
 Raise `versionCode` in `app/build.gradle.kts` for each update.
 
 ## Known limits

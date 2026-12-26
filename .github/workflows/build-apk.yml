@@ -21,17 +21,14 @@ jobs:
         with:
           gradle-version: "8.13"
 
-      # Same signing key every time, so friends can update without uninstalling.
+      # Same signing key every time, so friends can update without uninstalling. Without it nothing is published.
       - name: Restore signing key
         env:
           KEY: ${{ secrets.DEBUG_KEYSTORE_B64 }}
-        run: |
-          if [ -n "$KEY" ]; then
-            mkdir -p ~/.android
-            echo "$KEY" | base64 -d > ~/.android/debug.keystore
-          fi
+        run: bash .github/signing.sh restore
 
       - run: gradle assembleDebug
+      - run: bash .github/signing.sh check app/build/outputs/apk/debug/app-debug.apk
       - run: cp app/build/outputs/apk/debug/app-debug.apk PixieAI.apk && cp PixieAI.apk ScrollGuard.apk
 
       - name: Publish to the "latest" release
