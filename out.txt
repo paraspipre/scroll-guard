@@ -1,0 +1,16 @@
+PASS  agree button  
+PASS  download button  
+PASS  bytes arrive  49483993 then 86331609
+PASS  resume after app killed  kept 86937817
+PASS  model saved  347251840
+RESTED 26 s  | page 0 | picture score=0.22 ms=2205 | picture score=0.22 ms=723 | picture score=0.22 ms=939 | picture score=0.22 ms=1075 | 
+RESTED 26 s  | page 0 | picture score=0.22 ms=875 | picture score=0.22 ms=1145 | 
+RESTED 3 s  | page 2 | picture score=0.28 ms=1981 | model answer=COMPARE ms=3453 | verdict NEUTRAL | label [Post 1 of 5] | 
+PASS  instagram: says what happens  The feed will end after 10 posts
+PASS  instagram: counts posts  
+PASS  instagram: skips junk  
+PASS  instagram: skips ads  
+PASS  instagram: model answers  answers=['COMPARE'] ms=[3453]
+PASS  instagram: feed ends  
+PASS  instagram: 5 more, then stops again  picture score=0.20 ms=2730 | verdict NEUTRAL | label [Post 11 of 10] | card [You're all caught up] | button [Leave] 540 1360 | button [Go back] 540 1517
+PASS  no crashes  []

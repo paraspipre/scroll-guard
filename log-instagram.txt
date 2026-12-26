@@ -1,0 +1,178 @@
+--------- beginning of main
+service on
+instagram home
+card [What are you here for?]
+button [Reply to someone] 540 1046
+button [Look something up] 540 1203
+button [Learn something] 540 1360
+button [Just scroll a little] 540 1517
+button [Nothing, take me out] 540 1674
+picture score=0.15 ms=1803
+model call failed: Failed to call nativeSendMessage: UNKNOWN: UNKNOWN: Can not find OpenCL library on this device
+sample [Learn Python lists in this fre] raw=[null] ms=2372
+model on GPU works=false
+sample [Learn Python lists in this fre] raw=[teach] ms=10716
+model on CPU works=true
+sample [3 stretches that fix back pain] raw=[teach] ms=9017
+sample [He slapped his friend with a f] raw=[showoff] ms=8821
+sample [This politician betrayed us al] raw=[angry] ms=8960
+sample [My new Lamborghini at 22, what] raw=[showoff] ms=8920
+sample [How compound interest works, e] raw=[teach] ms=9200
+sample [Evening walk by the lake with ] raw=[showoff] ms=9108
+sample [Easy paneer recipe in 10 minut] raw=[teach] ms=8437
+sample [Bhai ne to had kar di, comedy ] raw=[funny] ms=8585
+label [The feed will end after 10 posts]
+verdict LEARNING
+picture score=0.14 ms=2854
+tab Reels
+feed
+label [Post 0 of 5]
+verdict LEARNING
+picture score=0.22 ms=2711
+page 0
+page 0
+picture score=0.22 ms=2205
+picture score=0.22 ms=723
+picture score=0.22 ms=939
+picture score=0.22 ms=1075
+page 0
+page 0
+picture score=0.22 ms=875
+picture score=0.22 ms=1145
+picture score=0.22 ms=1183
+page 1
+verdict JUNK
+label [Skipped: junk]
+page 2
+picture score=0.28 ms=1981
+model answer=COMPARE ms=3453
+verdict NEUTRAL
+label [Post 1 of 5]
+picture score=0.20 ms=2359
+page 3
+verdict AD
+label [Skipped: ad]
+page 4
+verdict LEARNING
+page 4
+page 4
+picture score=0.22 ms=3037
+page 4
+page 4
+picture score=0.21 ms=1312
+page 4
+page 4
+page 4
+page 4
+page 4
+picture score=0.22 ms=2018
+page 4
+page 5
+label [Post 1 of 5]
+verdict JUNK
+label [Skipped: junk]
+page 6
+picture score=0.28 ms=1857
+page 6
+page 6
+page 7
+label [Post 2 of 5]
+verdict AD
+label [Skipped: ad]
+picture score=0.24 ms=3328
+page 8
+verdict LEARNING
+page 8
+page 8
+picture score=0.21 ms=1860
+page 8
+page 8
+picture score=0.21 ms=1547
+page 9
+label [Post 2 of 5]
+verdict JUNK
+label [Skipped: junk]
+page 10
+picture score=0.26 ms=1979
+page 10
+page 10
+page 10
+page 10
+picture score=0.20 ms=2815
+page 10
+page 10
+picture score=0.20 ms=3425
+page 10
+page 10
+page 11
+label [Post 3 of 5]
+verdict AD
+label [Skipped: ad]
+page 12
+picture score=0.20 ms=3293
+verdict LEARNING
+page 12
+page 12
+picture score=0.21 ms=2130
+page 12
+page 12
+picture score=0.20 ms=2612
+page 12
+page 12
+picture score=0.20 ms=1898
+page 13
+label [Post 3 of 5]
+verdict JUNK
+label [Skipped: junk]
+page 14
+page 14
+picture score=0.26 ms=2246
+page 14
+page 15
+label [Post 4 of 5]
+verdict AD
+label [Skipped: ad]
+page 16
+picture score=0.20 ms=3916
+verdict LEARNING
+page 16
+page 16
+picture score=0.20 ms=2125
+page 16
+page 16
+picture score=0.20 ms=1462
+page 17
+label [Post 4 of 5]
+verdict JUNK
+label [Skipped: junk]
+page 18
+page 18
+page 18
+label [Post 4 of 5]
+picture score=0.26 ms=3588
+page 18
+page 18
+picture score=0.21 ms=2679
+page 18
+page 18
+page 19
+label [Post 5 of 5]
+verdict AD
+label [Skipped: ad]
+page 20
+verdict LEARNING
+picture score=0.21 ms=4129
+page 21
+label [Post 5 of 5]
+verdict JUNK
+label [Skipped: junk]
+page 22
+page 22
+page 22
+picture score=0.26 ms=3966
+page 23
+label [Instagram: no feed found on this screen]
+card [You're all caught up]
+button [Leave] 540 1281
+button [Go back] 540 1438
+button [5 more, then stop] 540 1595
