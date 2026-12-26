@@ -1,0 +1,34 @@
+PASS  agree button  
+PASS  download button  
+PASS  bytes arrive  34295951 then 60215439
+PASS  resume after app killed  kept 60870799
+PASS  model saved  347251840
+PASS  brain: model saved  
+YOU turn on dark mode in settings -> ['[do|settings|turn on dark mode]'] banner [Opening Settings] quick ['4970']
+quick ms=4970
+banner [Opening Settings]
+banner [Step 1: looking]
+quick ms=4297
+agent step 1 [scroll down] -> Scroll(down=true) 
+banner [Step 1: scrolling]
+banner [Step 2: looking]
+quick ms=6396
+agent step 2 [tap 9] -> Tap(index=8) Display Dark theme, font size, brightnes
+banner [Step 2: tapping Display Dark theme, font size,]
+banner [Step 3: looking]
+quick ms=4381
+agent step 3 [tap 6] -> Tap(index=5) Dark theme
+banner [Step 3: tapping Dark theme]
+PASS  takeover: dark mode is on  Night mode: yes
+[Done. Dark theme is on.]
+YOU open settings and show the battery usage -> ['[do|settings|show battery usage]'] banner [Opening Settings] quick ['5279']
+PASS  takeover: Stop is on screen  
+PASS  takeover: Stop ends it  
+label [Stopped. It's all yours.]
+
+YOU open whatsapp and mute the chat -> ['[do|whatsapp|mute the chat]'] reply [Okay, I'll do it. Tap Stop any time.] open=null choices=0 options=0 needs=0 quick ['4964']
+understood [do|whatsapp|mute the chat]
+agent step 1 [tap 4] -> Tap(index=3) Mute chat
+PASS  takeover: never presses delete or pay  
+MUTED True
+PASS  no crashes  []

@@ -1,0 +1,14 @@
+PASS  agree button  
+PASS  download button  
+PASS  bytes arrive  34295951 then 60215439
+PASS  resume after app killed  kept 60870799
+PASS  model saved  347251840
+PASS  brain: model saved  
+PASS  takeover: dark mode is on  Night mode: yes
+[Done. Dark theme is on.]
+PASS  takeover: Stop is on screen  
+PASS  takeover: Stop ends it  
+label [Stopped. It's all yours.]
+
+PASS  takeover: never presses delete or pay  
+PASS  no crashes  []
