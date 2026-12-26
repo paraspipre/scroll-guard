@@ -1,0 +1,70 @@
+PASS  agree button  
+PASS  download button  
+PASS  bytes arrive  53234056 then 89409928
+PASS  resume after app killed  kept 90016136
+PASS  model saved  347251840
+PASS  brain: model saved  
+PASS  teach: changes the words  [see you at 7] to ['job goes]', 'job wish [with see you at 7] -> [text: see you at 7]', 'job 1/2 type']
+PASS  teach: finds a renamed button  ['job goes]']
+PASS  teach: decides on its own  hands [I stopped here. The required experience level significantly exceeds your current two years of experience.]['banner [Working out how this job goes]', 'banner [opening LinkedIn]', 'banner [1 of 3: Tap Senior ML Architect]', 'banner [2 of 3: Read and decide]']
+YOU reply to this saying yes but at 6 -> [] reply written [Okay, I'll book it for 6.] quick ['4580']
+PASS  work: writes a reply  reply written [Okay, I'll book it for 6.]
+PASS  work: asks before sending  
+PASS  work: sends it after yes  [Okay, I'll book it for 6.] to 911234567890\
+YOU is this job good for me -> [] notice [I'd skip this. The required experience level significantly exceeds your current two years of experience.] quick ['2762']
+PASS  work: judges a job on screen  notice [I'd skip this. The required experience level significantly exceeds your current two years of experience.]
+YOU apply for 2 data scientist jobs in Bangalore on LinkedIn -> [] reply [Apply to up to 2 data scientist jobs in bangalore on LinkedIn? LinkedIn doesn't allow automated tools, so it could restrict your account. Keep it to a few.] open=null choices=0 options=3 needs=0 quick []
+PASS  work: asks how to go on  reply [Apply to up to 2 data scientist jobs in bangalore on LinkedIn? LinkedIn doesn't allow automated tools, so it could restrict your account. Keep it to a few.] open=null choices=0 options=3 needs=0
+judged [FIT: no | WHY: The required experience level significantly exceeds Asha's current two years of experience.]
+job [Senior ML Architect Orbit Labs, Bangalore] Skipped: The required experience level significantly exceeds your current two years of experience.
+judged [FIT: yes | WHY: This role aligns perfectly with Asha's experience and desired career path.]
+presses [Easy Apply]
+form fields [TEXT:Email address=filled, TEXT:Mobile phone number=open]
+form 1 asked, 1 known
+filled [Mobile phone number]
+form fields [TEXT:Email address=filled, TEXT:Mobile phone number=filled]
+presses [Next]
+form fields [TEXT:How many years of work experience do you=open, TEXT:What is your notice period in days?=open, TEXT:What is your expected salary in lakhs pe=open, CHOICE:Are you comfortable working in Bangalore=open, LIST:Highest level of education=open]
+form 3 asked, 2 known
+filled [How many years of work experience do you have with]
+filled [What is your notice period in days?]
+asks person [What is your expected salary in lakhs per year?] options=0
+filled [What is your expected salary in lakhs per year?]
+filled [Are you comfortable working in Bangalore?]
+form fields [TEXT:How many years of work experience do you=filled, TEXT:What is your notice period in days?=filled, TEXT:What is your expected salary in lakhs pe=filled, CHOICE:Are you comfortable working in Bangalore=filled, LIST:Highest level of education=filled]
+presses [Next]
+form fields []
+form fields []
+presses [Submit application]
+APPLIED Data Scientist {python=3, move=Yes, phone=9000000001, school=Bachelor's Degree, salary=12, email=asha.rao@example.com, notice=60}
+presses [Done]
+job [Data Scientist Zeta Foods, Bangalore, Hybrid] Applied: This role aligns perfectly with your experience and desired career path.
+judged [FIT: no | WHY: This job is a potential scam due to the request for a registration fee and unrealistic salary.]
+job [Data Scientist Work From Home Urgent Quick Hiring, Remote] Skipped: This job is a potential scam due to the request for a registration fee and unrealistic salary.
+judged [FIT: yes | WHY: This role aligns well with Asha's experience and desired career path.]
+presses [Easy Apply]
+form fields [TEXT:Email address=filled, TEXT:Mobile phone number=open]
+form 1 asked, 1 known
+filled [Mobile phone number]
+form fields [TEXT:Email address=filled, TEXT:Mobile phone number=filled]
+presses [Next]
+form fields [TEXT:How many years of work experience do you=open, TEXT:What is your notice period in days?=open, TEXT:What is your expected salary in lakhs pe=open, CHOICE:Are you comfortable working in Bangalore=open, LIST:Highest level of education=open]
+form 2 asked, 2 known
+filled [How many years of work experience do you have with]
+filled [What is your notice period in days?]
+filled [What is your expected salary in lakhs per year?]
+filled [Are you comfortable working in Bangalore?]
+form fields [TEXT:How many years of work experience do you=filled, TEXT:What is your notice period in days?=filled, TEXT:What is your expected salary in lakhs pe=filled, CHOICE:Are you comfortable working in Bangalore=filled, LIST:Highest level of education=filled]
+presses [Next]
+form fields []
+form fields []
+presses [Submit application]
+APPLIED Machine Learning Engineer {python=3, move=Yes, phone=9000000001, school=Bachelor's Degree, salary=12, email=asha.rao@example.com, notice=60}
+presses [Done]
+job [Machine Learning Engineer Kite AI, Remote in India] Applied: This role aligns well with your experience and desired career path.
+hands [Read 4 jobs, applied to 2.]
+PASS  work: applied to the two that fit  ["Data Scientist {python=3, move=Yes, phone=9000000001, school=Bachelor's Degree, salary=12, email=asha.rao@example.com, notice=60}", "Machine Learning Engineer {python=3, move=Yes, phone=9000000001, school=Bachelor's Degree, salary=12, email=asha.rao@example.com, notice=60}"]
+PASS  work: true answers  ["Data Scientist {python=3, move=Yes, phone=9000000001, school=Bachelor's Degree, salary=12, email=asha.rao@example.com, notice=60}"]
+PASS  work: asked only what it could not know  ['What is your expected salary in lakhs per year?']
+PASS  work: skipped the scam and the senior job  ['job [Senior ML Architect Orbit Labs, Bangalore] Skipped: The required experience level significantly exceeds your current two years of experience.', 'job [Data Scientist Zeta Foods, Bangalore, Hybrid] Applied: This role aligns perfectly with your experience and desired career path.', 'job [Data Scientist Work From Home Urgent Quick Hiring, Remote] Skipped: This job is a potential scam due to the request for a registration fee and unrealistic salary.', 'job [Machine Learning Engineer Kite AI, Remote in India] Applied: This role aligns well with your experience and desired career path.']
+PASS  no crashes  []

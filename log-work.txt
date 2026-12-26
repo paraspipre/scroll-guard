@@ -1,0 +1,154 @@
+--------- beginning of main
+reply [Okay. Watch me, and tap Stop any time.] open=null choices=0 options=0 needs=0
+banner [Searching data scientist]
+job list
+button [Stop] 954 245
+button [Stop] 954 245
+banner [Reading: Senior ML Architect Orbit Labs, Bangalore]
+button [Stop] 954 245
+button [Stop] 954 245
+quick ms=2703
+judged [FIT: no | WHY: The required experience level significantly exceeds Asha's current two years of experience.]
+banner [Skipping. The required experience level significantly exceeds your current two years of experience.]
+button [Stop] 954 377
+button [Stop] 954 377
+job [Senior ML Architect Orbit Labs, Bangalore] Skipped: The required experience level significantly exceeds your current two years of experience.
+hands back
+job list
+banner [Reading: Data Scientist Zeta Foods, Bangalore, Hybrid]
+button [Stop] 954 245
+button [Stop] 954 245
+quick ms=2556
+judged [FIT: yes | WHY: This role aligns perfectly with Asha's experience and desired career path.]
+banner [Fits. This role aligns perfectly with your experience and desired career path.]
+button [Stop] 954 377
+button [Stop] 954 377
+presses [Easy Apply]
+form fields [TEXT:Email address=filled, TEXT:Mobile phone number=open]
+banner [Reading 1 question]
+button [Stop] 954 245
+button [Stop] 954 245
+quick ms=2113
+form 1 asked, 1 known
+banner [Mobile phone number: 9000000001]
+filled [Mobile phone number]
+button [Stop] 954 245
+button [Stop] 954 245
+form fields [TEXT:Email address=filled, TEXT:Mobile phone number=filled]
+presses [Next]
+form fields [TEXT:How many years of work experience do you=open, TEXT:What is your notice period in days?=open, TEXT:What is your expected salary in lakhs pe=open, CHOICE:Are you comfortable working in Bangalore=open, LIST:Highest level of education=open]
+banner [Reading 3 questions]
+button [Stop] 954 245
+button [Stop] 954 245
+quick ms=2112
+form 3 asked, 2 known
+banner [How many years of work experience do you: 3]
+filled [How many years of work experience do you have with]
+button [Stop] 954 245
+button [Stop] 954 245
+banner [What is your notice period in days?: 60]
+filled [What is your notice period in days?]
+button [Stop] 954 245
+button [Stop] 954 245
+asks person [What is your expected salary in lakhs per year?] options=0
+ask field 540 1129
+ask use 540 1293
+ask skip 540 1450
+ask field 540 1129
+ask use 540 1293
+ask skip 540 1450
+ask field 540 1129
+ask use 540 1293
+ask skip 540 1450
+banner [What is your expected salary in lakhs pe: 12]
+filled [What is your expected salary in lakhs per year?]
+button [Stop] 954 245
+button [Stop] 954 245
+banner [Are you comfortable working in Bangalore: Yes]
+filled [Are you comfortable working in Bangalore?]
+button [Stop] 954 245
+button [Stop] 954 245
+quick ms=1809
+form fields [TEXT:How many years of work experience do you=filled, TEXT:What is your notice period in days?=filled, TEXT:What is your expected salary in lakhs pe=filled, CHOICE:Are you comfortable working in Bangalore=filled, LIST:Highest level of education=filled]
+presses [Next]
+form fields []
+form fields []
+banner [Submitting]
+button [Stop] 954 245
+presses [Submit application]
+button [Stop] 954 245
+APPLIED Data Scientist {python=3, move=Yes, phone=9000000001, school=Bachelor's Degree, salary=12, email=asha.rao@example.com, notice=60}
+presses [Done]
+job [Data Scientist Zeta Foods, Bangalore, Hybrid] Applied: This role aligns perfectly with your experience and desired career path.
+hands back
+job list
+banner [Reading: Data Scientist Work From Home Urgent Quick Hiring,]
+button [Stop] 954 245
+button [Stop] 954 245
+quick ms=2837
+judged [FIT: no | WHY: This job is a potential scam due to the request for a registration fee and unrealistic salary.]
+banner [Skipping. This job is a potential scam due to the request for a registration fee and unrealistic salary.]
+button [Stop] 954 377
+button [Stop] 954 377
+job [Data Scientist Work From Home Urgent Quick Hiring, Remote] Skipped: This job is a potential scam due to the request for a registration fee and unrealistic salary.
+hands back
+job list
+banner [Reading: Machine Learning Engineer Kite AI, Remote in India]
+button [Stop] 954 245
+button [Stop] 954 245
+quick ms=2573
+judged [FIT: yes | WHY: This role aligns well with Asha's experience and desired career path.]
+banner [Fits. This role aligns well with your experience and desired career path.]
+button [Stop] 954 377
+button [Stop] 954 377
+presses [Easy Apply]
+form fields [TEXT:Email address=filled, TEXT:Mobile phone number=open]
+banner [Reading 1 question]
+button [Stop] 954 245
+button [Stop] 954 245
+quick ms=2110
+form 1 asked, 1 known
+banner [Mobile phone number: 9000000001]
+filled [Mobile phone number]
+button [Stop] 954 245
+button [Stop] 954 245
+form fields [TEXT:Email address=filled, TEXT:Mobile phone number=filled]
+presses [Next]
+form fields [TEXT:How many years of work experience do you=open, TEXT:What is your notice period in days?=open, TEXT:What is your expected salary in lakhs pe=open, CHOICE:Are you comfortable working in Bangalore=open, LIST:Highest level of education=open]
+banner [Reading 2 questions]
+button [Stop] 954 245
+button [Stop] 954 245
+quick ms=1895
+form 2 asked, 2 known
+banner [How many years of work experience do you: 3]
+filled [How many years of work experience do you have with]
+button [Stop] 954 245
+button [Stop] 954 245
+banner [What is your notice period in days?: 60]
+filled [What is your notice period in days?]
+button [Stop] 954 245
+button [Stop] 954 245
+banner [What is your expected salary in lakhs pe: 12]
+filled [What is your expected salary in lakhs per year?]
+button [Stop] 954 245
+button [Stop] 954 245
+banner [Are you comfortable working in Bangalore: Yes]
+filled [Are you comfortable working in Bangalore?]
+button [Stop] 954 245
+button [Stop] 954 245
+quick ms=1638
+form fields [TEXT:How many years of work experience do you=filled, TEXT:What is your notice period in days?=filled, TEXT:What is your expected salary in lakhs pe=filled, CHOICE:Are you comfortable working in Bangalore=filled, LIST:Highest level of education=filled]
+presses [Next]
+form fields []
+form fields []
+banner [Submitting]
+presses [Submit application]
+APPLIED Machine Learning Engineer {python=3, move=Yes, phone=9000000001, school=Bachelor's Degree, salary=12, email=asha.rao@example.com, notice=60}
+button [Stop] 954 245
+button [Stop] 954 245
+presses [Done]
+job [Machine Learning Engineer Kite AI, Remote in India] Applied: This role aligns well with your experience and desired career path.
+hands back
+job list
+hands [Read 4 jobs, applied to 2.]
+label [Read 4 jobs, applied to 2.]

@@ -1,0 +1,19 @@
+PASS  agree button  
+PASS  download button  
+PASS  bytes arrive  53234056 then 89409928
+PASS  resume after app killed  kept 90016136
+PASS  model saved  347251840
+PASS  brain: model saved  
+PASS  teach: changes the words  [see you at 7] to ['job goes]', 'job wish [with see you at 7] -> [text: see you at 7]', 'job 1/2 type']
+PASS  teach: finds a renamed button  ['job goes]']
+PASS  teach: decides on its own  hands [I stopped here. The required experience level significantly exceeds your current two years of experience.]['banner [Working out how this job goes]', 'banner [opening LinkedIn]', 'banner [1 of 3: Tap Senior ML Architect]', 'banner [2 of 3: Read and decide]']
+PASS  work: writes a reply  reply written [Okay, I'll book it for 6.]
+PASS  work: asks before sending  
+PASS  work: sends it after yes  [Okay, I'll book it for 6.] to 911234567890\
+PASS  work: judges a job on screen  notice [I'd skip this. The required experience level significantly exceeds your current two years of experience.]
+PASS  work: asks how to go on  reply [Apply to up to 2 data scientist jobs in bangalore on LinkedIn? LinkedIn doesn't allow automated tools, so it could restrict your account. Keep it to a few.] open=null choices=0 options=3 needs=0
+PASS  work: applied to the two that fit  ["Data Scientist {python=3, move=Yes, phone=9000000001, school=Bachelor's Degree, salary=12, email=asha.rao@example.com, notice=60}", "Machine Learning Engineer {python=3, move=Yes, phone=9000000001, school=Bachelor's Degree, salary=12, email=asha.rao@example.com, notice=60}"]
+PASS  work: true answers  ["Data Scientist {python=3, move=Yes, phone=9000000001, school=Bachelor's Degree, salary=12, email=asha.rao@example.com, notice=60}"]
+PASS  work: asked only what it could not know  ['What is your expected salary in lakhs per year?']
+PASS  work: skipped the scam and the senior job  ['job [Senior ML Architect Orbit Labs, Bangalore] Skipped: The required experience level significantly exceeds your current two years of experience.', 'job [Data Scientist Zeta Foods, Bangalore, Hybrid] Applied: This role aligns perfectly with your experience and desired career path.', 'job [Data Scientist Work From Home Urgent Quick Hiring, Remote] Skipped: This job is a potential scam due to the request for a registration fee and unrealistic salary.', 'job [Machine Learning Engineer Kite AI, Remote in India] Applied: This role aligns well with your experience and desired career path.']
+PASS  no crashes  []
