@@ -1,0 +1,7 @@
+PASS  agree button  
+PASS  download button  
+PASS  bytes arrive  32971825 then 57367601
+PASS  resume after app killed  kept 57646129
+PASS  model saved  347251840
+PASS  quiz appears  ['card [One quick question...]', 'button [Skip]', 'card [Say one thing you just learned]', 'button [Done]', "button [I can't remember]"]
+PASS  no crashes  []

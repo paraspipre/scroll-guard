@@ -1,0 +1,230 @@
+--------- beginning of main
+service on
+youtube home
+label [YouTube Shorts: no feed found on this screen]
+picture score=0.25 ms=3042
+picture score=0.41 ms=1018
+picture score=0.41 ms=1694
+picture score=0.41 ms=1146
+model call failed: Failed to call nativeSendMessage: UNKNOWN: UNKNOWN: Can not find OpenCL library on this device
+sample [Learn Python lists in this fre] raw=[null] ms=3376
+model on GPU works=false
+picture score=0.41 ms=3001
+picture score=0.41 ms=3535
+sample [Learn Python lists in this fre] raw=[teach] ms=14422
+model on CPU works=true
+picture score=0.41 ms=4813
+sample [3 stretches that fix back pain] raw=[teach] ms=12930
+picture score=0.41 ms=5315
+picture score=0.41 ms=4149
+sample [He slapped his friend with a f] raw=[showoff] ms=15679
+picture score=0.41 ms=4148
+sample [This politician betrayed us al] raw=[angry] ms=13029
+picture score=0.41 ms=3910
+sample [My new Lamborghini at 22, what] raw=[showoff] ms=12610
+picture score=0.41 ms=3176
+picture score=0.41 ms=1928
+sample [How compound interest works, e] raw=[teach] ms=14495
+picture score=0.41 ms=2650
+sample [Evening walk by the lake with ] raw=[showoff] ms=12870
+picture score=0.41 ms=2596
+sample [Easy paneer recipe in 10 minut] raw=[teach] ms=11688
+picture score=0.41 ms=2053
+tab Shorts
+feed
+label [Post 0]
+verdict LEARNING
+page 0
+page 0
+picture score=0.23 ms=2799
+picture score=0.22 ms=2075
+sample [Bhai ne to had kar di, comedy ] raw=[funny] ms=14634
+picture score=0.22 ms=2734
+page 1
+verdict JUNK
+label [Skipped: junk]
+page 2
+page 2
+page 2
+picture score=0.27 ms=3443
+page 2
+page 2
+page 2
+page 2
+picture score=0.20 ms=3884
+page 2
+page 2
+picture score=0.20 ms=2931
+page 3
+label [Post 1]
+verdict AD
+label [Skipped: ad]
+page 4
+verdict LEARNING
+page 5
+picture score=0.26 ms=2411
+label [Post 1]
+label [Post 2]
+verdict JUNK
+label [Skipped: junk]
+page 6
+picture score=0.25 ms=3039
+picture score=0.20 ms=3463
+page 6
+page 6
+page 6
+page 6
+picture score=0.20 ms=4409
+page 7
+label [YouTube Shorts: no feed found on this screen]
+label [Post 3]
+verdict AD
+label [Skipped: ad]
+page 8
+page 8
+picture score=0.20 ms=4653
+page 8
+verdict LEARNING
+label [Post 3]
+page 8
+page 8
+picture score=0.21 ms=2846
+picture score=0.21 ms=1678
+picture score=0.21 ms=1126
+page 9
+verdict JUNK
+label [Skipped: junk]
+page 10
+page 11
+label [Post 4]
+verdict AD
+label [Skipped: ad]
+picture score=0.23 ms=2936
+page 12
+verdict AD
+page 13
+page 13
+page 13
+verdict JUNK
+label [Skipped: junk]
+page 14
+page 14
+page 14
+picture score=0.28 ms=4087
+page 14
+page 14
+picture score=0.20 ms=3046
+page 14
+page 14
+page 14
+page 14
+picture score=0.20 ms=3422
+page 14
+page 14
+picture score=0.20 ms=2207
+page 14
+page 14
+page 14
+page 14
+page 14
+page 14
+page 14
+page 14
+page 14
+page 14
+picture score=0.20 ms=3929
+page 14
+page 14
+page 14
+page 14
+page 14
+page 14
+model answer=COMPARE ms=32878
+verdict NEUTRAL
+label [Post 5]
+picture score=0.20 ms=1672
+page 14
+page 14
+page 14
+page 14
+page 14
+page 14
+page 14
+page 14
+page 15
+verdict AD
+label [Skipped: ad]
+page 16
+picture score=0.22 ms=3631
+verdict LEARNING
+page 16
+page 16
+picture score=0.21 ms=2284
+picture score=0.20 ms=1240
+picture score=0.20 ms=1050
+page 17
+label [Post 5]
+verdict JUNK
+label [Skipped: junk]
+page 18
+label [Post 5]
+page 18
+page 18
+picture score=0.28 ms=2573
+page 18
+page 18
+picture score=0.21 ms=3861
+model answer=COMPARE ms=4729
+verdict NEUTRAL
+label [Post 6]
+page 19
+verdict AD
+label [Skipped: ad]
+page 20
+verdict LEARNING
+label [Post 6]
+page 20
+page 20
+picture score=0.27 ms=3782
+picture score=0.20 ms=2335
+picture score=0.20 ms=2279
+page 20
+page 20
+picture score=0.20 ms=2659
+page 21
+verdict JUNK
+label [Skipped: junk]
+page 22
+page 22
+page 22
+picture score=0.70 ms=2939
+page 22
+page 22
+model answer=COMPARE ms=5653
+verdict NEUTRAL
+label [Post 7]
+picture score=0.20 ms=3627
+page 23
+verdict AD
+label [Skipped: ad]
+page 24
+verdict LEARNING
+page 24
+page 24
+picture score=0.31 ms=3237
+picture score=0.22 ms=3434
+picture score=0.22 ms=2552
+page 24
+page 24
+picture score=0.22 ms=2431
+page 24
+page 24
+page 24
+page 24
+page 25
+card [One quick question...]
+button [Skip] 540 1407
+picture score=0.26 ms=2028
+card [Say one thing you just learned]
+button [Done] 540 1388
+button [I can't remember] 540 1545
