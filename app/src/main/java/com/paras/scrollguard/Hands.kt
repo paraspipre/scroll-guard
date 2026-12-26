@@ -336,7 +336,7 @@ class Hands(val service: GuardService) {
     /** Opens the app on the hidden screen if that is wanted and possible, and on the normal one otherwise. */
     private fun launch(open: android.content.Intent) {
         fun go() = service.startActivity(open.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK), if (display == 0) null else android.app.ActivityOptions.makeBasic().setLaunchDisplayId(display).toBundle())
-        if (display == 0 && HiddenScreen.on(service)) { display = HiddenScreen.open(service); if (display == 0 && !stopped) { service.tell("The hidden screen isn't ready, so I work here."); rest(1200) } }
+        if (display == 0 && HiddenScreen.on(service)) { display = HiddenScreen.open(service); if (display != 0) keepSafe() else if (!stopped) { service.tell("The hidden screen isn't ready, so I work here."); rest(1200) } }
         if (stopped) return
         go()
         rest(1500)
@@ -346,6 +346,22 @@ class Hands(val service: GuardService) {
         Trace.log("hidden screen: the app doesn't open there")
         leaveHidden(); go(); rest(1500)
     }
+
+    /** Nobody watches the hidden screen, so the phone's temperature and battery are checked all the time, also while a question waits. */
+    private fun keepSafe() = Thread({
+        while (display != 0 && !stopped) {
+            Thread.sleep(1500)
+            val mine = display
+            val why = if (mine == 0 || stopped) null else HiddenScreen.trouble(service, mine)
+            // The job may have come to the front in the meantime, and then nothing is wrong.
+            if (why == null || display != mine) continue
+            Trace.log("hidden screen: $why")
+            ended = why
+            stopped = true
+            service.letGo()
+            service.tell(why)
+        }
+    }, "hidden-watch").start()
 
     /** From here on the person sees it, and the job goes on in front of them. */
     private fun comeForward(app: String) {
@@ -413,16 +429,7 @@ class Hands(val service: GuardService) {
 
     private fun company(talker: Talker, fingers: Fingers, round: String, app: String) = object : Company {
         private val worker by lazy { Worker(service, this@Hands, talker) }
-        private var checked = 0L
-        /** Nobody watches the hidden screen, so the phone's temperature and battery are checked all the time. */
-        override val stopped: Boolean get() {
-            val now = System.currentTimeMillis()
-            if (display != 0 && !this@Hands.stopped && now - checked > 1500) {
-                checked = now
-                HiddenScreen.trouble(service, display)?.let { Trace.log("hidden screen: $it"); ended = it; this@Hands.stopped = true; service.banner(null); say(it) }
-            }
-            return this@Hands.stopped
-        }
+        override val stopped get() = this@Hands.stopped
         /** Questions that need a look at the app bring it to the person first. */
         private fun shown(why: String): Boolean {
             if (display == 0) return true

@@ -7,4 +7,6 @@ interface IScreen {
     /** Makes the hidden screen and returns its number, or 0. It goes away with [owner], after ten minutes, or with close. */
     int open(IBinder owner, int width, int height, int dpi) = 1;
     void close() = 2;
+    /** Moves the app from the hidden screen to the one the person sees, just as it is. */
+    boolean show() = 3;
 }

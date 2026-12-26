@@ -22,7 +22,8 @@ import rikka.shizuku.Shizuku
 
 /**
  * Runs outside the app, started by Shizuku with the rights of a computer that is connected for testing. Android lets only
- * such a program make a second screen that other apps may open on. It makes that screen and takes it away. It can do nothing else.
+ * such a program make a second screen that other apps may open on. It makes that screen, moves its app to the person when asked, and takes
+ * the screen away. It can do nothing else.
  */
 class ScreenHelper(private val context: Context) : IScreen.Stub() {
     private val worker = HandlerThread("hidden-screen").apply { start() }
@@ -57,6 +58,17 @@ class ScreenHelper(private val context: Context) : IScreen.Stub() {
         timer.removeCallbacksAndMessages(null)
         screen?.release(); screen = null
         pixels?.close(); pixels = null
+    }
+
+    /** Opening the app again would send many apps back to their first page, so Android moves it instead. */
+    override fun show(): Boolean {
+        val from = synchronized(this) { screen?.display?.displayId } ?: return false
+        val tasks = Class.forName("android.app.ActivityTaskManager").getMethod("getService").invoke(null)!!
+        val number = Int::class.javaPrimitiveType
+        val there = tasks.javaClass.getMethod("getAllRootTaskInfosOnDisplay", number).invoke(tasks, from) as List<*>
+        val app = there.firstOrNull { it != null && (it as android.app.TaskInfo).topActivity != null } as android.app.TaskInfo? ?: return false
+        tasks.javaClass.getMethod("moveRootTaskToDisplay", number, number).invoke(tasks, app.taskId, 0)
+        return true
     }
 
     override fun destroy() { close(); System.exit(0) }
@@ -129,12 +141,14 @@ object HiddenScreen {
     }
 
     /** Why a job there must end now, or null. */
-    fun trouble(context: Context, mine: Int): String? = if (id != mine) "The hidden screen was closed." else Safety(context).background()?.let { "$it, so I stopped the job in the background." }
+    fun trouble(context: Context, mine: Int): String? = if (id != mine || context.getSystemService(DisplayManager::class.java).getDisplay(mine) == null) "The hidden screen was closed." else Safety(context).background()?.let { "$it, so I stopped the job in the background." }
 
     /** Brings the app to the screen the person sees, just as it is. */
     fun toFront(context: Context, app: String) {
+        val moved = runCatching { helper?.show() == true }.onFailure { Trace.log("hidden screen: move failed ${it.javaClass.simpleName} ${it.message?.take(200)}") }.getOrDefault(false)
+        Trace.log("hidden screen: to the front moved=$moved")
+        if (moved) return
         val open = context.packageManager.getLaunchIntentForPackage(app) ?: return
-        Trace.log("hidden screen: to the front")
         runCatching { context.startActivity(open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), android.app.ActivityOptions.makeBasic().setLaunchDisplayId(0).toBundle()) }
     }
 }
@@ -173,7 +187,7 @@ class HiddenActivity : PageActivity() {
             }
         }
         card("What I can do with it").apply {
-            note("My helper knows two commands: make the hidden screen, and take it away. There is no command to delete, uninstall, clear or format, and the AI can't write commands of its own.", Ui.TEXT)
+            note("My helper knows three commands: make the hidden screen, bring its app to you, and take the screen away. There is no command to delete, uninstall, clear or format, and the AI can't write commands of its own.", Ui.TEXT)
             note("Taps and typing work as in every other job. I still ask before sending, and I never delete, pay or type passwords.")
         }
         card("Good to know").apply {
