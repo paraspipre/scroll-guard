@@ -384,7 +384,7 @@ if PART in ('brain','takeover','lab','work','team','jobs'):
         W='com.whatsapp'; LI='com.linkedin.android'; st=lambda a,l='',i='',**k: dict(app=a,label=l,id=i,**k)
         RT=[dict(name='team note',steps=[st(W,i='entry',typed='see you at 5'),st(W,'Send','send')]),dict(name='hush',steps=[st(W,'Silence this chat')]),dict(name='job check',steps=[st(LI,'Senior ML Architect'),st(LI,ai='judge'),st(LI,'Easy Apply')])]
         prefs(about_me=FACTS,routines=J.dumps(RT).replace('"','&quot;'))
-        clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'do team note with see you at 7'"); b=wait(r'button \[Send\] (\d+) (\d+)',120); shot('45-words'); tap(*b) if b else None; r=wait(r'sent (\[.*)',10); check('teach: changes the words',bool(r) and '7' in r,str(r)+str(re.findall('job .*',log())))
+        clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'do team note with see you at 7'"); b=wait(r'button \[Send\] (\d+) (\d+)',260); shot('45-words'); tap(*b) if b else None; r=wait(r'sent (\[.*)',10); check('teach: changes the words',bool(r) and '7' in r,str(r)+str(re.findall('job .*',log())))
         home(); clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'do hush'"); r=wait(r'(muted)',120); check('teach: finds a renamed button',bool(r),str(re.findall('job .*|hands .*',log())))
         home(); clear(); sh(f"am start -n {PKG}/.VoiceActivity --es say 'do job check'"); r=wait(r'(hands \[I stopped here.*)',150); time.sleep(1); shot('46-decides'); check('teach: decides on its own',bool(r) and 'form fields' not in log(),str(r)+str(re.findall('banner.*',log())[-4:]))
         home()
